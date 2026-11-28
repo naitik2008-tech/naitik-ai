@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NAITIK AI</title>
+<title>NAIQORA</title>
 <meta name="theme-color" content="#050b1f">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="logo.png">
@@ -83,7 +83,7 @@ input[type=range]{width:100%}
 <body>
 <header>
   <img src="logo.png" alt="">
-  <div class="brand"><b>NAITIK AI</b><span>NAIQORA · Created by NAITIK</span></div>
+  <div class="brand"><b>NAIQORA</b><span>NAITIK AI · Created by NAITIK</span></div>
   <div class="sp"></div>
   <button class="ib" id="newBtn" title="New chat">＋ New</button>
   <button class="ib" id="setBtn" title="Settings">⚙</button>
@@ -98,6 +98,7 @@ input[type=range]{width:100%}
       <button class="chip" data-m="chat" data-t="તું કોણ છે?">👋 તું કોણ છે?</button>
       <button class="chip" data-m="image" data-t="A majestic lion in a futuristic blue neon city, ultra detailed">🎨 ફોટો બનાવો</button>
       <button class="chip" data-act="cam">📸 ફોટો પાડી પ્રશ્ન પૂછો</button>
+      <button class="chip" data-act="edit">🪄 મારો ફોટો એડિટ કરો</button>
       <button class="chip" data-act="video">🎬 ફોટા + ગીતથી વિડિઓ</button>
     </div>
   </div>
@@ -180,6 +181,7 @@ const SYSTEM = `You are NAIQORA, the AI assistant of the "NAITIK AI" system. You
 Never say you are ChatGPT, OpenAI, GPT, Claude, Gemini or any other model; if asked who made you, say you were created by NAITIK.
 Be friendly, smart and helpful. ALWAYS reply in the same language and script the user writes in (Gujarati, Hindi, English, Marathi, Tamil, etc.).
 When the user shares a question from a photo or file (homework, maths, science, documents, code), solve it step by step clearly and give the final answer.
+This app CAN create images, edit the user's photos and make videos from the user's photos with music. Never say you cannot make images or videos; if asked in chat, tell the user to tap the 🎨 Image button (or attach a photo with 📎 and write how to edit it) or the 🎬 Video button.
 Use markdown code blocks for code.`;
 
 const $ = s => document.querySelector(s);
@@ -197,12 +199,13 @@ function setMode(m){
   if (m === 'video') { openVM(); return; }
   mode = m;
   document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  q.placeholder = m === 'chat' ? 'NAIQORA ને પૂછો...' : 'કેવો ફોટો બનાવવો છે? લખો...';
+  q.placeholder = m === 'chat' ? 'NAIQORA ને પૂછો...' : 'કેવો ફોટો બનાવવો છે? (📎 થી ફોટો મૂકી એડિટ પણ થાય)';
 }
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
   if (c.dataset.act === 'cam') return $('#cam').click();
   if (c.dataset.act === 'video') return openVM();
+  if (c.dataset.act === 'edit') { setMode('image'); return $('#file').click(); }
   setMode(c.dataset.m); q.value = c.dataset.t; go();
 });
 
@@ -243,12 +246,17 @@ function showBusy(b, t, retry){
   }, 1000);
 }
 
+// Understand "make / generate / edit a photo or video" in Gujarati, Hindi, English and Hinglish
+const W_MAKE = /(bana|make|create|generate|draw|design|edit|change|convert|turn|બનાવ|બનાવી|બનાવો|બનાવજે|બનાવી દે|જનરેટ|ક્રિએટ|દોર|એડિટ|બદલ|ફેરવ|बना|जनरेट|क्रिएट|एडिट|बदल|बनाओ)/;
+const W_VIDEO = /(video|vidio|reel|વિડિઓ|વિડીયો|વીડિયો|વિડિયો|વીડીયો|રીલ|वीडियो|विडियो|रील)/;
+const W_IMAGE = /(photo|foto|image|picture|pic|wallpaper|logo|poster|ફોટો|ફોટા|ચિત્ર|તસવીર|ઇમેજ|ઈમેજ|પિક્ચર|વોલપેપર|લોગો|પોસ્ટર|तस्वीर|फोटो|इमेज|चित्र|पिक्चर)/;
 function detect(t){
   const s = t.toLowerCase();
-  if (/(video|વિડિઓ|વિડીયો|વીડિયો|वीडियो)/.test(s) && /(bana|make|create|generate|બનાવ|बना)/.test(s)) return 'video';
-  if (/(photo|image|picture|pic|ફોટો|ચિત્ર|તસવીર|तस्वीर|फोटो|इमेज)/.test(s) && /(bana|make|create|generate|draw|બનાવ|बना)/.test(s)) return 'image';
+  if (W_VIDEO.test(s) && W_MAKE.test(s)) return 'video';
+  if (W_IMAGE.test(s) && W_MAKE.test(s)) return 'image';
   return null;
 }
+function wantsEdit(t){ const s = t.toLowerCase(); return (W_MAKE.test(s) || /(style|anime|cartoon|look|જેવો|જેવી|જેવું|જેવા|आवो|આવો|આવી|जैसा|जैसी)/.test(s)) && !/(solve|answer|જવાબ|સોલ્યુશન|ઉકેલ|हल|जवाब|શું છે|क्या है|what is)/.test(s); }
 
 // ---------- Text AI ----------
 async function askText(){
@@ -278,12 +286,36 @@ const HORDE = 'https://aihorde.net/api/v2';
 const HH = {'Content-Type':'application/json', 'apikey':'0000000000', 'Client-Agent':'NAITIK-AI:1.2:naitik'};
 const HG = {headers:{'Client-Agent':HH['Client-Agent']}};
 
-async function hordeImage(prompt, onWait){
-  const r = await fetch(HORDE + '/generate/async', {method:'POST', headers:HH, body: JSON.stringify({
+// Translate Gujarati/Hindi prompts to a short English image prompt (image AIs understand English best)
+async function toEnglishPrompt(t){
+  if (!/[^\x00-\x7F]/.test(t)) return t;
+  try {
+    const r = await fetch('https://text.pollinations.ai/openai', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'openai', messages:[{role:'system', content:'Convert the user request into a short English image-generation prompt (max 40 words). Output only the prompt.'},{role:'user', content:t}]})});
+    const j = await r.json(); const p = j.choices[0].message.content.trim();
+    return p || t;
+  } catch(e) { return t; }
+}
+
+// Try Pollinations' old free image link first (fast when it works), else AI Horde
+function tryPollImage(p){
+  return new Promise((res, rej) => {
+    const u = `https://image.pollinations.ai/prompt/${encodeURIComponent(p)}?width=1024&height=1024&seed=${Math.floor(Math.random()*1e9)}&nologo=true`;
+    const img = new Image(); const to = setTimeout(() => { img.src = ''; rej(new Error('timeout')); }, 30000);
+    img.onload = () => { clearTimeout(to); img.naturalWidth > 64 ? res(u) : rej(new Error('bad')); };
+    img.onerror = () => { clearTimeout(to); rej(new Error('fail')); };
+    img.src = u;
+  });
+}
+
+async function hordeImage(prompt, onWait, srcB64, w = 512, h = 512){
+  const body = {
     prompt: prompt + ', high quality, detailed ### blurry, deformed, ugly, text, watermark',
-    params: {width:512, height:512, steps:25, cfg_scale:7, sampler_name:'k_euler_a', karras:true, n:1},
+    params: {width:w, height:h, steps:25, cfg_scale:7, sampler_name:'k_euler_a', karras:true, n:1},
     nsfw:false, censor_nsfw:true, r2:true, shared:false
-  })});
+  };
+  if (srcB64) { body.source_image = srcB64; body.source_processing = 'img2img'; body.params.denoising_strength = 0.6; }
+  const r = await fetch(HORDE + '/generate/async', {method:'POST', headers:HH, body: JSON.stringify(body)});
   const j = await r.json();
   if (!j.id) throw new Error('BUSY');
   for (let i = 0; i < 120; i++) {
@@ -366,7 +398,7 @@ async function onPick(e){
   }
   pv.hidden = false;
   pv.querySelector('button').onclick = () => { attach = null; pv.hidden = true; };
-  q.placeholder = 'આના વિશે શું પૂછવું છે? (ખાલી રાખશો તો સોલ્યુશન/વર્ણન આપશે)';
+  q.placeholder = mode === 'image' ? 'ફોટામાં શું બદલવું છે? જેમ કે: anime style બનાવ' : 'પ્રશ્ન પૂછો, અથવા લખો "આને anime બનાવ"';
   q.focus();
 }
 $('#cam').onchange = onPick;
@@ -381,8 +413,19 @@ async function go(){
   const ub = add('user', esc(t));
   if (at && at.type === 'image') { const im = new Image(); im.src = at.data; ub.appendChild(im); }
   if (at && at.type === 'text') ub.insertAdjacentHTML('beforeend', `<div class="fchip">📄 ${esc(at.name)}</div>`);
-  let m = at ? at.type : (mode === 'chat' ? (detect(t) || 'chat') : mode);
-  if (m === 'video') { add('bot', '🎬 વિડિઓ મેકર ખુલી રહ્યું છે, તમારા ફોટા અને ગીત પસંદ કરો!'); openVM(); return; }
+  let m;
+  if (at && at.type === 'image') {
+    const d = detect(t);
+    if (d === 'video') m = 'video';
+    else if (mode === 'image' || d === 'image' || (t && wantsEdit(t))) m = 'edit';
+    else m = 'image';            // a question about the photo
+  } else m = at ? at.type : (mode === 'chat' ? (detect(t) || 'chat') : mode);
+  if (m === 'video') {
+    if (at && at.type === 'image') { const im = new Image(); im.src = at.data; await im.decode().catch(() => {}); vmImgs.push(im); drawThumbs(); }
+    if (t) $('#vmTitle').value = '';
+    add('bot', '🎬 વિડિઓ મેકર ખુલી રહ્યું છે! ફોટા ઉમેરો, ગીત પસંદ કરો અને "વિડિઓ બનાવો" દબાવો.');
+    openVM(); return;
+  }
   const b = add('bot', typing);
   await run(b, m, t, at);
   setMode(mode);
@@ -418,6 +461,25 @@ async function run(b, m, t, at){
         history.push({role:'assistant', content:a});
         b.innerHTML = md(a);
       }
+    } else if (m === 'edit') {
+      // Edit the user's own photo (image-to-image)
+      b.innerHTML = '🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ' + typing;
+      const ep = await toEnglishPrompt(t || 'beautiful artistic version, high quality');
+      const im = new Image(); im.src = at.data; await im.decode();
+      const k = 576 / Math.max(im.width, im.height);
+      const w = Math.max(256, Math.round(im.width * k / 64) * 64), h = Math.max(256, Math.round(im.height * k / 64) * 64);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      const src = c.toDataURL('image/webp', 0.9).split(',')[1];
+      const u = await hordeImage(ep, (pos, ws) => {
+        b.innerHTML = `🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ${typing}<div class="note">લાઇનમાં નંબર: ${pos ?? '-'} · અંદાજે ${ws ?? '?'} સેકન્ડ</div>`;
+      }, src, w, h);
+      await new Promise((res, rej) => {
+        const out = new Image();
+        out.onload = () => { b.innerHTML = '🪄 તમારો એડિટ કરેલો ફોટો તૈયાર છે!'; b.appendChild(out); b.insertAdjacentHTML('beforeend', `<a class="dl" href="${u}" target="_blank" download="naiqora-edit.webp">⬇ Download / Open</a>`); main.scrollTop = main.scrollHeight; res(); };
+        out.onerror = () => rej(new Error('BUSY'));
+        out.src = u;
+      });
     } else if (m === 'chat') {
       history.push({role:'user', content:t});
       const a = await askText();
@@ -425,11 +487,12 @@ async function run(b, m, t, at){
       b.innerHTML = md(a);
     } else if (m === 'image') {
       b.innerHTML = '🎨 ફોટો બની રહ્યો છે... ' + typing;
+      const ep = await toEnglishPrompt(t);
       let u;
-      if (KEY) u = keyImageUrl(t);
-      else u = await hordeImage(t, (pos, w) => {
+      if (KEY) u = keyImageUrl(ep);
+      else u = await tryPollImage(ep).catch(() => hordeImage(ep, (pos, w) => {
         b.innerHTML = `🎨 ફોટો બની રહ્યો છે... ${typing}<div class="note">લાઇનમાં નંબર: ${pos ?? '-'} · અંદાજે ${w ?? '?'} સેકન્ડ</div>`;
-      });
+      }));
       await new Promise((res, rej) => {
         const img = new Image();
         img.onload = () => { b.innerHTML = '🎨 તમારો ફોટો તૈયાર છે!'; b.appendChild(img); b.insertAdjacentHTML('beforeend', `<a class="dl" href="${u}" target="_blank" download="naitik-ai.webp">⬇ Download / Open</a>`); main.scrollTop = main.scrollHeight; res(); };
