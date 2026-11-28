@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NAITIK AI</title>
+<meta name="theme-color" content="#050b1f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<style>
+:root{--bg:#050b1f;--panel:#0b1533;--panel2:#101d45;--line:#1f3170;--text:#e8eeff;--muted:#8fa3d9;--blue:#1e7bff;--cyan:#27c4ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Gujarati",sans-serif}
+body{display:flex;flex-direction:column;background:radial-gradient(ellipse at top,#0d2160 0%,var(--bg) 60%)}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(5,11,31,.85);backdrop-filter:blur(8px)}
+header img{width:42px;height:42px;border-radius:10px;background:#fff}
+.brand b{display:block;font-size:18px;letter-spacing:1px}
+.brand span{font-size:12px;color:var(--muted)}
+header .sp{flex:1}
+.ib{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px}
+.ib:hover{border-color:var(--blue)}
+main{flex:1;overflow-y:auto;padding:16px}
+.wrap{max-width:820px;margin:0 auto}
+.hero{text-align:center;padding:30px 10px}
+.hero img{width:140px;border-radius:20px;background:#fff;box-shadow:0 0 40px rgba(30,123,255,.5)}
+.hero h1{margin:16px 0 6px;font-size:26px;background:linear-gradient(90deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);margin:0 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;color:var(--text);font-size:14px}
+.chip:hover{border-color:var(--cyan)}
+.msg{display:flex;gap:10px;margin:14px 0;align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--blue)}
+.av img{width:34px;height:34px;border-radius:50%;background:#fff}
+.bub{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;max-width:85%;line-height:1.55;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.user .bub{background:linear-gradient(135deg,#1659d6,#1e7bff);border:none}
+.bub img,.bub video{max-width:100%;border-radius:10px;display:block;margin-top:6px}
+.bub pre{background:#030818;padding:10px;border-radius:8px;overflow-x:auto;white-space:pre}
+.bub code{font-family:Consolas,monospace;font-size:13px}
+.dl{display:inline-block;margin-top:6px;color:var(--cyan);font-size:13px}
+.typing span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--cyan);animation:b 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+footer{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(5,11,31,.9)}
+.modes{display:flex;gap:6px;max-width:820px;margin:0 auto 8px}
+.mode{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px;cursor:pointer;font-size:14px}
+.mode.on{color:#fff;border-color:var(--cyan);background:var(--panel2);box-shadow:0 0 12px rgba(39,196,255,.3)}
+.inp{display:flex;gap:8px;max-width:820px;margin:0 auto}
+textarea{flex:1;resize:none;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;max-height:150px}
+textarea:focus{outline:none;border-color:var(--blue)}
+#send{background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;color:#fff;border-radius:12px;padding:0 18px;font-size:20px;cursor:pointer}
+#send:disabled{opacity:.5}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;max-width:440px;width:92%}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);margin:6px 0 12px}
+dialog small{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="">
+  <div class="brand"><b>NAITIK AI</b><span>NAIQORA · Created by NAITIK</span></div>
+  <div class="sp"></div>
+  <button class="ib" id="newBtn" title="નવી ચેટ">＋ New</button>
+  <button class="ib" id="setBtn" title="Settings">⚙</button>
+</header>
+
+<main id="main"><div class="wrap" id="chat">
+  <div class="hero" id="hero">
+    <img src="logo.png" alt="NAITIK AI logo">
+    <h1>Hi, I'm NAIQORA</h1>
+    <p>NAITIK AI · વાત કરો, ફોટા બનાવો, વિડિઓ બનાવો</p>
+    <div class="chips">
+      <button class="chip" data-m="chat" data-t="તું કોણ છે?">👋 તું કોણ છે?</button>
+      <button class="chip" data-m="image" data-t="A majestic lion in a futuristic blue neon city, ultra detailed">🎨 ફોટો બનાવો</button>
+      <button class="chip" data-m="chat" data-t="Explain AI in simple Gujarati">💡 AI સમજાવો</button>
+      <button class="chip" data-m="video" data-t="A rocket launching into space at sunset, cinematic">🎬 વિડિઓ બનાવો</button>
+    </div>
+  </div>
+</div></main>
+
+<footer>
+  <div class="modes">
+    <button class="mode on" data-mode="chat">💬 Chat</button>
+    <button class="mode" data-mode="image">🎨 Image</button>
+    <button class="mode" data-mode="video">🎬 Video</button>
+  </div>
+  <div class="inp">
+    <textarea id="q" rows="1" placeholder="NAIQORA ને કંઈ પણ પૂછો..."></textarea>
+    <button id="send">➤</button>
+  </div>
+</footer>
+
+<dialog id="dlg">
+  <h3>⚙ Settings</h3>
+  <label>Pollinations API Key (વૈકલ્પિક / optional)</label>
+  <input id="key" placeholder="sk_... or pk_...">
+  <small>Chat અને Image key વગર ફ્રી ચાલે છે. Video બનાવવા માટે <b>enter.pollinations.ai</b> પરથી ફ્રી key લઈને અહીં નાખો.</small>
+  <p style="text-align:right"><button class="ib" id="saveKey">Save</button></p>
+</dialog>
+
+<script>
+const SYSTEM = `You are NAIQORA, the AI assistant of the "NAITIK AI" system. You were created by NAITIK.
+Never say you are ChatGPT, OpenAI, Claude, or any other model; if asked who made you, say "I was created by NAITIK."
+Be friendly, smart and helpful. Always reply in the same language the user writes in (Gujarati, Hindi, English, etc.).
+Use markdown code blocks for code.`;
+
+const $ = s => document.querySelector(s);
+const chat = $('#chat'), main = $('#main'), q = $('#q'), send = $('#send');
+let mode = 'chat', history = [], busy = false;
+
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+};
+let KEY = store.get('naitik_key') || '';
+
+function setMode(m){
+  mode = m;
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  q.placeholder = m==='chat' ? 'NAIQORA ને કંઈ પણ પૂછો...' : m==='image' ? 'કેવો ફોટો બનાવવો છે? લખો...' : 'કેવો વિડિઓ બનાવવો છે? લખો...';
+  q.focus();
+}
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => { setMode(c.dataset.m); q.value = c.dataset.t; go(); });
+
+function esc(s){ return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function md(s){
+  let h = esc(s);
+  h = h.replace(/```(\w*)\n?([\s\S]*?)```/g, (_,l,c) => `<pre><code>${c}</code></pre>`);
+  h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  return h;
+}
+function add(role, html){
+  $('#hero')?.remove();
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  d.innerHTML = `<div class="av">${role==='user' ? 'You' : '<img src="logo.png" alt="">'}</div><div class="bub">${html}</div>`;
+  chat.appendChild(d);
+  main.scrollTop = main.scrollHeight;
+  return d.querySelector('.bub');
+}
+const typing = '<span class="typing"><span></span><span></span><span></span></span>';
+
+// Auto-detect image/video requests while in chat mode
+function detect(t){
+  const s = t.toLowerCase();
+  if (/(video|વિડિઓ|વિડીયો|वीडियो|वीडियो)/.test(s) && /(bana|make|create|generate|બનાવ|बना)/.test(s)) return 'video';
+  if (/(photo|image|picture|pic|ફોટો|ચિત્ર|तस्वीर|फोटो|इमेज)/.test(s) && /(bana|make|create|generate|draw|બનાવ|बना)/.test(s)) return 'image';
+  return null;
+}
+
+async function askText(){
+  const messages = [{role:'system', content:SYSTEM}, ...history.slice(-20)];
+  const url = KEY ? 'https://gen.pollinations.ai/v1/chat/completions' : 'https://text.pollinations.ai/openai';
+  const headers = {'Content-Type':'application/json'};
+  if (KEY) headers['Authorization'] = 'Bearer ' + KEY;
+  try {
+    const r = await fetch(url, {method:'POST', headers, body: JSON.stringify({model:'openai', messages})});
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    return j.choices[0].message.content;
+  } catch(e) {
+    // Fallback: simple GET endpoint
+    const last = history[history.length-1].content;
+    const r = await fetch('https://text.pollinations.ai/' + encodeURIComponent(last) + '?system=' + encodeURIComponent(SYSTEM));
+    if (!r.ok) throw new Error('Server busy');
+    return await r.text();
+  }
+}
+
+function imageUrl(p){
+  const seed = Math.floor(Math.random()*1e9);
+  return KEY
+    ? `https://gen.pollinations.ai/image/${encodeURIComponent(p)}?model=flux&width=1024&height=1024&seed=${seed}&nologo=true&key=${encodeURIComponent(KEY)}`
+    : `https://image.pollinations.ai/prompt/${encodeURIComponent(p)}?width=1024&height=1024&seed=${seed}&nologo=true&enhance=true`;
+}
+
+async function go(){
+  const t = q.value.trim();
+  if (!t || busy) return;
+  busy = true; send.disabled = true; q.value = ''; q.style.height = 'auto';
+  add('user', esc(t));
+  const m = mode === 'chat' ? (detect(t) || 'chat') : mode;
+  const b = add('bot', typing);
+  try {
+    if (m === 'chat') {
+      history.push({role:'user', content:t});
+      const a = await askText();
+      history.push({role:'assistant', content:a});
+      b.innerHTML = md(a);
+    } else if (m === 'image') {
+      const u = imageUrl(t);
+      b.innerHTML = '🎨 ફોટો બની રહ્યો છે... ' + typing;
+      const img = new Image();
+      img.onload = () => { b.innerHTML = `🎨 તમારો ફોટો તૈયાર છે!`; b.appendChild(img); b.insertAdjacentHTML('beforeend', `<a class="dl" href="${u}" target="_blank" download>⬇ Download / Open</a>`); main.scrollTop = main.scrollHeight; };
+      img.onerror = () => { b.innerHTML = '⚠ ફોટો બની શક્યો નહીં. થોડી વાર પછી ફરી પ્રયત્ન કરો.'; };
+      img.src = u;
+    } else {
+      if (!KEY) {
+        b.innerHTML = '🎬 વિડિઓ બનાવવા માટે ફ્રી API key જોઈએ.\n\n1. <b>enter.pollinations.ai</b> ખોલો અને sign in કરો\n2. ત્યાંથી key કોપી કરો\n3. ઉપર ⚙ Settings માં નાખીને Save કરો';
+      } else {
+        b.innerHTML = '🎬 વિડિઓ બની રહ્યો છે, 1-2 મિનિટ લાગી શકે... ' + typing;
+        const u = `https://gen.pollinations.ai/video/${encodeURIComponent(t)}?model=seedance&duration=5&key=${encodeURIComponent(KEY)}`;
+        const r = await fetch(u);
+        if (!r.ok) throw new Error('Video ' + r.status);
+        const blob = await r.blob();
+        const vu = URL.createObjectURL(blob);
+        b.innerHTML = `🎬 તમારો વિડિઓ તૈયાર છે!<video src="${vu}" controls autoplay loop playsinline></video><a class="dl" href="${vu}" download="naitik-ai-video.mp4">⬇ Download</a>`;
+      }
+    }
+  } catch(e) {
+    b.innerHTML = '⚠ કંઈક ભૂલ થઈ (' + esc(String(e.message||e)) + '). ઇન્ટરનેટ ચેક કરીને ફરી પ્રયત્ન કરો.';
+  }
+  busy = false; send.disabled = false; main.scrollTop = main.scrollHeight;
+}
+
+send.onclick = go;
+q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
+q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight,150) + 'px'; });
+$('#newBtn').onclick = () => location.reload();
+$('#setBtn').onclick = () => { $('#key').value = KEY; $('#dlg').showModal(); };
+$('#saveKey').onclick = () => { KEY = $('#key').value.trim(); store.set('naitik_key', KEY); $('#dlg').close(); };
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
