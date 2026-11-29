@@ -82,6 +82,27 @@ async function rss(name, url) {
 function bingWeb(q) { return rss("bing", "https://www.bing.com/search?format=rss&setlang=en-IN&cc=IN&q=" + encodeURIComponent(q)); }
 function bingNews(q) { return rss("bingNews", "https://www.bing.com/news/search?format=rss&setlang=en-IN&cc=IN&q=" + encodeURIComponent(q)); }
 
+// Tavily: search made for AI apps (free monthly allowance). Key stored as secret TAVILY_KEY.
+async function tavily(q, key) {
+  if (!key) { DIAG.tavily = "no TAVILY_KEY"; return []; }
+  try {
+    var r = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ query: q, search_depth: "basic", max_results: 6, include_answer: true })
+    });
+    DIAG.tavily = r.status;
+    if (!r.ok) return [];
+    var j = await r.json();
+    var out = [];
+    if (j.answer) out.push({ title: "Quick answer", url: "", date: "", text: String(j.answer).slice(0, 600) });
+    var rs = j.results || [];
+    for (var i = 0; i < rs.length; i++) out.push({ title: clean(rs[i].title), url: rs[i].url, date: rs[i].published_date || "", text: clean(rs[i].content).slice(0, 400) });
+    DIAG.tavily = r.status + " / " + out.length;
+    return out;
+  } catch (e) { DIAG.tavily = "error " + String(e).slice(0, 60); return []; }
+}
+
 // Free web lookups: Google News RSS + DuckDuckGo
 async function googleNews(q) {
   return rss("googleNews", "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-IN&gl=IN&ceid=IN:en");
@@ -133,7 +154,7 @@ export default {
       // Open .../?web=naitik for a quick check of the web search sources
       if (new URL(request.url).searchParams.get("web") == "naitik") {
         var q0 = "India news today";
-        await Promise.all([duck(q0), googleNews(q0), bingWeb(q0), bingNews(q0)]);
+        await Promise.all([tavily(q0, env.TAVILY_KEY), duck(q0), googleNews(q0), bingWeb(q0), bingNews(q0)]);
         return reply(DIAG);
       }
       // Open .../?test=naitik to check models and web search
@@ -219,8 +240,8 @@ export default {
         generationConfig: { temperature: 0, maxOutputTokens: 40 }
       }, env.GEMINI_KEY);
       var query = (qr.text || question).replace(/["\n]/g, " ").slice(0, 120);
-      var found = await Promise.all([bingWeb(query), bingNews(query), googleNews(query), duck(query)]);
-      var results = found[0].slice(0, 4).concat(found[1].slice(0, 4), found[2].slice(0, 4), found[3].slice(0, 3));
+      var found = await Promise.all([tavily(query, env.TAVILY_KEY), bingWeb(query), bingNews(query), googleNews(query), duck(query)]);
+      var results = found[0].slice(0, 7).concat(found[1].slice(0, 3), found[2].slice(0, 3), found[3].slice(0, 3), found[4].slice(0, 3));
       if (results.length) {
         var ctx = "";
         for (var k = 0; k < results.length; k++) {
