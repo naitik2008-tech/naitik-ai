@@ -414,13 +414,13 @@ function tryPollImage(p){
   });
 }
 
-async function hordeImage(prompt, onWait, srcB64, w = 512, h = 512){
+async function hordeImage(prompt, onWait, srcB64, w = 512, h = 512, strength = 0.6){
   const body = {
     prompt: prompt + ', high quality, detailed ### blurry, deformed, ugly, text, watermark',
     params: {width:w, height:h, steps:25, cfg_scale:7, sampler_name:'k_euler_a', karras:true, n:1},
     nsfw:false, censor_nsfw:true, r2:true, shared:false
   };
-  if (srcB64) { body.source_image = srcB64; body.source_processing = 'img2img'; body.params.denoising_strength = 0.6; }
+  if (srcB64) { body.source_image = srcB64; body.source_processing = 'img2img'; body.params.denoising_strength = strength; }
   const r = await fetch(HORDE + '/generate/async', {method:'POST', headers:HH, body: JSON.stringify(body)});
   const j = await r.json();
   if (!j.id) throw new Error('BUSY');
@@ -587,9 +587,13 @@ async function run(b, m, t, at){
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       c.getContext('2d').drawImage(im, 0, 0, w, h);
       const src = c.toDataURL('image/webp', 0.9).split(',')[1];
-      const u = await hordeImage(ep, (pos, ws) => {
+      // Keep the face: small changes by default, a bit more for art styles
+      const art = /(anime|cartoon|painting|sketch|pixar|disney|ghibli|comic|art|oil|watercolor|3d|કાર્ટૂન|એનિમે|ચિત્ર|पेंटिंग|कार्टून)/i.test(t + ' ' + ep);
+      const strength = art ? 0.5 : 0.35;
+      const keep = ', same person, same face, same facial features, same skin tone, same age, realistic likeness';
+      const u = await hordeImage(ep + keep, (pos, ws) => {
         b.innerHTML = `🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ${typing}<div class="note">લાઇનમાં નંબર: ${pos ?? '-'} · અંદાજે ${ws ?? '?'} સેકન્ડ</div>`;
-      }, src, w, h);
+      }, src, w, h, strength);
       await new Promise((res, rej) => {
         const out = new Image();
         out.onload = () => { b.innerHTML = '🪄 તમારો એડિટ કરેલો ફોટો તૈયાર છે!'; b.appendChild(out); b.insertAdjacentHTML('beforeend', `<a class="dl" href="${u}" target="_blank" download="naiqora-edit.webp">⬇ Download / Open</a>`); again(b, m, t, at); main.scrollTop = main.scrollHeight; res(); };
