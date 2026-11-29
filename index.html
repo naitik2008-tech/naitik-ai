@@ -355,6 +355,16 @@ function wantsEdit(t){ const s = t.toLowerCase(); return (W_MAKE.test(s) || /(st
 // The Worker URL lives in config.json in the GitHub repo, so the API key never sits inside the app.
 let WORKER = '';
 fetch('config.json', {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.worker) WORKER = j.worker.replace(/\/$/, ''); }).catch(() => {});
+// Photos from our own server (Cloudflare Workers AI). Returns a data URL or null.
+async function workerImage(data){
+  if (!WORKER) return null;
+  try {
+    const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j.image || null;
+  } catch(e) { return null; }
+}
 async function gemini(image){
   const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({system: SYSTEM, messages: history.slice(-16), image: image || null})});
@@ -595,7 +605,8 @@ async function run(b, m, t, at){
       const art = /(anime|cartoon|painting|sketch|pixar|disney|ghibli|comic|art|oil|watercolor|3d|કાર્ટૂન|એનિમે|ચિત્ર|पेंटिंग|कार्टून)/i.test(t + ' ' + ep);
       const strength = art ? 0.5 : 0.35;
       const keep = ', same person, same face, same facial features, same skin tone, same age, realistic likeness';
-      const u = await hordeImage(ep + keep, (pos, ws) => {
+      const u = await workerImage({mode:'edit', prompt: ep + keep, image: c.toDataURL('image/jpeg', 0.9), strength})
+        || await hordeImage(ep + keep, (pos, ws) => {
         b.innerHTML = `🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ${typing}<div class="note">લાઇનમાં નંબર: ${pos ?? '-'} · અંદાજે ${ws ?? '?'} સેકન્ડ</div>`;
       }, src, w, h, strength);
       await new Promise((res, rej) => {
@@ -614,7 +625,8 @@ async function run(b, m, t, at){
       const ep = await toEnglishPrompt(t);
       let u;
       if (KEY) u = keyImageUrl(ep);
-      else u = await tryPollImage(ep).catch(() => hordeImage(ep, (pos, w) => {
+      else u = await workerImage({mode:'image', prompt: ep + ', highly detailed, sharp focus, professional quality', w: SIZES[imgSize][0], h: SIZES[imgSize][1]})
+        || await tryPollImage(ep).catch(() => hordeImage(ep, (pos, w) => {
         b.innerHTML = `🎨 ફોટો બની રહ્યો છે... ${typing}<div class="note">લાઇનમાં નંબર: ${pos ?? '-'} · અંદાજે ${w ?? '?'} સેકન્ડ</div>`;
       }, null, SIZES[imgSize][2], SIZES[imgSize][3]));
       await new Promise((res, rej) => {
