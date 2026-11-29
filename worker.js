@@ -1,0 +1,215 @@
+var ALLOWED = "https://naitik2008-tech.github.io";
+var MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+
+// Words that mean the user wants live / recent information (Gujarati, Hindi, English)
+var LIVE = /(આજ|હમણાં|અત્યાર|લાઇવ|લાઈવ|સ્કોર|મેચ|સમાચાર|ન્યૂઝ|ભાવ|હવામાન|વરસાદ|પરિણામ|જીત્ય|ચૂંટણી|ગઈકાલ|આવતીકાલ|તાજા|કોણ છે હાલ|आज|अभी|लाइव|स्कोर|मैच|समाचार|खबर|भाव|कीमत|मौसम|रिजल्ट|जीत|चुनाव|ताजा|today|tonight|now|live|score|match|news|latest|price|rate|weather|result|won|winner|election|current|yesterday|tomorrow|this week|2026|ipl|t20|odi|vs)/i;
+
+function headers() {
+  return {
+    "Access-Control-Allow-Origin": ALLOWED,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Content-Type": "application/json"
+  };
+}
+function reply(obj, status) {
+  return new Response(JSON.stringify(obj), { status: status || 200, headers: headers() });
+}
+function ask(model, payload, key) {
+  return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify(payload)
+  });
+}
+// Try models in order until one answers
+async function generate(list, payload, key) {
+  var lastErr = "";
+  for (var m = 0; m < list.length; m++) {
+    var r = await ask(list[m], payload, key);
+    if (r.ok) {
+      var j = await r.json();
+      var parts = ((((j.candidates || [])[0] || {}).content) || {}).parts || [];
+      var out = "";
+      for (var p = 0; p < parts.length; p++) out += parts[p].text || "";
+      out = out.trim();
+      if (out) return { text: out, model: list[m] };
+      lastErr = "empty answer";
+    } else {
+      lastErr = list[m] + ": " + r.status;
+      if (r.status == 403) break;
+    }
+  }
+  return { error: lastErr };
+}
+
+// Turn image bytes from Workers AI into base64
+async function toB64(x) {
+  var buf = new Uint8Array(await new Response(x).arrayBuffer());
+  var bin = "";
+  for (var i = 0; i < buf.length; i += 32768) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 32768));
+  return btoa(bin);
+}
+
+function clean(s) {
+  return String(s || "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function pick(block, tag) {
+  var m = block.match(new RegExp("<" + tag + "[^>]*>([\\s\\S]*?)</" + tag + ">"));
+  return m ? clean(m[1]) : "";
+}
+
+// Free web lookups: Google News RSS + DuckDuckGo
+async function googleNews(q) {
+  try {
+    var r = await fetch("https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-IN&gl=IN&ceid=IN:en", { headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!r.ok) return [];
+    var xml = await r.text();
+    var items = xml.split("<item>").slice(1, 9);
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      out.push({ title: pick(items[i], "title"), url: pick(items[i], "link"), date: pick(items[i], "pubDate"), text: pick(items[i], "description").slice(0, 300) });
+    }
+    return out;
+  } catch (e) { return []; }
+}
+async function duck(q) {
+  try {
+    var r = await fetch("https://html.duckduckgo.com/html/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36" },
+      body: "q=" + encodeURIComponent(q) + "&kl=in-en"
+    });
+    if (!r.ok) return [];
+    var html = await r.text();
+    var blocks = html.split('class="result__body').slice(1, 7);
+    var out = [];
+    for (var i = 0; i < blocks.length; i++) {
+      var a = blocks[i].match(/class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+      var sn = blocks[i].match(/class="result__snippet"[^>]*>([\s\S]*?)<\/a>/);
+      if (!a) continue;
+      var url = a[1];
+      var u = url.match(/uddg=([^&]+)/);
+      if (u) url = decodeURIComponent(u[1]);
+      if (url.indexOf("//") == 0) url = "https:" + url;
+      out.push({ title: clean(a[2]), url: url, date: "", text: sn ? clean(sn[1]).slice(0, 300) : "" });
+    }
+    return out;
+  } catch (e) { return []; }
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method == "OPTIONS") return new Response(null, { headers: headers() });
+    if (request.method != "POST") {
+      // Open .../?test=naitik to check models and web search
+      if (new URL(request.url).searchParams.get("test") == "naitik" && env.GEMINI_KEY) {
+        var rep = {};
+        for (var t = 0; t < MODELS.length; t++) {
+          var tr = await ask(MODELS[t], { contents: [{ role: "user", parts: [{ text: "Say OK" }] }] }, env.GEMINI_KEY);
+          var tj = await tr.json().catch(function () { return {}; });
+          rep[MODELS[t]] = tr.ok ? "CHAT OK" : (tr.status + " " + String((tj.error && tj.error.message) || "").slice(0, 80));
+        }
+        rep.googleNews = (await googleNews("India cricket")).length + " results";
+        rep.duckduckgo = (await duck("India cricket score")).length + " results";
+        rep.photos = env.AI ? "Workers AI connected" : "Workers AI NOT connected";
+        return reply(rep);
+      }
+      return reply({ ok: true, name: "NAIQORA server", key: Boolean(env.GEMINI_KEY), search: 3, photos: Boolean(env.AI) });
+    }
+    if (request.headers.get("Origin") != ALLOWED) return reply({ error: "forbidden" }, 403);
+    if (!env.GEMINI_KEY) return reply({ error: "GEMINI_KEY missing" }, 500);
+
+    var body;
+    try { body = await request.json(); } catch (e) { return reply({ error: "bad json" }, 400); }
+
+    // ----- Photos with Cloudflare Workers AI (free daily limit) -----
+    if (body.mode == "image" || body.mode == "edit") {
+      if (!env.AI) return reply({ error: "AI binding missing" }, 501);
+      var prompt = String(body.prompt || "").slice(0, 1500);
+      try {
+        if (body.mode == "image") {
+          var w = Number(body.w) || 1024, h = Number(body.h) || 1024;
+          if (w != h) {
+            try {
+              var sd = await env.AI.run("@cf/bytedance/stable-diffusion-xl-lightning", { prompt: prompt, width: w, height: h });
+              return reply({ image: "data:image/png;base64," + await toB64(sd), engine: "sdxl" });
+            } catch (e) { /* fall back to FLUX below */ }
+          }
+          var fr = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: prompt, steps: 6 });
+          if (fr && fr.image) return reply({ image: "data:image/jpeg;base64," + fr.image, engine: "flux" });
+          return reply({ error: "no image" }, 503);
+        }
+        var src = String(body.image || "");
+        var raw = atob(src.slice(src.indexOf(",") + 1));
+        var bytes = [];
+        for (var bi = 0; bi < raw.length; bi++) bytes.push(raw.charCodeAt(bi));
+        var ed = await env.AI.run("@cf/runwayml/stable-diffusion-v1-5-img2img", {
+          prompt: prompt, image: bytes, strength: Number(body.strength) || 0.4, num_steps: 20, guidance: 7.5
+        });
+        return reply({ image: "data:image/png;base64," + await toB64(ed), engine: "img2img" });
+      } catch (e) {
+        return reply({ error: String(e).slice(0, 200) }, 503);
+      }
+    }
+
+    var contents = [];
+    var msgs = (body.messages || []).slice(-16);
+    for (var i = 0; i < msgs.length; i++) {
+      var role = msgs[i].role == "assistant" ? "model" : "user";
+      var text = String(msgs[i].content || "").slice(0, 20000);
+      var last = contents[contents.length - 1];
+      if (last && last.role == role) last.parts[0].text += "\n\n" + text;
+      else contents.push({ role: role, parts: [{ text: text }] });
+    }
+    if (!contents.length || contents[0].role != "user") contents.unshift({ role: "user", parts: [{ text: "Hello" }] });
+    var question = contents[contents.length - 1].role == "user" ? contents[contents.length - 1].parts[0].text : "";
+
+    if (body.image && typeof body.image == "string" && body.image.indexOf("data:") == 0) {
+      var comma = body.image.indexOf(",");
+      var mime = body.image.slice(5, comma).split(";")[0] || "image/jpeg";
+      var lastMsg = contents[contents.length - 1];
+      if (lastMsg.role != "user") { lastMsg = { role: "user", parts: [{ text: "Look at this photo." }] }; contents.push(lastMsg); }
+      lastMsg.parts.push({ inline_data: { mime_type: mime, data: body.image.slice(comma + 1) } });
+    }
+
+    var list = env.MODEL ? [env.MODEL].concat(MODELS) : MODELS;
+    var now = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" });
+    var system = String(body.system || "").slice(0, 4000) + "\nCurrent date and time in India: " + now + ".";
+
+    // Live question? Look it up on the web first
+    var sources = [];
+    if (!body.image && question.length < 600 && LIVE.test(question)) {
+      var qr = await generate(list, {
+        contents: [{ role: "user", parts: [{ text: "Today is " + now + ". Write one short English web search query (max 8 words) to find the latest answer to this question. Output only the query.\n\nQuestion: " + question }] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 40 }
+      }, env.GEMINI_KEY);
+      var query = (qr.text || question).replace(/["\n]/g, " ").slice(0, 120);
+      var found = await Promise.all([duck(query), googleNews(query)]);
+      var results = found[0].slice(0, 5).concat(found[1].slice(0, 6));
+      if (results.length) {
+        var ctx = "";
+        for (var k = 0; k < results.length; k++) {
+          ctx += (k + 1) + ". " + results[k].title + (results[k].date ? " (" + results[k].date + ")" : "") + (results[k].text ? " - " + results[k].text : "") + "\n";
+          if (sources.length < 4 && results[k].url) sources.push({ title: results[k].title.slice(0, 60), url: results[k].url });
+        }
+        system += "\n\nWEB SEARCH RESULTS fetched just now for \"" + query + "\":\n" + ctx +
+          "\nAnswer using these results. Give the latest facts and say what time/date they are from. If the results do not contain the exact answer (for example the live score), say what they do show and that the exact live figure was not found. Never invent scores or numbers.";
+      } else {
+        system += "\nThe web search returned nothing just now. Never say you are searching. If the user wants live information, say it could not be fetched right now and to try again later.";
+      }
+    } else {
+      system += "\nNever say you are searching the internet.";
+    }
+
+    var res = await generate(list, {
+      contents: contents,
+      systemInstruction: { parts: [{ text: system }] },
+      generationConfig: { temperature: 0.7, maxOutputTokens: 4096 }
+    }, env.GEMINI_KEY);
+    if (res.text) return reply({ text: res.text, model: res.model, sources: sources });
+    return reply({ error: res.error }, 503);
+  }
+};

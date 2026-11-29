@@ -1,0 +1,10 @@
+{
+  // Settings for the NAIQORA server (Cloudflare Worker).
+  // Cloudflare reads this file and deploys worker.js automatically from GitHub.
+  "name": "naiqora",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-28",
+  "workers_dev": true,
+  "ai": { "binding": "AI" },
+  "keep_vars": true
+}
