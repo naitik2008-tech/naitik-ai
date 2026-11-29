@@ -86,6 +86,12 @@ input[type=range]{width:100%}
 .hitem span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hitem button{background:none;border:none;color:#f66;font-size:16px;cursor:pointer}
 #histList{max-height:55vh;overflow-y:auto}
+#peCanvas{width:100%;max-height:46vh;object-fit:contain;border-radius:12px;display:block;margin:8px 0;background:repeating-conic-gradient(#1a2550 0 25%,#0b1533 0 50%) 0 0/20px 20px}
+.pebtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pebtns button,.pebtns label{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 6px;font-size:14px;cursor:pointer;text-align:center}
+.pebtns button:active,.pebtns label:active{border-color:var(--cyan)}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sw button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px auto 18px;max-width:560px;text-align:left}
 .card{position:relative;border:1px solid var(--line);border-radius:18px;padding:16px 14px;cursor:pointer;color:#fff;overflow:hidden;min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;font:inherit;text-align:left;transition:transform .15s}
 .card:active{transform:scale(.96)}
@@ -170,6 +176,30 @@ input[type=range]{width:100%}
   <p class="note">🔒 ચેટ્સ ફક્ત તમારા ફોનમાં જ સચવાય છે. ફોટા સચવાતા નથી.</p>
   <div id="histList"></div>
   <div class="acts"><button class="ib" id="histClear">🗑 બધી ડિલીટ</button><button class="ib" id="histClose">Close</button></div>
+</dialog>
+
+<!-- Photo editor (runs on the phone) -->
+<dialog id="pe">
+  <h3>🪄 NAIQORA Photo Editor</h3>
+  <label class="pick" id="pePickL">🖼 ફોટો પસંદ કરો<input type="file" id="pePick" accept="image/*" hidden></label>
+  <div id="peBody" hidden>
+    <canvas id="peCanvas"></canvas>
+    <p class="note" id="peNote"></p>
+    <div class="pebtns">
+      <button id="peRemove">✂️ Background હટાવો</button>
+      <button id="peBlur">🌫 Background ઝાંખું</button>
+      <label>🏞 નવું Background<input type="file" id="peBgPhoto" accept="image/*" hidden></label>
+      <button id="peEnhance">✨ Quality સુધારો</button>
+      <button id="peAi">🎨 AI Style (anime વગેરે)</button>
+      <button id="peReset">↩ મૂળ ફોટો</button>
+    </div>
+    <label class="l">🎨 Background નો રંગ</label>
+    <div class="sw" id="peSw"></div>
+  </div>
+  <div class="acts">
+    <button class="ib" id="peClose">Close</button>
+    <button class="ib pri" id="peSave" hidden>⬇ Save</button>
+  </div>
 </dialog>
 
 <!-- Video maker -->
@@ -257,7 +287,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   const a = c.dataset.act;
   if (a === 'chat') { setMode('chat'); q.placeholder = 'NAIQORA ને કંઈ પણ પૂછો... 💬'; return q.focus(); }
   if (a === 'image') { setMode('image'); q.placeholder = 'કેવો ફોટો બનાવવો છે? જેમ કે: દરિયા કિનારે સૂર્યાસ્ત 🌅'; return q.focus(); }
-  if (a === 'edit') { setMode('image'); return $('#file').click(); }
+  if (a === 'edit') return openPE();
   if (a === 'video') return openVM();
   if (a === 'cam') { setMode('chat'); return $('#cam').click(); }
   if (a === 'voice') { setMode('chat'); return $('#mic').click(); }
@@ -593,6 +623,114 @@ async function run(b, m, t, at){
   }
   busy = false; send.disabled = false; main.scrollTop = main.scrollHeight;
 }
+
+// ---------- Photo editor: background remove / change / blur, enhance (all on the phone) ----------
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+let peImg = null, peMask = null, peSeg = null, peState = 'orig';
+function openPE(){ $('#pe').showModal(); }
+$('#peClose').onclick = () => $('#pe').close();
+$('#pePick').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const im = new Image(); im.src = await shrink(f, 1280); await im.decode();
+  peImg = im; peMask = null; peState = 'orig';
+  $('#peBody').hidden = false; $('#peSave').hidden = false;
+  $('#pePickL').firstChild.textContent = '🖼 બીજો ફોટો પસંદ કરો';
+  peDraw();
+};
+function peCtx(){ const c = $('#peCanvas'); c.width = peImg.width; c.height = peImg.height; return c.getContext('2d'); }
+function peDraw(){ const x = peCtx(); x.drawImage(peImg, 0, 0); $('#peNote').textContent = ''; }
+async function getMask(){
+  if (peMask) return peMask;
+  const n = $('#peNote');
+  n.textContent = '⏳ AI ફોટામાં વ્યક્તિ શોધી રહ્યું છે... (પહેલી વાર થોડી સેકન્ડ લાગે)';
+  if (!peSeg) {
+    const v = await import(MP + '/vision_bundle.mjs');
+    const fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
+    peSeg = await v.ImageSegmenter.createFromOptions(fs, {
+      baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite'},
+      runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true
+    });
+  }
+  const r = peSeg.segment(peImg);
+  const m = r.confidenceMasks[0];
+  const W = m.width, H = m.height, a = Float32Array.from(m.getAsFloat32Array());
+  m.close && m.close();
+  // make sure the mask means "person": the photo edges should mostly be background
+  let edge = 0, mid = 0, ne = 0, nm = 0;
+  for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) {
+    const v = a[y * W + x];
+    if (x < W * .08 || x > W * .92 || y < H * .06) { edge += v; ne++; }
+    else if (x > W * .3 && x < W * .7 && y > H * .25 && y < H * .75) { mid += v; nm++; }
+  }
+  if (edge / ne > mid / nm) for (let i = 0; i < a.length; i++) a[i] = 1 - a[i];
+  // soft edges -> alpha canvas at photo size
+  const mc = document.createElement('canvas'); mc.width = W; mc.height = H;
+  const mx = mc.getContext('2d'), id = mx.createImageData(W, H);
+  for (let i = 0; i < a.length; i++) { const t = Math.min(1, Math.max(0, (a[i] - .35) / .3)); id.data[i*4+3] = Math.round(t * t * (3 - 2 * t) * 255); }
+  mx.putImageData(id, 0, 0);
+  const out = document.createElement('canvas'); out.width = peImg.width; out.height = peImg.height;
+  const ox = out.getContext('2d'); ox.filter = 'blur(1px)'; ox.drawImage(mc, 0, 0, out.width, out.height);
+  n.textContent = '';
+  return (peMask = out);
+}
+function person(){ // the person cut out, on a transparent canvas
+  const c = document.createElement('canvas'); c.width = peImg.width; c.height = peImg.height;
+  const x = c.getContext('2d'); x.drawImage(peMask, 0, 0);
+  x.globalCompositeOperation = 'source-in'; x.drawImage(peImg, 0, 0);
+  return c;
+}
+async function peWith(bg){ // bg(ctx, W, H) paints the new background
+  try { await getMask(); } catch(e) { $('#peNote').textContent = '⚠️ AI લોડ ન થયું. ઇન્ટરનેટ ચેક કરીને ફરી પ્રયત્ન કરો.'; return; }
+  const x = peCtx(), W = peImg.width, H = peImg.height;
+  x.clearRect(0, 0, W, H); bg && bg(x, W, H); x.drawImage(person(), 0, 0);
+  $('#peNote').textContent = '✅ થઈ ગયું! ⬇ Save દબાવો.';
+}
+$('#peRemove').onclick = () => { peState = 'png'; peWith(null); };
+$('#peBlur').onclick = () => { peState = 'jpg'; peWith((x, W, H) => { x.filter = `blur(${Math.round(W / 60)}px)`; x.drawImage(peImg, 0, 0); x.filter = 'none'; }); };
+$('#peBgPhoto').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !peImg) return;
+  const bi = new Image(); bi.src = await shrink(f, 1600); await bi.decode();
+  peState = 'jpg';
+  peWith((x, W, H) => { const k = Math.max(W / bi.width, H / bi.height); x.drawImage(bi, (W - bi.width * k) / 2, (H - bi.height * k) / 2, bi.width * k, bi.height * k); });
+};
+const PE_COLORS = ['#ffffff', '#000000', '#1e7bff', '#e11d48', '#16a34a', '#f59e0b', 'g1', 'g2'];
+PE_COLORS.forEach(c => {
+  const b = document.createElement('button');
+  b.style.background = c === 'g1' ? 'linear-gradient(135deg,#7c3aed,#27c4ff)' : c === 'g2' ? 'linear-gradient(135deg,#f97316,#db2777)' : c;
+  b.onclick = () => { peState = 'jpg'; peWith((x, W, H) => {
+    if (c.startsWith('g')) { const g = x.createLinearGradient(0, 0, W, H); const [a, z] = c === 'g1' ? ['#7c3aed', '#27c4ff'] : ['#f97316', '#db2777']; g.addColorStop(0, a); g.addColorStop(1, z); x.fillStyle = g; }
+    else x.fillStyle = c;
+    x.fillRect(0, 0, W, H);
+  }); };
+  $('#peSw').appendChild(b);
+});
+$('#peEnhance').onclick = () => {
+  const c = $('#peCanvas'), t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+  const tx = t.getContext('2d'); tx.filter = 'contrast(1.12) saturate(1.2) brightness(1.04)'; tx.drawImage(c, 0, 0);
+  const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(t, 0, 0);
+  // light sharpen
+  const d = x.getImageData(0, 0, c.width, c.height), s0 = new Uint8ClampedArray(d.data), w = c.width * 4;
+  for (let i = w + 4; i < s0.length - w - 4; i++) { if ((i & 3) === 3) continue; d.data[i] = s0[i] * 1.8 - (s0[i-4] + s0[i+4] + s0[i-w] + s0[i+w]) * .2; }
+  x.putImageData(d, 0, 0);
+  $('#peNote').textContent = '✨ Quality સુધારી! ⬇ Save દબાવો.';
+};
+$('#peReset').onclick = () => { peState = 'orig'; peDraw(); };
+$('#peAi').onclick = () => {
+  attach = {type:'image', data: $('#peCanvas').toDataURL('image/jpeg', .9), name:'photo.jpg'};
+  const pv = $('#prev'); pv.innerHTML = `<img src="${attach.data}" alt=""><button>✕</button>`; pv.hidden = false;
+  pv.querySelector('button').onclick = () => { attach = null; pv.hidden = true; };
+  $('#pe').close(); setMode('image');
+  q.placeholder = 'કેવો લુક જોઈએ? જેમ કે: anime style, cartoon, oil painting';
+  q.focus();
+};
+$('#peSave').onclick = () => {
+  const c = $('#peCanvas'), png = peState === 'png';
+  c.toBlob(b => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = 'NAIQORA-' + Date.now() + (png ? '.png' : '.jpg'); document.body.appendChild(a); a.click(); a.remove();
+    $('#peNote').textContent = '✅ ફોટો સેવ થયો (Downloads/Gallery માં જુઓ)';
+  }, png ? 'image/png' : 'image/jpeg', .92);
+};
 
 // "Make again" button under a generated / edited photo
 function again(b, m, t, at){
