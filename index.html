@@ -24,8 +24,8 @@ header .sp{flex:1}
 .ib.pri{background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;font-weight:600}
 main{flex:1;overflow-y:auto;padding:16px}
 .wrap{max-width:820px;margin:0 auto}
-.hero{text-align:center;padding:30px 10px}
-.hero img{width:140px;border-radius:20px;box-shadow:0 0 40px rgba(30,123,255,.5)}
+.hero{text-align:center;padding:14px 4px}
+.hero img{width:96px;border-radius:20px;box-shadow:0 0 40px rgba(30,123,255,.5)}
 .hero h1{margin:16px 0 6px;font-size:26px;background:linear-gradient(90deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{color:var(--muted);margin:0 0 18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -86,6 +86,21 @@ input[type=range]{width:100%}
 .hitem span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hitem button{background:none;border:none;color:#f66;font-size:16px;cursor:pointer}
 #histList{max-height:55vh;overflow-y:auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px auto 18px;max-width:560px;text-align:left}
+.card{position:relative;border:1px solid var(--line);border-radius:18px;padding:16px 14px;cursor:pointer;color:#fff;overflow:hidden;min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;font:inherit;text-align:left;transition:transform .15s}
+.card:active{transform:scale(.96)}
+.card .ic{position:absolute;top:10px;right:12px;font-size:40px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+.card b{font-size:17px;display:block}
+.card small{font-size:12px;opacity:.85;line-height:1.3;display:block;margin-top:3px}
+.card .soon{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.45);border-radius:999px;padding:2px 8px;font-size:11px}
+.c1{background:linear-gradient(135deg,#0a3a8c,#0b1533)}.c2{background:linear-gradient(135deg,#0e7c86,#1d4ed8)}
+.c3{background:linear-gradient(135deg,#7c3aed,#1e1b4b)}.c4{background:linear-gradient(135deg,#be185d,#3b0764)}
+.c5{background:linear-gradient(135deg,#b45309,#3f1d0b)}.c6{background:linear-gradient(135deg,#0369a1,#020617)}
+.sizes{display:flex;gap:6px;max-width:820px;margin:0 auto 8px;align-items:center;font-size:13px;color:var(--muted)}
+.sizes[hidden]{display:none}
+.sizes button{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.sizes button.on{color:#fff;border-color:var(--cyan);background:var(--panel2)}
+.again{background:var(--panel2)!important;border:1px solid var(--cyan)!important;color:#fff!important;border-radius:8px!important;padding:6px 12px!important;text-decoration:none!important;margin-right:8px}
 </style>
 </head>
 <body>
@@ -103,12 +118,17 @@ input[type=range]{width:100%}
     <img src="logo.png" alt="NAITIK AI logo">
     <h1>Hi, I'm NAIQORA</h1>
     <p>NAITIK AI · વાત કરો, ફોટા બનાવો, વિડિઓ બનાવો</p>
+    <div class="grid">
+      <button class="card c1" data-act="chat"><span class="ic">💬</span><b>AI Chat</b><small>કંઈ પણ પૂછો, કોઈ પણ ભાષામાં</small></button>
+      <button class="card c2" data-act="image"><span class="ic">🎨</span><b>AI Image</b><small>લખો અને ફોટો બનાવો</small></button>
+      <button class="card c3" data-act="edit"><span class="ic">🪄</span><b>Photo Editor</b><small>તમારા ફોટાને નવો લુક આપો</small></button>
+      <button class="card c4" data-act="video"><span class="ic">🎬</span><b>Video Maker</b><small>ફોટા + ગીતથી વિડિઓ</small></button>
+      <button class="card c5" data-act="cam"><span class="ic">📸</span><b>Photo Solve</b><small>ફોટો પાડો, જવાબ મેળવો</small></button>
+      <button class="card c6" data-act="voice"><span class="ic">🎤</span><b>AI Voice</b><small>બોલીને પૂછો, સાંભળો જવાબ</small></button>
+    </div>
     <div class="chips">
       <button class="chip" data-m="chat" data-t="તું કોણ છે?">👋 તું કોણ છે?</button>
-      <button class="chip" data-m="image" data-t="A majestic lion in a futuristic blue neon city, ultra detailed">🎨 ફોટો બનાવો</button>
-      <button class="chip" data-act="cam">📸 ફોટો પાડી પ્રશ્ન પૂછો</button>
-      <button class="chip" data-act="edit">🪄 મારો ફોટો એડિટ કરો</button>
-      <button class="chip" data-act="video">🎬 ફોટા + ગીતથી વિડિઓ</button>
+      <button class="chip" data-m="image" data-t="A majestic lion in a futuristic blue neon city, ultra detailed">🦁 નમૂનાનો ફોટો</button>
     </div>
   </div>
 </div></main>
@@ -118,6 +138,9 @@ input[type=range]{width:100%}
     <button class="mode on" data-mode="chat">💬 Chat</button>
     <button class="mode" data-mode="image">🎨 Image</button>
     <button class="mode" data-mode="video">🎬 Video</button>
+  </div>
+  <div class="sizes" id="sizes" hidden>📐 સાઇઝ:
+    <button class="on" data-s="sq">⬛ 1:1</button><button data-s="tall">📱 9:16</button><button data-s="wide">🖥 16:9</button>
   </div>
   <div id="prev" class="prev" hidden></div>
   <div class="inp">
@@ -221,7 +244,24 @@ function setMode(m){
   mode = m;
   document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   q.placeholder = m === 'chat' ? 'NAIQORA ને પૂછો...' : 'કેવો ફોટો બનાવવો છે? (📎 થી ફોટો મૂકી એડિટ પણ થાય)';
+  $('#sizes').hidden = m !== 'image';
 }
+// Image size choice
+const SIZES = {sq:[1024,1024,512,512], tall:[768,1344,448,768], wide:[1344,768,768,448]};
+let imgSize = store.get('naiqora_size') || 'sq';
+function drawSizes(){ document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', b.dataset.s === imgSize)); }
+document.querySelectorAll('#sizes button').forEach(b => b.onclick = () => { imgSize = b.dataset.s; store.set('naiqora_size', imgSize); drawSizes(); });
+drawSizes();
+// Tools home screen cards
+document.querySelectorAll('.card').forEach(c => c.onclick = () => {
+  const a = c.dataset.act;
+  if (a === 'chat') { setMode('chat'); q.placeholder = 'NAIQORA ને કંઈ પણ પૂછો... 💬'; return q.focus(); }
+  if (a === 'image') { setMode('image'); q.placeholder = 'કેવો ફોટો બનાવવો છે? જેમ કે: દરિયા કિનારે સૂર્યાસ્ત 🌅'; return q.focus(); }
+  if (a === 'edit') { setMode('image'); return $('#file').click(); }
+  if (a === 'video') return openVM();
+  if (a === 'cam') { setMode('chat'); return $('#cam').click(); }
+  if (a === 'voice') { setMode('chat'); return $('#mic').click(); }
+});
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
   if (c.dataset.act === 'cam') return $('#cam').click();
@@ -334,8 +374,9 @@ async function toEnglishPrompt(t){
 
 // Try Pollinations' old free image link first (fast when it works), else AI Horde
 function tryPollImage(p){
+  const [W, H] = SIZES[imgSize];
   return new Promise((res, rej) => {
-    const u = `https://image.pollinations.ai/prompt/${encodeURIComponent(p)}?width=1024&height=1024&seed=${Math.floor(Math.random()*1e9)}&nologo=true`;
+    const u = `https://image.pollinations.ai/prompt/${encodeURIComponent(p)}?width=${W}&height=${H}&seed=${Math.floor(Math.random()*1e9)}&nologo=true`;
     const img = new Image(); const to = setTimeout(() => { img.src = ''; rej(new Error('timeout')); }, 30000);
     img.onload = () => { clearTimeout(to); img.naturalWidth > 64 ? res(u) : rej(new Error('bad')); };
     img.onerror = () => { clearTimeout(to); rej(new Error('fail')); };
@@ -394,7 +435,7 @@ async function readText(dataUrl, onP){
 // With an optional Pollinations key
 function keyImageUrl(p){
   const seed = Math.floor(Math.random()*1e9);
-  return `https://gen.pollinations.ai/image/${encodeURIComponent(p)}?model=flux&width=1024&height=1024&seed=${seed}&nologo=true&key=${encodeURIComponent(KEY)}`;
+  return `https://gen.pollinations.ai/image/${encodeURIComponent(p)}?model=flux&width=${SIZES[imgSize][0]}&height=${SIZES[imgSize][1]}&seed=${seed}&nologo=true&key=${encodeURIComponent(KEY)}`;
 }
 async function keyVision(text, dataUrl){
   const r = await fetch('https://gen.pollinations.ai/v1/chat/completions', {method:'POST',
@@ -521,7 +562,7 @@ async function run(b, m, t, at){
       }, src, w, h);
       await new Promise((res, rej) => {
         const out = new Image();
-        out.onload = () => { b.innerHTML = '🪄 તમારો એડિટ કરેલો ફોટો તૈયાર છે!'; b.appendChild(out); b.insertAdjacentHTML('beforeend', `<a class="dl" href="${u}" target="_blank" download="naiqora-edit.webp">⬇ Download / Open</a>`); main.scrollTop = main.scrollHeight; res(); };
+        out.onload = () => { b.innerHTML = '🪄 તમારો એડિટ કરેલો ફોટો તૈયાર છે!'; b.appendChild(out); b.insertAdjacentHTML('beforeend', `<a class="dl" href="${u}" target="_blank" download="naiqora-edit.webp">⬇ Download / Open</a>`); again(b, m, t, at); main.scrollTop = main.scrollHeight; res(); };
         out.onerror = () => rej(new Error('BUSY'));
         out.src = u;
       });
@@ -537,10 +578,10 @@ async function run(b, m, t, at){
       if (KEY) u = keyImageUrl(ep);
       else u = await tryPollImage(ep).catch(() => hordeImage(ep, (pos, w) => {
         b.innerHTML = `🎨 ફોટો બની રહ્યો છે... ${typing}<div class="note">લાઇનમાં નંબર: ${pos ?? '-'} · અંદાજે ${w ?? '?'} સેકન્ડ</div>`;
-      }));
+      }, null, SIZES[imgSize][2], SIZES[imgSize][3]));
       await new Promise((res, rej) => {
         const img = new Image();
-        img.onload = () => { b.innerHTML = '🎨 તમારો ફોટો તૈયાર છે!'; b.appendChild(img); b.insertAdjacentHTML('beforeend', `<a class="dl" href="${u}" target="_blank" download="naitik-ai.webp">⬇ Download / Open</a>`); main.scrollTop = main.scrollHeight; res(); };
+        img.onload = () => { b.innerHTML = '🎨 તમારો ફોટો તૈયાર છે!'; b.appendChild(img); b.insertAdjacentHTML('beforeend', `<a class="dl" href="${u}" target="_blank" download="naitik-ai.webp">⬇ Download / Open</a>`); again(b, m, t, at); main.scrollTop = main.scrollHeight; res(); };
         img.onerror = () => rej(new Error('BUSY'));
         img.src = u;
       });
@@ -551,6 +592,14 @@ async function run(b, m, t, at){
     showBusy(b, t || 'ગુજરાતી', bb => { bb.innerHTML = typing; run(bb, m, t, at); });
   }
   busy = false; send.disabled = false; main.scrollTop = main.scrollHeight;
+}
+
+// "Make again" button under a generated / edited photo
+function again(b, m, t, at){
+  const btn = document.createElement('button');
+  btn.className = 'dl again'; btn.textContent = '🔄 ફરી બનાવો';
+  btn.onclick = () => { if (busy) return; const nb = add('bot', typing); run(nb, m, t, at); };
+  b.appendChild(btn);
 }
 
 send.onclick = go;
