@@ -61,8 +61,32 @@ function pick(block, tag) {
   return m ? clean(m[1]) : "";
 }
 
+var DIAG = {};
+// RSS reader used for Google News and Bing
+async function rss(name, url) {
+  try {
+    var r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36", "Accept": "application/rss+xml, application/xml, text/xml" } });
+    DIAG[name] = r.status;
+    if (!r.ok) return [];
+    var xml = await r.text();
+    var items = xml.split("<item>").slice(1, 9);
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var t = pick(items[i], "title");
+      if (t) out.push({ title: t, url: pick(items[i], "link"), date: pick(items[i], "pubDate"), text: pick(items[i], "description").slice(0, 300) });
+    }
+    DIAG[name] = r.status + " / " + out.length;
+    return out;
+  } catch (e) { DIAG[name] = "error " + String(e).slice(0, 60); return []; }
+}
+function bingWeb(q) { return rss("bing", "https://www.bing.com/search?format=rss&setlang=en-IN&cc=IN&q=" + encodeURIComponent(q)); }
+function bingNews(q) { return rss("bingNews", "https://www.bing.com/news/search?format=rss&setlang=en-IN&cc=IN&q=" + encodeURIComponent(q)); }
+
 // Free web lookups: Google News RSS + DuckDuckGo
 async function googleNews(q) {
+  return rss("googleNews", "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-IN&gl=IN&ceid=IN:en");
+}
+async function googleNewsOld(q) {
   try {
     var r = await fetch("https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-IN&gl=IN&ceid=IN:en", { headers: { "User-Agent": "Mozilla/5.0" } });
     if (!r.ok) return [];
@@ -82,6 +106,7 @@ async function duck(q) {
       headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36" },
       body: "q=" + encodeURIComponent(q) + "&kl=in-en"
     });
+    DIAG.duckduckgo = r.status;
     if (!r.ok) return [];
     var html = await r.text();
     var blocks = html.split('class="result__body').slice(1, 7);
@@ -96,6 +121,7 @@ async function duck(q) {
       if (url.indexOf("//") == 0) url = "https:" + url;
       out.push({ title: clean(a[2]), url: url, date: "", text: sn ? clean(sn[1]).slice(0, 300) : "" });
     }
+    DIAG.duckduckgo = r.status + " / " + out.length;
     return out;
   } catch (e) { return []; }
 }
@@ -104,6 +130,12 @@ export default {
   async fetch(request, env) {
     if (request.method == "OPTIONS") return new Response(null, { headers: headers() });
     if (request.method != "POST") {
+      // Open .../?web=naitik for a quick check of the web search sources
+      if (new URL(request.url).searchParams.get("web") == "naitik") {
+        var q0 = "India news today";
+        await Promise.all([duck(q0), googleNews(q0), bingWeb(q0), bingNews(q0)]);
+        return reply(DIAG);
+      }
       // Open .../?test=naitik to check models and web search
       if (new URL(request.url).searchParams.get("test") == "naitik" && env.GEMINI_KEY) {
         var rep = {};
@@ -187,8 +219,8 @@ export default {
         generationConfig: { temperature: 0, maxOutputTokens: 40 }
       }, env.GEMINI_KEY);
       var query = (qr.text || question).replace(/["\n]/g, " ").slice(0, 120);
-      var found = await Promise.all([duck(query), googleNews(query)]);
-      var results = found[0].slice(0, 5).concat(found[1].slice(0, 6));
+      var found = await Promise.all([bingWeb(query), bingNews(query), googleNews(query), duck(query)]);
+      var results = found[0].slice(0, 4).concat(found[1].slice(0, 4), found[2].slice(0, 4), found[3].slice(0, 3));
       if (results.length) {
         var ctx = "";
         for (var k = 0; k < results.length; k++) {
