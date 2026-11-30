@@ -147,6 +147,29 @@ async function duck(q) {
   } catch (e) { return []; }
 }
 
+// ----- Expert mode: who answers -----
+var EXPERTS = {
+  all: "a team of top experts in every field (science, medicine, law, finance, technology, education, agriculture, business, history)",
+  doctor: "a senior medical doctor (MD) with 25 years of clinical experience",
+  lawyer: "a senior Indian advocate expert in Indian law (IPC/BNS, civil, property, consumer, family law)",
+  teacher: "an expert teacher and professor who explains with simple examples, step by step, for GSEB/CBSE/competitive exams",
+  coder: "a senior software engineer and architect who writes correct, complete, working code",
+  money: "a SEBI-registered style financial planner expert in Indian banking, tax, investments, loans and insurance",
+  farm: "an agricultural scientist expert in Gujarat/Indian farming, crops, soil, fertilizers, pests, weather and government schemes",
+  business: "a successful business consultant expert in startups, marketing, sales, GST and small business in India",
+  career: "a career counsellor expert in Indian education paths, exams, jobs, resumes and interviews"
+};
+
+// ----- Reports to NAITIK on Telegram -----
+async function tg(env, text) {
+  if (!env.TG_TOKEN || !env.TG_CHAT) return false;
+  var r = await fetch("https://api.telegram.org/bot" + env.TG_TOKEN + "/sendMessage", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: env.TG_CHAT, text: text.slice(0, 3900), disable_web_page_preview: true })
+  });
+  return r.ok;
+}
+
 export default {
   async fetch(request, env) {
     if (request.method == "OPTIONS") return new Response(null, { headers: headers() });
@@ -156,6 +179,16 @@ export default {
         var q0 = "India news today";
         await Promise.all([tavily(q0, env.TAVILY_KEY), duck(q0), googleNews(q0), bingWeb(q0), bingNews(q0)]);
         return reply(DIAG);
+      }
+      // Open .../?tg=naitik to find your Telegram chat id and test the reports
+      if (new URL(request.url).searchParams.get("tg") == "naitik") {
+        if (!env.TG_TOKEN) return reply({ step: "TG_TOKEN secret missing" });
+        var ur = await fetch("https://api.telegram.org/bot" + env.TG_TOKEN + "/getUpdates");
+        var uj = await ur.json().catch(function () { return {}; });
+        var chats = {};
+        (uj.result || []).forEach(function (u) { var m = u.message || u.edited_message; if (m && m.chat) chats[m.chat.id] = m.chat.first_name || m.chat.title || ""; });
+        var sent = await tg(env, "✅ NAIQORA રિપોર્ટ ચાલુ છે! હવે નવા યુઝર અને ફીડબેક અહીં આવશે.");
+        return reply({ token_ok: ur.ok, your_chat_id: Object.keys(chats), names: chats, TG_CHAT_set: Boolean(env.TG_CHAT), test_message_sent: sent });
       }
       // Open .../?test=naitik to check models and web search
       if (new URL(request.url).searchParams.get("test") == "naitik" && env.GEMINI_KEY) {
@@ -177,6 +210,21 @@ export default {
 
     var body;
     try { body = await request.json(); } catch (e) { return reply({ error: "bad json" }, 400); }
+
+    // ----- New user / feedback report -> NAITIK's Telegram -----
+    if (body.mode == "track") {
+      var when = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      var nm = String(body.name || "?").slice(0, 60), dev = String(body.device || "").slice(0, 80);
+      var msg;
+      if (body.event == "feedback") {
+        var st = Math.max(0, Math.min(5, Number(body.stars) || 0));
+        msg = "⭐ નવો ફીડબેક\n👤 નામ: " + nm + "\n" + "⭐".repeat(st) + "☆".repeat(5 - st) + " (" + st + "/5)\n💬 " + (String(body.text || "").slice(0, 1500) || "(સંદેશ નથી)") + "\n📅 " + when + (dev ? "\n📱 " + dev : "");
+      } else {
+        msg = "🆕 નવો યુઝર NAIQORA માં જોડાયો!\n👤 નામ: " + nm + "\n📅 " + when + (dev ? "\n📱 " + dev : "") + (body.lang ? "\n🌐 " + String(body.lang).slice(0, 20) : "");
+      }
+      var okSent = await tg(env, msg);
+      return reply({ ok: okSent });
+    }
 
     // ----- Photos with Cloudflare Workers AI (free daily limit) -----
     if (body.mode == "image" || body.mode == "edit") {
@@ -257,10 +305,15 @@ export default {
     var list = env.MODEL ? [env.MODEL].concat(MODELS) : MODELS;
     var now = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" });
     var system = String(body.system || "").slice(0, 4000) + "\nCurrent date and time in India: " + now + ".";
+    var expert = body.expert && EXPERTS[body.expert] ? body.expert : "";
+    if (expert) {
+      system += "\n\nEXPERT MODE: For this answer you are " + EXPERTS[expert] + ". Give an expert-level, accurate, complete and well-structured answer: start with the direct answer, then explain the reasons step by step, give practical examples and clear next steps. Use headings and bullet points. Be precise with facts, numbers, laws and formulas; if something is uncertain or depends on details, say so clearly and ask for the missing details. Never invent facts. For health, legal or money questions, give real useful guidance but remind briefly to confirm with a qualified professional for personal decisions.";
+      list = ["gemini-pro-latest"].concat(list);
+    }
 
     // Live question? Look it up on the web first
     var sources = [];
-    if (!body.image && question.length < 600 && LIVE.test(question)) {
+    if (!body.image && question.length < 1500 && (LIVE.test(question) || expert)) {
       var qr = await generate(list, {
         contents: [{ role: "user", parts: [{ text: "Today is " + now + ". Write one short English web search query (max 8 words) to find the latest answer to this question. Output only the query.\n\nQuestion: " + question }] }],
         generationConfig: { temperature: 0, maxOutputTokens: 40 }
@@ -286,9 +339,19 @@ export default {
     var res = await generate(list, {
       contents: contents,
       systemInstruction: { parts: [{ text: system }] },
-      generationConfig: { temperature: 0.7, maxOutputTokens: 4096 }
+      generationConfig: { temperature: expert ? 0.3 : 0.7, maxOutputTokens: expert ? 8192 : 4096 }
     }, env.GEMINI_KEY);
-    if (res.text) return reply({ text: res.text, model: res.model, sources: sources });
+    // Expert mode: a second expert checks the answer and fixes mistakes
+    if (expert && res.text) {
+      var rv = await generate(list, {
+        contents: [{ role: "user", parts: [{ text: "Question from the user:\n" + question.slice(0, 6000) + "\n\nDraft answer:\n" + res.text +
+          "\n\nYou are " + EXPERTS[expert] + ". Carefully check the draft for factual mistakes, wrong numbers, missing important points, unclear steps or unsafe advice. Then write the FINAL improved answer only (no comments about the review), in the same language as the user's question, well structured with headings and bullet points." }] }],
+        systemInstruction: { parts: [{ text: system }] },
+        generationConfig: { temperature: 0.2, maxOutputTokens: 8192 }
+      }, env.GEMINI_KEY);
+      if (rv.text && rv.text.length > res.text.length * 0.5) res = { text: rv.text, model: rv.model + " ✓" };
+    }
+    if (res.text) return reply({ text: res.text, model: res.model, sources: sources, expert: expert });
     return reply({ error: res.error }, 503);
   }
 };
