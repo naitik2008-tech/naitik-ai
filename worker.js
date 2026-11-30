@@ -195,6 +195,24 @@ export default {
           if (fr && fr.image) return reply({ image: "data:image/jpeg;base64," + fr.image, engine: "flux" });
           return reply({ error: "no image" }, 503);
         }
+        // 1) FLUX.2 klein: real instruction editing that keeps the same face
+        if (body.ref) {
+          try {
+            var rs = String(body.ref), rr = atob(rs.slice(rs.indexOf(",") + 1));
+            var rb = new Uint8Array(rr.length);
+            for (var ri = 0; ri < rr.length; ri++) rb[ri] = rr.charCodeAt(ri);
+            var fd = new FormData();
+            fd.append("input_image_0", new Blob([rb], { type: "image/jpeg" }), "photo.jpg");
+            fd.append("prompt", String(body.instruction || prompt).slice(0, 1500));
+            fd.append("width", String(Number(body.w) || 768));
+            fd.append("height", String(Number(body.h) || 1024));
+            var fresp = new Response(fd);
+            var kl = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+              multipart: { body: fresp.body, contentType: fresp.headers.get("content-type") }
+            });
+            if (kl && kl.image) return reply({ image: "data:image/jpeg;base64," + kl.image, engine: "flux2" });
+          } catch (e) { /* fall back to old img2img below */ }
+        }
         var src = String(body.image || "");
         var raw = atob(src.slice(src.indexOf(",") + 1));
         var bytes = [];

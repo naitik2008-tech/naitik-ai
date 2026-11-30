@@ -605,7 +605,14 @@ async function run(b, m, t, at){
       const art = /(anime|cartoon|painting|sketch|pixar|disney|ghibli|comic|art|oil|watercolor|3d|કાર્ટૂન|એનિમે|ચિત્ર|पेंटिंग|कार्टून)/i.test(t + ' ' + ep);
       const strength = art ? 0.5 : 0.35;
       const keep = ', same person, same face, same facial features, same skin tone, same age, realistic likeness';
-      const u = await workerImage({mode:'edit', prompt: ep + keep, image: c.toDataURL('image/jpeg', 0.9), strength})
+      // Small copy (<512px) for FLUX.2 + output size ~1024 with same shape
+      const kr = 496 / Math.max(im.width, im.height);
+      const rc = document.createElement('canvas'); rc.width = Math.round(im.width * kr); rc.height = Math.round(im.height * kr);
+      rc.getContext('2d').drawImage(im, 0, 0, rc.width, rc.height);
+      const ko = 1024 / Math.max(im.width, im.height);
+      const ow = Math.max(256, Math.round(im.width * ko / 16) * 16), oh = Math.max(256, Math.round(im.height * ko / 16) * 16);
+      const instruction = `Edit this photo: ${ep}. Keep the exact same person from the input image: identical face, facial features, eyes, nose, skin tone, hairstyle, age and identity, fully recognizable. ${art ? 'Apply the style while keeping the face recognizable.' : 'Photorealistic, natural lighting, high detail.'}`;
+      const u = await workerImage({mode:'edit', instruction, ref: rc.toDataURL('image/jpeg', 0.92), w: ow, h: oh, prompt: ep + keep, image: c.toDataURL('image/jpeg', 0.9), strength})
         || await hordeImage(ep + keep, (pos, ws) => {
         b.innerHTML = `🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ${typing}<div class="note">લાઇનમાં નંબર: ${pos ?? '-'} · અંદાજે ${ws ?? '?'} સેકન્ડ</div>`;
       }, src, w, h, strength);
