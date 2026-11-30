@@ -621,7 +621,7 @@ async function run(b, m, t, at){
         try {
           peImg = im; peMask = null;
           const mask = await Promise.race([getMask(), new Promise((_, r) => setTimeout(() => r(new Error('slow')), 25000))]);
-          const cut = person();
+          const pmask = peMask;
           peImg = keepImg; peMask = keepMask;
           b.innerHTML = '🎨 નવું બેકગ્રાઉન્ડ બની રહ્યું છે... ' + typing;
           const scene = ep.replace(/\b(please|change|replace|put|set|make|add|remove|edit|the|my|this|photo|picture|image|background|backdrop|behind|me|to|with|in|into|of|and|new)\b/gi, ' ').replace(/(બેકગ્રાઉન્ડ|બેક ગ્રાઉન્ડ|પાછળ)\S*|મૂકો|કરો|બદલો|બનાવો|मेरे|पीछे|बैकग्राउंड\S*/g, ' ').replace(/\s+/g, ' ').trim() || ep;
@@ -629,11 +629,7 @@ async function run(b, m, t, at){
           const bg = await workerImage({mode:'image', prompt: `${scene}, background scenery only, empty scene without any people, photorealistic photograph, natural light, highly detailed, sharp focus`, w: sz[0], h: sz[1]});
           if (bg) {
             const bi = new Image(); bi.src = bg; await bi.decode();
-            const oc = document.createElement('canvas'); oc.width = im.width; oc.height = im.height;
-            const ox = oc.getContext('2d'), W = im.width, H = im.height, kk = Math.max(W / bi.width, H / bi.height);
-            ox.drawImage(bi, (W - bi.width * kk) / 2, (H - bi.height * kk) / 2, bi.width * kk, bi.height * kk);
-            ox.drawImage(cut, 0, 0);
-            u = oc.toDataURL('image/jpeg', 0.92);
+            u = blendPerson(im, pmask, bi);
             window.lastEngine = 'બેકગ્રાઉન્ડ બદલ્યું · ચહેરો 100% અસલી';
           }
         } catch (e) { peImg = keepImg; peMask = keepMask; }
@@ -683,6 +679,69 @@ async function run(b, m, t, at){
     showBusy(b, t || 'ગુજરાતી', bb => { bb.innerHTML = typing; run(bb, m, t, at); });
   }
   busy = false; send.disabled = false; main.scrollTop = main.scrollHeight;
+}
+
+// Put the real person on a new background so it looks natural, not "cut and pasted":
+// soft clean edges, colours/light matched to the scene, background light wrapping the edges,
+// a soft blurred (portrait camera) background, a light ground shadow and one shared photo tone.
+function blendPerson(im, mask, bi){
+  const W = im.width, H = im.height;
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  // 1) background, cover-fit, slightly blurred like a portrait photo
+  const bgc = mk(W, H), bx = bgc.getContext('2d'), kk = Math.max(W / bi.width, H / bi.height);
+  bx.filter = `blur(${Math.max(1, Math.round(W / 350))}px)`;
+  bx.drawImage(bi, (W - bi.width * kk) / 2 - 4, (H - bi.height * kk) / 2 - 4, bi.width * kk + 8, bi.height * kk + 8);
+  bx.filter = 'none';
+  // very blurred copy for light wrap
+  const wr = mk(W, H), wx = wr.getContext('2d'); wx.filter = `blur(${Math.max(4, Math.round(W / 60))}px)`; wx.drawImage(bgc, 0, 0); wx.filter = 'none';
+  // 2) mask: feather and pull the edge slightly inward (removes old background halo)
+  const mc = mk(W, H), mx = mc.getContext('2d'); mx.filter = `blur(${Math.max(1, Math.round(W / 500))}px)`; mx.drawImage(mask, 0, 0, W, H);
+  const A = mx.getImageData(0, 0, W, H).data;
+  const P = (() => { const c = mk(W, H), x = c.getContext('2d'); x.drawImage(im, 0, 0, W, H); return x.getImageData(0, 0, W, H); })();
+  const B = bx.getImageData(0, 0, W, H), Wd = wx.getImageData(0, 0, W, H).data;
+  const p = P.data, bg = B.data, al = new Float32Array(W * H);
+  let pr = 0, pg = 0, pb = 0, pn = 0, br = 0, bgg = 0, bb = 0, bn = 0;
+  for (let i = 0, j = 0; j < al.length; i += 4, j++) {
+    let a = A[i + 3] / 255; a = Math.min(1, Math.max(0, (a - 0.45) / 0.45)); a = a * a * (3 - 2 * a); al[j] = a;
+    if (a > 0.9) { pr += p[i]; pg += p[i+1]; pb += p[i+2]; pn++; }
+    if ((j & 7) === 0) { br += bg[i]; bgg += bg[i+1]; bb += bg[i+2]; bn++; }
+  }
+  pn = pn || 1; bn = bn || 1;
+  const mp = [pr / pn, pg / pn, pb / pn], mb = [br / bn, bgg / bn, bb / bn];
+  const lp = .299 * mp[0] + .587 * mp[1] + .114 * mp[2], lb = .299 * mb[0] + .587 * mb[1] + .114 * mb[2];
+  const gain = Math.min(1.25, Math.max(0.8, 1 + (lb / (lp || 1) - 1) * 0.3)); // brightness match (gentle)
+  const tint = [0, 1, 2].map(c => (mb[c] - lb) - (mp[c] - lp));                // colour cast match
+  // 3) ground shadow under the person
+  let minY = H, maxY = 0, sx = 0, sn = 0;
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (al[y * W + x] > .5) { if (y < minY) minY = y; if (y > maxY) maxY = y; sx += x; sn++; }
+  // 4) mix everything
+  for (let i = 0, j = 0; j < al.length; i += 4, j++) {
+    const a = al[j];
+    if (a <= 0) continue;
+    const edge = 1 - Math.abs(a - 0.5) * 2;           // 1 at the edge, 0 inside
+    const wrap = Math.max(0, 1 - a) * 0.55 + edge * 0.25;
+    for (let c = 0; c < 3; c++) {
+      let v = p[i + c] * gain + tint[c] * 0.22;
+      v = v * (1 - wrap) + Wd[i + c] * wrap;            // background light on the edges
+      bg[i + c] = bg[i + c] * (1 - a) + v * a;
+    }
+  }
+  bx.putImageData(B, 0, 0);
+  if (sn && maxY > H * 0.85) { /* person reaches the bottom: no floor shadow needed */ }
+  else if (sn) {
+    const cx = sx / sn, sw = W * 0.18;
+    const g = bx.createRadialGradient(cx, maxY, 0, cx, maxY, sw);
+    g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    bx.save(); bx.globalCompositeOperation = 'multiply'; bx.fillStyle = g; bx.translate(cx, maxY); bx.scale(1, .18); bx.translate(-cx, -maxY);
+    bx.fillRect(cx - sw, maxY - sw, sw * 2, sw * 2); bx.restore();
+  }
+  // 5) one shared photo look over everything (same contrast + fine grain)
+  const out = mk(W, H), ox = out.getContext('2d');
+  ox.filter = 'contrast(1.04) saturate(1.05)'; ox.drawImage(bgc, 0, 0); ox.filter = 'none';
+  const G = ox.getImageData(0, 0, W, H), gd = G.data;
+  for (let i = 0; i < gd.length; i += 4) { const n = (Math.random() - .5) * 7; gd[i] += n; gd[i+1] += n; gd[i+2] += n; }
+  ox.putImageData(G, 0, 0);
+  return out.toDataURL('image/jpeg', 0.92);
 }
 
 // Find the biggest face and return a close-up crop (<512px) so FLUX.2 keeps the same face
