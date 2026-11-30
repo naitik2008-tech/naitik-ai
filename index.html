@@ -541,6 +541,15 @@ function wantsEdit(t){ const s = t.toLowerCase(); return (W_MAKE.test(s) || /(st
 let WORKER = '';
 fetch('config.json', {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.worker) WORKER = j.worker.replace(/\/$/, ''); }).catch(() => {});
 // Photos from our own server (Cloudflare Workers AI). Returns a data URL or null.
+// Remote picture -> data URL (so edit, download and share always work)
+async function toData(u){
+  if (!u || u.startsWith('data:')) return u;
+  try {
+    const r = await fetch(u); if (!r.ok) return u;
+    const bl = await r.blob();
+    return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(u); fr.readAsDataURL(bl); });
+  } catch(e) { return u; }
+}
 async function workerImage(data){
   if (!WORKER) return null;
   try {
@@ -686,9 +695,10 @@ function shrink(file, max = 1280){
       const c = document.createElement('canvas');
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
       res(c.toDataURL('image/jpeg', 0.88));
     };
-    img.onerror = rej;
+    img.onerror = e => { URL.revokeObjectURL(img.src); rej(e); };
     img.src = URL.createObjectURL(file);
   });
 }
@@ -832,7 +842,7 @@ async function run(b, m, t, at){
       // Edit the user's own photo (image-to-image)
       b.innerHTML = '🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ' + typing;
       const ep = await toEnglishPrompt(t || 'beautiful artistic version, high quality');
-      const im = new Image(); im.src = at.data; await im.decode();
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.src = at.data; await im.decode();
       const k = 576 / Math.max(im.width, im.height);
       const w = Math.max(256, Math.round(im.width * k / 64) * 64), h = Math.max(256, Math.round(im.height * k / 64) * 64);
       const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -924,6 +934,7 @@ async function run(b, m, t, at){
         || await tryPollImage(ep).catch(() => hordeImage(ep, (pos, w) => {
         b.innerHTML = `🎨 ફોટો બની રહ્યો છે... ${typing}<div class="note">લાઇનમાં નંબર: ${pos ?? '-'} · અંદાજે ${w ?? '?'} સેકન્ડ</div>`;
       }, null, SIZES[imgSize][2], SIZES[imgSize][3]));
+      u = await toData(u);
       await new Promise((res, rej) => {
         const img = new Image();
         img.onload = () => { b.innerHTML = '🎨 તમારો ફોટો તૈયાર છે!'; b.appendChild(img); b.insertAdjacentHTML('beforeend', `<div class="note">👆 ફોટા પર દબાવો: મોટો જુઓ / ડાઉનલોડ / શેર</div>`); again(b, m, t, at); main.scrollTop = main.scrollHeight; res(); };
@@ -934,7 +945,7 @@ async function run(b, m, t, at){
   } catch(e) {
     // remove the unanswered question so a retry starts clean
     if (history.length && history[history.length-1].role === 'user') history.pop();
-    showBusy(b, t || 'ગુજરાતી', bb => { bb.innerHTML = typing; run(bb, m, t, at); });
+    showBusy(b, t || 'ગુજરાતી', bb => { if (busy) return; bb.innerHTML = typing; run(bb, m, t, at); });
   }
   busy = false; send.disabled = false; main.scrollTop = main.scrollHeight;
 }
@@ -1146,10 +1157,10 @@ function ivNote(t){ const m = $('#ivMsg'); m.textContent = t; m.hidden = false; 
 async function ivBlob(){ const r = await fetch(ivImg.src); return r.blob(); }
 function openViewer(src){
   ivImg.src = src; iv.hidden = false;
-  try { history.pushState({iv:1}, ''); } catch(e) {}
+  try { window.history.pushState({iv:1}, ''); } catch(e) {}
 }
 function closeViewer(){ if (iv.hidden) return; iv.hidden = true; ivImg.removeAttribute('src'); }
-$('#ivX').onclick = () => { if (history.state && history.state.iv) history.back(); else closeViewer(); };
+$('#ivX').onclick = () => { if (window.history.state && window.history.state.iv) window.history.back(); else closeViewer(); };
 window.addEventListener('popstate', closeViewer);
 iv.addEventListener('click', e => { if (e.target === iv || e.target.classList.contains('ivimg')) $('#ivX').onclick(); });
 chat.addEventListener('click', e => {
@@ -1375,8 +1386,7 @@ function pickMime(){
   return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
 }
 
-$('#vmMake').onclick = async () => {
-  if (vmBusy) return;
+async function vmMake(){
   if (!vmImgs.length) { $('#vmNote').textContent = '⚠ પહેલા ઓછામાં ઓછો 1 ફોટો પસંદ કરો.'; return; }
   if (!window.MediaRecorder) { $('#vmNote').textContent = '⚠ આ ફોનમાં વિડિઓ બનાવવાનું સપોર્ટ નથી. Chrome અપડેટ કરો.'; return; }
   vmBusy = true; $('#vmMake').disabled = true;
@@ -1480,6 +1490,12 @@ $('#vmMake').onclick = async () => {
   vmBusy = false; $('#vmMake').disabled = false; bar.hidden = true; barI.style.width = '0';
   $('#vmNote').textContent = ''; cv.style.display = 'none';
   $('#vm').close();
+}
+$('#vmMake').onclick = async () => {
+  if (vmBusy) return;
+  try { await vmMake(); }
+  catch(e) { $('#vmNote').textContent = '⚠ વિડિઓ ન બન્યો: ' + (e && e.message || e) + '. ફરી પ્રયત્ન કરો.'; }
+  finally { vmBusy = false; $('#vmMake').disabled = false; $('#vmBar').hidden = true; $('#vmCanvas').style.display = 'none'; }
 };
 
 function wrap(ctx, text, x, y, maxW, lh){
@@ -1536,11 +1552,11 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
   fetch('version.json', {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(v => {
     if (!v) return;
     // 1) New APK available -> show download/install button
-    if (v.apk && v.apk > apk && v.url) {
+    if (v.apk && v.apk > apk && /^https:\/\//.test(v.url || '')) {
       try { if (sessionStorage.getItem('naiqora_upd_later') == v.apk) return; } catch(e) {}
-      const d = banner(`<b>🆕 NAIQORA નું નવું અપડેટ આવ્યું છે!</b><br><span style="opacity:.9">New update available</span>${v.note ? `<div style="margin-top:6px;opacity:.9">${v.note}</div>` : ''}
+      const d = banner(`<b>🆕 NAIQORA નું નવું અપડેટ આવ્યું છે!</b><br><span style="opacity:.9">New update available</span>${v.note ? `<div style="margin-top:6px;opacity:.9">${esc(String(v.note))}</div>` : ''}
         <div style="display:flex;gap:8px;margin-top:10px">
-          <a href="${v.url}" target="_blank" style="flex:1;text-align:center;background:#fff;color:#1d4ed8;font-weight:700;padding:10px;border-radius:10px;text-decoration:none">⬇ અપડેટ કરો / Update</a>
+          <a href="${esc(v.url)}" target="_blank" style="flex:1;text-align:center;background:#fff;color:#1d4ed8;font-weight:700;padding:10px;border-radius:10px;text-decoration:none">⬇ અપડેટ કરો / Update</a>
           <button data-later style="background:rgba(255,255,255,.2);color:#fff;border:0;padding:10px 14px;border-radius:10px">પછી</button>
         </div>
         <div style="font-size:12px;opacity:.8;margin-top:8px">ડાઉનલોડ પછી ફાઇલ ખોલો → Install / Update દબાવો</div>`);
@@ -1552,7 +1568,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
     if (v.web && v.web > seen) {
       try { localStorage.setItem('naiqora_web', v.web); } catch(e) {}
       if (seen === 0) return; // first launch: nothing to announce
-      const d = banner(`<b>✅ NAIQORA અપડેટ થઈ ગઈ!</b>${v.webNote ? `<div style="margin-top:4px;opacity:.9">${v.webNote}</div>` : ''}<div style="text-align:right;margin-top:6px"><button data-x style="background:#fff;color:#1d4ed8;border:0;padding:6px 14px;border-radius:8px;font-weight:700">OK</button></div>`);
+      const d = banner(`<b>✅ NAIQORA અપડેટ થઈ ગઈ!</b>${v.webNote ? `<div style="margin-top:4px;opacity:.9">${esc(String(v.webNote))}</div>` : ''}<div style="text-align:right;margin-top:6px"><button data-x style="background:#fff;color:#1d4ed8;border:0;padding:6px 14px;border-radius:8px;font-weight:700">OK</button></div>`);
       setTimeout(() => d.remove(), 8000);
     }
   }).catch(() => {});
@@ -1569,7 +1585,7 @@ function vcState(cls, txt){ orb.className = 'orb ' + (cls || ''); $('#vcState').
 function openVC(){
   if (!SR) { alert('આ ફોનમાં બોલીને વાત કરવાનું સપોર્ટ નથી. Chrome અને "Google" એપ અપડેટ કરો.'); return; }
   vc.hidden = false; vcOn = true; window.VOICE_MODE = true;
-  try { history.pushState({vc:1}, ''); } catch(e) {}
+  try { window.history.pushState({vc:1}, ''); } catch(e) {}
   speechSynthesis && speechSynthesis.getVoices();
   vcListen();
 }
@@ -1580,7 +1596,7 @@ function closeVC(){
   try { speechSynthesis.cancel(); } catch(e) {}
 }
 window.addEventListener('popstate', closeVC);
-$('#vcEnd').onclick = () => { if (history.state && history.state.vc) history.back(); else closeVC(); };
+$('#vcEnd').onclick = () => { if (window.history.state && window.history.state.vc) window.history.back(); else closeVC(); };
 $('#vcMute').onclick = () => { vcMuted = !vcMuted; $('#vcMute').textContent = vcMuted ? '🔇' : '🔊'; if (vcMuted) speechSynthesis.cancel(); };
 orb.onclick = () => {
   if (orb.classList.contains('talk')) { speechSynthesis.cancel(); return vcListen(); }   // tap to interrupt
@@ -1619,7 +1635,7 @@ async function vcAsk(t){
 //  VIDEO EDITOR: trim, speed, filter, size, music, text -> new video
 // =====================================================================
 const ve = $('#ve'), vv = $('#veVideo');
-let veSongBuf = null, veBusy = false, veUrl = null;
+let veSongBuf = null, veBusy = false, veUrl = null, veAC = null, veSrc = null;
 function openVE(){ ve.showModal(); }
 $('#veClose').onclick = () => { if (veBusy) return; vv.pause(); ve.close(); };
 const fmt = x => (Math.round(x * 10) / 10).toFixed(1);
@@ -1648,8 +1664,7 @@ $('#veSong').onchange = async e => {
   try { const ac = new (window.AudioContext || window.webkitAudioContext)(); veSongBuf = await ac.decodeAudioData(await f.arrayBuffer()); ac.close(); $('#veSongName').textContent = '✅ ' + f.name.slice(0, 26); }
   catch(err) { veSongBuf = null; $('#veSongName').textContent = '⚠ આ ગીત ન ખૂલ્યું, બીજું પસંદ કરો'; }
 };
-$('#veMake').onclick = async () => {
-  if (veBusy) return;
+async function veMake(){
   if (!vv.src || !vv.duration) { $('#veNote').textContent = '⚠ પહેલા વિડિઓ પસંદ કરો.'; return; }
   if (!window.MediaRecorder) { $('#veNote').textContent = '⚠ આ ફોનમાં વિડિઓ બનાવવાનું સપોર્ટ નથી. Chrome અપડેટ કરો.'; return; }
   veBusy = true; $('#veMake').disabled = true;
@@ -1662,9 +1677,12 @@ $('#veMake').onclick = async () => {
   const cv = $('#veCanvas'), ctx = cv.getContext('2d'); cv.width = W; cv.height = H; cv.style.display = 'block'; vv.style.display = 'none';
   const filt = $('#veFilter').value, text = $('#veText').value.trim(), pos = $('#vePos').value, wm = $('#veWm').value === '1';
   // audio: original sound + song mixed together
-  const ac = new (window.AudioContext || window.webkitAudioContext)(), dest = ac.createMediaStreamDestination();
-  let srcNode = null, song = null;
-  try { srcNode = ac.createMediaElementSource(vv); const g = ac.createGain(); g.gain.value = +$('#veVol').value; srcNode.connect(g).connect(dest); } catch(e) {}
+  // one AudioContext + one source for the <video>, reused for every export (a video can be connected only once)
+  if (!veAC) { veAC = new (window.AudioContext || window.webkitAudioContext)(); try { veSrc = veAC.createMediaElementSource(vv); veSrc.connect(veAC.destination); } catch(e) { veSrc = null; } }
+  const ac = veAC; try { await ac.resume(); } catch(e) {}
+  const dest = ac.createMediaStreamDestination();
+  let song = null, gExp = null;
+  if (veSrc) { gExp = ac.createGain(); gExp.gain.value = +$('#veVol').value; veSrc.connect(gExp); gExp.connect(dest); }
   if (veSongBuf) { song = ac.createBufferSource(); song.buffer = veSongBuf; song.loop = true; const g2 = ac.createGain(); g2.gain.value = +$('#veVol').value ? .6 : 1; song.connect(g2).connect(dest); }
   const mime = pickMime();
   const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
@@ -1700,15 +1718,19 @@ $('#veMake').onclick = async () => {
     }
     requestAnimationFrame(frame);
   });
-  vv.pause(); rec.stop(); if (song) try { song.stop(); } catch(e) {}
-  await done; ac.close();
+  vv.pause(); rec.stop(); if (song) try { song.stop(); song.disconnect(); } catch(e) {}
+  await done; if (gExp) try { gExp.disconnect(); } catch(e) {}
   const type = (mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm';
   showVideo(new Blob(chunks, {type}), ext, `✂️ તમારો એડિટ કરેલો ${fmt((b - a) / rate)} સેકન્ડનો વિડિઓ તૈયાર છે!`);
   veBusy = false; $('#veMake').disabled = false; bar.hidden = true; barI.style.width = '0';
   cv.style.display = 'none'; vv.style.display = ''; $('#veNote').textContent = '';
   ve.close();
-  // the <video> is now tied to that audio context; reload it so it works again next time
-  const keep = vv.src; vv.removeAttribute('src'); vv.load(); vv.src = keep;
+};
+$('#veMake').onclick = async () => {
+  if (veBusy) return;
+  try { await veMake(); }
+  catch(e) { $('#veNote').textContent = '⚠ વિડિઓ ન બન્યો: ' + (e && e.message || e) + '. ફરી પ્રયત્ન કરો.'; try { vv.pause(); } catch(x) {} }
+  finally { veBusy = false; $('#veMake').disabled = false; $('#veBar').hidden = true; $('#veCanvas').style.display = 'none'; vv.style.display = ''; }
 };
 
 

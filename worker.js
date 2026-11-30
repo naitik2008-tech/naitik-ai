@@ -172,16 +172,39 @@ async function tg(env, text) {
 
 export default {
   async fetch(request, env) {
+    try { return await handle(request, env); }
+    catch (e) { return reply({ error: "server error: " + String(e && e.message || e).slice(0, 200) }, 500); }
+  }
+};
+
+// Diagnostics key: your Telegram chat id once TG_CHAT is set (not visible in the public code)
+function diagOk(url, name, env) {
+  var v = url.searchParams.get(name);
+  return v && v == (env.TG_CHAT ? String(env.TG_CHAT) : "naitik");
+}
+
+// Simple per-connection limits so nobody can misuse the free quota (best effort, per server copy)
+var HITS = new Map();
+function limited(request, kind, max, perMs) {
+  var ip = request.headers.get("CF-Connecting-IP") || "?", k = kind + ":" + ip, now = Date.now();
+  var h = HITS.get(k);
+  if (!h || now - h.t > perMs) { h = { t: now, n: 0 }; HITS.set(k, h); }
+  h.n++;
+  if (HITS.size > 5000) HITS.clear();
+  return h.n > max;
+}
+
+async function handle(request, env) {
     if (request.method == "OPTIONS") return new Response(null, { headers: headers() });
     if (request.method != "POST") {
       // Open .../?web=naitik for a quick check of the web search sources
-      if (new URL(request.url).searchParams.get("web") == "naitik") {
+      if (diagOk(new URL(request.url), "web", env)) {
         var q0 = "India news today";
         await Promise.all([tavily(q0, env.TAVILY_KEY), duck(q0), googleNews(q0), bingWeb(q0), bingNews(q0)]);
         return reply(DIAG);
       }
       // Open .../?tg=naitik to find your Telegram chat id and test the reports
-      if (new URL(request.url).searchParams.get("tg") == "naitik") {
+      if (diagOk(new URL(request.url), "tg", env)) {
         if (!env.TG_TOKEN) return reply({ step: "TG_TOKEN secret missing" });
         var ur = await fetch("https://api.telegram.org/bot" + env.TG_TOKEN + "/getUpdates");
         var uj = await ur.json().catch(function () { return {}; });
@@ -191,7 +214,7 @@ export default {
         return reply({ token_ok: ur.ok, your_chat_id: Object.keys(chats), names: chats, TG_CHAT_set: Boolean(env.TG_CHAT), test_message_sent: sent });
       }
       // Open .../?test=naitik to check models and web search
-      if (new URL(request.url).searchParams.get("test") == "naitik" && env.GEMINI_KEY) {
+      if (diagOk(new URL(request.url), "test", env) && env.GEMINI_KEY) {
         var rep = {};
         for (var t = 0; t < MODELS.length; t++) {
           var tr = await ask(MODELS[t], { contents: [{ role: "user", parts: [{ text: "Say OK" }] }] }, env.GEMINI_KEY);
@@ -210,6 +233,10 @@ export default {
 
     var body;
     try { body = await request.json(); } catch (e) { return reply({ error: "bad json" }, 400); }
+    if (!body || typeof body != "object" || Array.isArray(body)) return reply({ error: "bad request" }, 400);
+    var kind = body.mode == "track" ? "track" : body.mode == "image" || body.mode == "edit" ? "photo" : "chat";
+    var LIM = { track: [6, 3600e3], photo: [40, 3600e3], chat: [120, 3600e3] }[kind];
+    if (limited(request, kind, LIM[0], LIM[1])) return reply({ error: "too many requests, try later" }, 429);
 
     // ----- New user / feedback report -> NAITIK's Telegram -----
     if (body.mode == "track") {
@@ -249,7 +276,8 @@ export default {
         }
         // 1) FLUX.2 klein: real instruction editing that keeps the same face.
         //    input_image_0 = full photo, input_image_1 = close-up of the face (if found)
-        if (body.ref) {
+        var multi = Array.isArray(body.refs) && body.refs.length > 0;
+        if (body.ref || multi) {
           var toBlob = function (d) {
             var ds = String(d), rr = atob(ds.slice(ds.indexOf(",") + 1));
             var rb = new Uint8Array(rr.length);
@@ -273,6 +301,7 @@ export default {
             } catch (e) { DIAG["edit_" + km] = String(e).slice(0, 150); }
           }
         }
+        if (!body.image) return reply({ error: "photo edit failed" }, 503);
         var src = String(body.image || "");
         var raw = atob(src.slice(src.indexOf(",") + 1));
         var bytes = [];
@@ -287,7 +316,7 @@ export default {
     }
 
     var contents = [];
-    var msgs = (body.messages || []).slice(-16);
+    var msgs = (Array.isArray(body.messages) ? body.messages : []).filter(function (m) { return m && typeof m == "object"; }).slice(-16);
     for (var i = 0; i < msgs.length; i++) {
       var role = msgs[i].role == "assistant" ? "model" : "user";
       var text = String(msgs[i].content || "").slice(0, 20000);
@@ -358,4 +387,4 @@ export default {
     if (res.text) return reply({ text: res.text, model: res.model, sources: sources, expert: expert });
     return reply({ error: res.error }, 503);
   }
-};
+
