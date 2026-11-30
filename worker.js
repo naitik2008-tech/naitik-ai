@@ -19,7 +19,7 @@ async function ask(model, payload, key, stream) {
   var url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + (stream ? ":streamGenerateContent?alt=sse" : ":generateContent");
   var go = function (pl) {
     return fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify(pl), signal: AbortSignal.timeout(stream ? 20000 : 45000) });
+      body: JSON.stringify(pl), signal: AbortSignal.timeout(stream ? 15000 : 30000) });
   };
   var r = await go(payload);
   // older models don't know "thinkingConfig": try again without it
@@ -91,13 +91,14 @@ function bingWeb(q) { return rss("bing", "https://www.bing.com/search?format=rss
 function bingNews(q) { return rss("bingNews", "https://www.bing.com/news/search?format=rss&setlang=en-IN&cc=IN&q=" + encodeURIComponent(q)); }
 
 // Tavily: search made for AI apps (free monthly allowance). Key stored as secret TAVILY_KEY.
-async function tavily(q, key) {
+async function tavily(q, key, news) {
   if (!key) { DIAG.tavily = "no TAVILY_KEY"; return []; }
   try {
     var r = await fetch("https://api.tavily.com/search", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({ query: q, search_depth: "basic", max_results: 6, include_answer: true })
+      body: JSON.stringify(Object.assign({ query: q, search_depth: "basic", max_results: 6, include_answer: true }, news ? { topic: "news", days: 3 } : {})),
+      signal: AbortSignal.timeout(7000)
     });
     DIAG.tavily = r.status;
     if (!r.ok) return [];
@@ -225,12 +226,13 @@ async function handle(request, env) {
       if (diagOk(new URL(request.url), "test", env) && env.GEMINI_KEY) {
         var rep = {};
         for (var t = 0; t < MODELS.length; t++) {
-          var tr = await ask(MODELS[t], { contents: [{ role: "user", parts: [{ text: "Say OK" }] }] }, env.GEMINI_KEY);
+          var t0 = Date.now(), tr;
+          try { tr = await ask(MODELS[t], { contents: [{ role: "user", parts: [{ text: "Say OK" }] }], generationConfig: { thinkingConfig: { thinkingLevel: "low" } } }, env.GEMINI_KEY); }
+          catch (e) { rep[MODELS[t]] = "timeout"; continue; }
           var tj = await tr.json().catch(function () { return {}; });
-          rep[MODELS[t]] = tr.ok ? "CHAT OK" : (tr.status + " " + String((tj.error && tj.error.message) || "").slice(0, 80));
+          rep[MODELS[t]] = (tr.ok ? "CHAT OK" : (tr.status + " " + String((tj.error && tj.error.message) || "").slice(0, 80))) + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "s";
         }
-        rep.googleNews = (await googleNews("India cricket")).length + " results";
-        rep.duckduckgo = (await duck("India cricket score")).length + " results";
+        var t1 = Date.now(); rep.tavily = (await tavily("India cricket match today", env.TAVILY_KEY)).length + " results · " + ((Date.now() - t1) / 1000).toFixed(1) + "s";
         rep.photos = env.AI ? "Workers AI connected" : "Workers AI NOT connected";
         return reply(rep);
       }
@@ -355,6 +357,8 @@ async function handle(request, env) {
     var list = env.MODEL ? [env.MODEL].concat(MODELS) : MODELS;
     var now = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" });
     var system = String(body.system || "").slice(0, 4000) + "\nCurrent date and time in India: " + now + ".";
+    var langName = /[\u0A80-\u0AFF]/.test(question) ? "Gujarati" : /[\u0900-\u097F]/.test(question) ? "Hindi (Devanagari)" : /[a-z]/i.test(question) ? "English (if it is Gujarati/Hindi written in English letters, reply the same way in English letters)" : "";
+    if (langName) system += "\nIMPORTANT: The user's latest message is written in " + langName + ". Reply in that language, even if earlier messages used another language.";
     var expert = body.expert && EXPERTS[body.expert] ? body.expert : "";
     if (expert) {
       system += "\n\nEXPERT MODE: For this answer you are " + EXPERTS[expert] + ". Give an expert-level, accurate, complete and well-structured answer: start with the direct answer, then explain the reasons step by step, give practical examples and clear next steps. Use headings and bullet points. Be precise with facts, numbers, laws and formulas; if something is uncertain or depends on details, say so clearly and ask for the missing details. Never invent facts. For health, legal or money questions, give real useful guidance but remind briefly to confirm with a qualified professional for personal decisions.";
@@ -364,9 +368,11 @@ async function handle(request, env) {
     var sources = [];
     if (!body.image && question.length < 1500 && (LIVE.test(question) || expert)) {
       // fast: search directly with the question (no extra AI step), only sources that work, max 6 seconds
-      var query = question.replace(/["\n]/g, " ").slice(0, 300);
+      var today = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
+      var query = (question.replace(/["\n]/g, " ").slice(0, 300) + " " + today).trim();
+      var newsy = /(match|score|live|news|today|aaj|આજ|आज|મેચ|मैच|સ્કોર|स्कोर|સમાચાર|समाचार|vs|ipl|cricket|ક્રિકેટ|क्रिकेट|won|win|result|weather|હવામાન|मौसम)/i.test(question);
       var within = function (p) { return Promise.race([p.catch(function () { return []; }), new Promise(function (r) { setTimeout(function () { r([]); }, 6000); })]); };
-      var found = await Promise.all([within(tavily(query, env.TAVILY_KEY)), within(bingWeb(query))]);
+      var found = await Promise.all([within(tavily(query, env.TAVILY_KEY, newsy)), within(bingWeb(query))]);
       var results = found[0].slice(0, 7).concat(found[1].slice(0, 3));
       if (results.length) {
         var ctx = "";
@@ -375,7 +381,7 @@ async function handle(request, env) {
           if (sources.length < 4 && results[k].url) sources.push({ title: results[k].title.slice(0, 60), url: results[k].url });
         }
         system += "\n\nWEB SEARCH RESULTS fetched just now for \"" + query + "\":\n" + ctx +
-          "\nAnswer using these results. Give the latest facts and say what time/date they are from. If the results do not contain the exact answer (for example the live score), say what they do show and that the exact live figure was not found. Never invent scores or numbers.";
+          "\nAnswer using these results: give the concrete latest facts first (teams, venue, time, score, result, key players, date). If the user asks who will win or for a prediction, give a clear reasoned prediction (form, head-to-head, players, conditions) and say it is a prediction. If the exact live figure is not in the results, say so in one short line and still give everything useful the results contain. Never invent scores or numbers.";
       } else {
         system += "\nThe web search returned nothing just now. Never say you are searching. If the user wants live information, say it could not be fetched right now and to try again later.";
       }

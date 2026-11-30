@@ -571,7 +571,7 @@ async function workerImage(data){
 }
 async function gemini(image, ex, onDelta){
   const nm = store.get('naiqora_name');
-  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 90000);
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
   const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, signal: ctl.signal,
     body: JSON.stringify({system: SYSTEM + (window.VOICE_MODE ? '\nVOICE MODE: your reply will be spoken aloud. Answer like a friendly person talking: short (2-5 sentences), simple words, no markdown, no lists, no emojis, no links. Reply in the language the user spoke.' : '') + (nm ? `\nThe user's name is ${nm}. Use the name naturally sometimes (not in every reply).` : ''), messages: history.slice(-16), image: image || null, expert: ex || null, stream: !!onDelta})}).finally(() => clearTimeout(to));
   if (!r.ok) throw new Error('BUSY');
@@ -584,7 +584,7 @@ async function gemini(image, ex, onDelta){
       const ev = buf.split('\n\n'); buf = ev.pop();
       for (const e of ev) {
         if (!e.startsWith('data:')) continue;
-        try { const d = JSON.parse(e.slice(5)); if (d.t) { t += d.t; onDelta(t); } if (d.done) fin = d; } catch(x) {}
+        try { const d = JSON.parse(e.slice(5)); if (d.t) { t += d.t; onDelta(t); } if (d.done) { fin = d; window.lastModel = d.model || ''; } } catch(x) {}
       }
     }
     if (!t.trim()) throw new Error('BUSY');
@@ -593,11 +593,18 @@ async function gemini(image, ex, onDelta){
   }
   const j = await r.json();
   if (!j.text) throw new Error('BUSY');
+  window.lastModel = j.model || '';
   let t = j.text;
   if (j.sources && j.sources.length) t += '\n\n🔗 ' + j.sources.map(s => `[${s.title.replace(/[\[\]]/g, '')}](${s.url})`).join(' · ');
   return t;
 }
 
+// small "how fast" note under an answer (helps to see if something is slow)
+function meta(b, t0){
+  const tl = b.querySelector('.tools'); if (!tl) return;
+  const sec = ((Date.now() - t0) / 1000).toFixed(1), m = (window.lastModel || 'backup').replace('gemini-', '');
+  tl.insertAdjacentHTML('beforeend', `<small style="opacity:.55;font-size:11px;margin-left:auto;align-self:center">⚡ ${sec}s · ${esc(m)}</small>`);
+}
 // Show a growing answer smoothly (at most ~12 updates per second)
 function liveBox(b){
   let last = 0, pend = null;
@@ -959,15 +966,17 @@ async function run(b, m, t, at){
     } else if (m === 'expert') {
       b.innerHTML = '🎓 એક્સપર્ટ ધ્યાનથી વિચારી રહ્યા છે... ' + typing;
       history.push({role:'user', content:t});
+      const t0 = Date.now(); window.lastModel = '';
       const a = await askText(expert, liveBox(b));
       history.push({role:'assistant', content:a});
       const lab = $('#experts button[data-e="' + expert + '"]');
-      finish(b, '**' + (lab ? lab.textContent : '🎓') + ' એક્સપર્ટનો જવાબ**\n\n' + a);
+      finish(b, '**' + (lab ? lab.textContent : '🎓') + ' એક્સપર્ટનો જવાબ**\n\n' + a); meta(b, t0);
     } else if (m === 'chat') {
       history.push({role:'user', content:t});
+      const t0 = Date.now(); window.lastModel = '';
       const a = await askText(null, liveBox(b));
       history.push({role:'assistant', content:a});
-      finish(b, a);
+      finish(b, a); meta(b, t0);
     } else if (m === 'image') {
       b.innerHTML = '🎨 ફોટો બની રહ્યો છે... ' + typing;
       const ep = await toEnglishPrompt(t);
