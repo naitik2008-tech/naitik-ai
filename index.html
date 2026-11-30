@@ -203,7 +203,7 @@ input[type=range]{width:100%}
   <h3 style="text-align:center;margin-top:10px">🙏 NAIQORA માં આપનું સ્વાગત છે!</h3>
   <label class="l">તમારું નામ શું છે? / Your name</label>
   <input id="nameIn" type="text" maxlength="40" placeholder="જેમ કે: રમેશભાઈ" autocomplete="name">
-  <p><small>તમારું નામ અને જોડાવાનો સમય એપ બનાવનાર NAITIK ને મોકલાશે, જેથી એ જાણી શકે કે કોણ એપ વાપરે છે.</small></p>
+  <p><small>તમારું નામ, જોડાવાનો સમય, ફોનનું મોડલ અને અંદાજિત શહેર એપ બનાવનાર NAITIK ને મોકલાશે, જેથી એ જાણી શકે કે કોણ એપ વાપરે છે.</small></p>
   <div class="acts"><button class="ib pri" id="nameOk">આગળ વધો ➜</button></div>
 </dialog>
 
@@ -1065,13 +1065,19 @@ $('#ivSh').onclick = async () => {
 
 
 // ---------- Name on first open + feedback, both reported to NAITIK ----------
-function devName(){
+let DEV = '';
+async function devName(){
+  if (DEV) return DEV;
+  try { // real phone model (new Chrome hides it in the normal user agent and shows only "K")
+    const h = navigator.userAgentData && await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']);
+    if (h && h.model) return (DEV = `${h.model} · Android ${parseInt(h.platformVersion) || ''}`.trim());
+  } catch(e) {}
   const ua = navigator.userAgent, m = ua.match(/Android ([\d.]+); ([^;)]+)/);
-  return m ? `${m[2].trim()} · Android ${m[1]}` : (/iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Other');
+  return (DEV = m ? `${m[2].trim()} · Android ${m[1]}` : (/iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Other'));
 }
 async function waitWorker(){ for (let i = 0; i < 25 && !WORKER; i++) await new Promise(r => setTimeout(r, 200)); return WORKER; }
 async function track(ev, extra){
-  const data = Object.assign({mode:'track', event: ev, name: store.get('naiqora_name') || '?', device: devName(), lang: navigator.language || ''}, extra || {});
+  const data = Object.assign({mode:'track', event: ev, name: store.get('naiqora_name') || '?', device: await devName(), lang: navigator.language || ''}, extra || {});
   let q0 = []; try { q0 = JSON.parse(store.get('naiqora_pending') || '[]'); } catch(e) {}
   q0.push(data); store.set('naiqora_pending', JSON.stringify(q0.slice(-10)));
   flushTrack();

@@ -215,12 +215,16 @@ export default {
     if (body.mode == "track") {
       var when = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
       var nm = String(body.name || "?").slice(0, 60), dev = String(body.device || "").slice(0, 80);
+      // Approximate place from the internet connection (city level, given by Cloudflare)
+      var cf = request.cf || {};
+      var place = [cf.city, cf.region, cf.country == "IN" ? "India" : cf.country].filter(Boolean).join(", ");
+      var net = cf.asOrganization ? String(cf.asOrganization).slice(0, 40) : "";
       var msg;
       if (body.event == "feedback") {
         var st = Math.max(0, Math.min(5, Number(body.stars) || 0));
-        msg = "⭐ નવો ફીડબેક\n👤 નામ: " + nm + "\n" + "⭐".repeat(st) + "☆".repeat(5 - st) + " (" + st + "/5)\n💬 " + (String(body.text || "").slice(0, 1500) || "(સંદેશ નથી)") + "\n📅 " + when + (dev ? "\n📱 " + dev : "");
+        msg = "⭐ નવો ફીડબેક\n👤 નામ: " + nm + "\n" + "⭐".repeat(st) + "☆".repeat(5 - st) + " (" + st + "/5)\n💬 " + (String(body.text || "").slice(0, 1500) || "(સંદેશ નથી)") + "\n📅 " + when + (place ? "\n📍 " + place : "") + (dev ? "\n📱 " + dev : "");
       } else {
-        msg = "🆕 નવો યુઝર NAIQORA માં જોડાયો!\n👤 નામ: " + nm + "\n📅 " + when + (dev ? "\n📱 " + dev : "") + (body.lang ? "\n🌐 " + String(body.lang).slice(0, 20) : "");
+        msg = "🆕 નવો યુઝર NAIQORA માં જોડાયો!\n👤 નામ: " + nm + "\n📅 " + when + (place ? "\n📍 " + place + " (અંદાજે)" : "") + (net ? "\n📶 " + net : "") + (dev ? "\n📱 " + dev : "") + (body.lang ? "\n🌐 " + String(body.lang).slice(0, 20) : "");
       }
       var okSent = await tg(env, msg);
       return reply({ ok: okSent });
