@@ -208,8 +208,8 @@ export default {
           for (var km = 0; km < kModels.length; km++) {
             try {
               var fd = new FormData();
-              fd.append("input_image_0", toBlob(body.ref), "photo.jpg");
-              if (body.face) fd.append("input_image_1", toBlob(body.face), "face.jpg");
+              var imgs = Array.isArray(body.refs) && body.refs.length ? body.refs.slice(0, 4) : [body.ref].concat(body.face ? [body.face] : []);
+              for (var ii = 0; ii < imgs.length; ii++) fd.append("input_image_" + ii, toBlob(imgs[ii]), "photo" + ii + ".jpg");
               fd.append("prompt", String(body.instruction || prompt).slice(0, 2000));
               fd.append("width", String(Number(body.w) || 768));
               fd.append("height", String(Number(body.h) || 1024));
