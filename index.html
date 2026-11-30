@@ -127,7 +127,29 @@ input[type=range]{width:100%}
 .card .soon{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.45);border-radius:999px;padding:2px 8px;font-size:11px}
 .c1{background:linear-gradient(135deg,#0a3a8c,#0b1533)}.c2{background:linear-gradient(135deg,#0e7c86,#1d4ed8)}
 .c3{background:linear-gradient(135deg,#7c3aed,#1e1b4b)}.c4{background:linear-gradient(135deg,#be185d,#3b0764)}
-.c5{background:linear-gradient(135deg,#b45309,#3f1d0b)}.c6{background:linear-gradient(135deg,#0369a1,#020617)}
+.c5{background:linear-gradient(135deg,#b45309,#3f1d0b)}.c6{background:linear-gradient(135deg,#0369a1,#020617)}.c7{background:linear-gradient(135deg,#be123c,#2a0611)}.c8{background:linear-gradient(135deg,#4d7c0f,#0d1a02)}
+/* Voice chat */
+#vc{position:fixed;inset:0;z-index:998;background:radial-gradient(circle at 50% 40%,#0b2a5c,#020617 70%);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));color:#fff}
+#vc[hidden]{display:none}
+#vc .top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#vc select{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 12px;font:inherit}
+#vc select option{color:#000}
+.orb{width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7dd3fc,#1e7bff 45%,#0b1f5c 80%);box-shadow:0 0 60px rgba(39,196,255,.55);transition:transform .15s;display:flex;align-items:center;justify-content:center;font-size:54px;cursor:pointer;border:none;color:#fff}
+.orb.listen{animation:orbL 1.2s ease-in-out infinite}
+.orb.think{animation:orbT 1s linear infinite;background:radial-gradient(circle at 35% 30%,#c4b5fd,#7c3aed 45%,#1e0b5c 80%)}
+.orb.talk{animation:orbS .45s ease-in-out infinite alternate;background:radial-gradient(circle at 35% 30%,#86efac,#10b981 45%,#053b2a 80%)}
+@keyframes orbL{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@keyframes orbT{to{transform:rotate(360deg)}}
+@keyframes orbS{from{transform:scale(.96)}to{transform:scale(1.08)}}
+#vcState{font-size:19px;font-weight:600;margin-top:22px;text-align:center}
+#vcText{min-height:70px;max-height:28vh;overflow:auto;text-align:center;color:#cbd5e1;font-size:15px;line-height:1.5;margin-top:10px;padding:0 6px;white-space:pre-wrap}
+#vc .bot2{display:flex;gap:14px}
+#vc .bot2 button{width:64px;height:64px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:24px;cursor:pointer}
+#vc .bot2 .end{background:#dc2626;border:none}
+/* Video editor */
+#veVideo{width:100%;max-height:38vh;background:#000;border-radius:10px;margin-top:8px}
+.dual{display:flex;gap:10px}.dual>div{flex:1}
+.dual input[type=range]{width:100%}
 .sizes{display:flex;gap:6px;max-width:820px;margin:0 auto 8px;align-items:center;font-size:13px;color:var(--muted)}
 .sizes[hidden]{display:none}
 #experts{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
@@ -164,7 +186,9 @@ input[type=range]{width:100%}
       <button class="card c3" data-act="edit"><span class="ic">🪄</span><b>Photo Editor</b><small>તમારા ફોટાને નવો લુક આપો</small></button>
       <button class="card c4" data-act="video"><span class="ic">🎬</span><b>Video Maker</b><small>ફોટા + ગીતથી વિડિઓ</small></button>
       <button class="card c5" data-act="cam"><span class="ic">📸</span><b>Photo Solve</b><small>ફોટો પાડો, જવાબ મેળવો</small></button>
-      <button class="card c6" data-act="voice"><span class="ic">🎤</span><b>AI Voice</b><small>બોલીને પૂછો, સાંભળો જવાબ</small></button>
+      <button class="card c6" data-act="voice"><span class="ic">🗣</span><b>Voice Chat</b><small>NAIQORA સાથે બોલીને વાત કરો</small></button>
+      <button class="card c7" data-act="vedit"><span class="ic">✂️</span><b>Video Editor</b><small>વિડિઓ કાપો, ગીત અને લખાણ ઉમેરો</small></button>
+      <button class="card c8" data-act="expert"><span class="ic">🎓</span><b>Expert</b><small>ડૉક્ટર, વકીલ, શિક્ષક જેવો જવાબ</small></button>
     </div>
     <div class="chips">
       <button class="chip" data-m="chat" data-t="તું કોણ છે?">👋 તું કોણ છે?</button>
@@ -309,6 +333,65 @@ input[type=range]{width:100%}
   </div>
 </dialog>
 
+<!-- Voice chat (talk with NAIQORA) -->
+<div id="vc" hidden>
+  <div class="top">
+    <select id="vcLang"><option value="gu-IN">ગુજરાતી</option><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select>
+    <b>🗣 NAIQORA Voice</b>
+    <span style="width:60px"></span>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center">
+    <button class="orb" id="vcOrb" aria-label="Talk">🎤</button>
+    <div id="vcState">ગોળા પર દબાવીને બોલો</div>
+    <div id="vcText"></div>
+  </div>
+  <div class="bot2">
+    <button id="vcMute" title="બોલવાનું બંધ/ચાલુ">🔊</button>
+    <button class="end" id="vcEnd" title="બંધ કરો">✕</button>
+  </div>
+</div>
+
+<!-- Video editor -->
+<dialog id="ve">
+  <h3>✂️ NAIQORA Video Editor</h3>
+  <label class="pick">🎞 <span id="veName">ફોનમાંથી વિડિઓ પસંદ કરો</span><input type="file" id="veFile" accept="video/*" hidden></label>
+  <div id="veBox" hidden>
+    <video id="veVideo" playsinline controls></video>
+    <label class="l">✂️ કાપો: <b id="veRange">0 - 0</b> સેકન્ડ</label>
+    <div class="dual">
+      <div><small>શરૂઆત</small><input type="range" id="veStart" min="0" max="1" step="0.1" value="0"></div>
+      <div><small>અંત</small><input type="range" id="veEnd" min="0" max="1" step="0.1" value="1"></div>
+    </div>
+    <div class="row">
+      <div><label class="l">⚡ ઝડપ</label>
+        <select id="veSpeed"><option value="0.5">🐢 0.5x ધીમો</option><option value="1" selected>1x સામાન્ય</option><option value="1.5">1.5x</option><option value="2">🐇 2x ઝડપી</option></select></div>
+      <div><label class="l">🎨 ફિલ્ટર</label>
+        <select id="veFilter"><option value="none">કોઈ નહીં</option><option value="saturate(1.4) contrast(1.1)">🌈 Vivid</option><option value="sepia(.35) saturate(1.2)">🌅 Warm</option><option value="hue-rotate(-12deg) saturate(1.1) brightness(1.05)">❄️ Cool</option><option value="grayscale(1)">⚫ B&amp;W</option><option value="sepia(.8)">📜 Old film</option><option value="contrast(1.25) brightness(.95) saturate(1.15)">🎬 Cinema</option></select></div>
+    </div>
+    <div class="row">
+      <div><label class="l">📐 સાઇઝ</label>
+        <select id="veSize"><option value="orig">અસલ</option><option value="9:16">📱 Reels (9:16)</option><option value="1:1">⬛ Square</option><option value="16:9">🖥 YouTube</option></select></div>
+      <div><label class="l">🔊 અસલ અવાજ</label>
+        <select id="veVol"><option value="1">ચાલુ</option><option value="0.4">ધીમો</option><option value="0">બંધ (Mute)</option></select></div>
+    </div>
+    <label class="l">🎵 ગીત ઉમેરો (વૈકલ્પિક)</label>
+    <label class="pick">🎵 <span id="veSongName">ગીત પસંદ કરો</span><input type="file" id="veSong" accept="audio/*" hidden></label>
+    <label class="l">✍️ લખાણ (વૈકલ્પિક)</label>
+    <input type="text" id="veText" placeholder="જેમ કે: Happy Birthday 🎉">
+    <div class="row">
+      <div><select id="vePos"><option value="bottom">નીચે</option><option value="top">ઉપર</option><option value="center">વચ્ચે</option></select></div>
+      <div><select id="veWm"><option value="1">NAITIK AI લોગો ચાલુ</option><option value="0">લોગો બંધ</option></select></div>
+    </div>
+    <canvas id="veCanvas" style="display:none;width:100%;border-radius:10px;margin-top:8px"></canvas>
+    <div class="bar" id="veBar" hidden><i></i></div>
+  </div>
+  <p class="note" id="veNote"></p>
+  <div class="acts">
+    <button class="ib" id="veClose">Close</button>
+    <button class="ib pri" id="veMake">✅ વિડિઓ તૈયાર કરો</button>
+  </div>
+</dialog>
+
 <script>
 const SYSTEM = `You are NAIQORA, the AI assistant of the "NAITIK AI" system. You were created by NAITIK.
 Never say you are ChatGPT, OpenAI, GPT, Claude, Gemini or any other model; if asked who made you, say you were created by NAITIK.
@@ -356,7 +439,9 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'edit') return openPE();
   if (a === 'video') return openVM();
   if (a === 'cam') { setMode('chat'); return $('#cam').click(); }
-  if (a === 'voice') { setMode('chat'); return $('#mic').click(); }
+  if (a === 'voice') return openVC();
+  if (a === 'vedit') return openVE();
+  if (a === 'expert') { setMode('expert'); return q.focus(); }
 });
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
@@ -438,7 +523,7 @@ async function workerImage(data){
 async function gemini(image, ex){
   const nm = store.get('naiqora_name');
   const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({system: SYSTEM + (nm ? `\nThe user's name is ${nm}. Use the name naturally sometimes (not in every reply).` : ''), messages: history.slice(-16), image: image || null, expert: ex || null})});
+    body: JSON.stringify({system: SYSTEM + (window.VOICE_MODE ? '\nVOICE MODE: your reply will be spoken aloud. Answer like a friendly person talking: short (2-5 sentences), simple words, no markdown, no lists, no emojis, no links. Reply in the language the user spoke.' : '') + (nm ? `\nThe user's name is ${nm}. Use the name naturally sometimes (not in every reply).` : ''), messages: history.slice(-16), image: image || null, expert: ex || null})});
   if (!r.ok) throw new Error('BUSY');
   const j = await r.json();
   if (!j.text) throw new Error('BUSY');
@@ -1133,6 +1218,7 @@ function fbCheck(){
 }
 setInterval(fbCheck, 20000);
 
+
 send.onclick = go;
 q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
 q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 150) + 'px'; });
@@ -1191,14 +1277,15 @@ $('#mic').onclick = () => {
   rec.onerror = () => { rec = null; $('#mic').classList.remove('rec'); };
   $('#mic').classList.add('rec'); rec.start();
 };
-function speak(text){
-  if (!window.speechSynthesis) return;
+function speak(text, onEnd){
+  if (!window.speechSynthesis) { onEnd && onEnd(); return; }
   speechSynthesis.cancel();
   const clean = text.replace(/```[\s\S]*?```/g, ' ').replace(/[*_`#>]/g, '').slice(0, 3000);
   const u = new SpeechSynthesisUtterance(clean);
   u.lang = /[\u0A80-\u0AFF]/.test(clean) ? 'gu-IN' : /[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-IN';
   const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith(u.lang.slice(0, 2)));
   if (v) u.voice = v;
+  if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
   speechSynthesis.speak(u);
 }
 $('#setBtn').onclick = () => { $('#key').value = KEY; $('#vlang').value = VLANG; $('#engine').textContent = WORKER ? '✅ Gemini સર્વર જોડાયેલું છે' : 'ℹ️ ફ્રી સર્વર વપરાય છે'; $('#dlg').showModal(); };
@@ -1439,6 +1526,160 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
     }
   }).catch(() => {});
 })();
+
+// =====================================================================
+//  VOICE CHAT: talk with NAIQORA (listen -> think -> speak -> listen)
+// =====================================================================
+const vc = $('#vc'), orb = $('#vcOrb');
+let vcOn = false, vcRec = null, vcMuted = false, vcLang = store.get('naiqora_vclang') || VLANG || 'gu-IN';
+$('#vcLang').value = vcLang;
+$('#vcLang').onchange = () => { vcLang = $('#vcLang').value; store.set('naiqora_vclang', vcLang); };
+function vcState(cls, txt){ orb.className = 'orb ' + (cls || ''); $('#vcState').textContent = txt; orb.textContent = cls === 'think' ? '💭' : cls === 'talk' ? '🔊' : '🎤'; }
+function openVC(){
+  if (!SR) { alert('આ ફોનમાં બોલીને વાત કરવાનું સપોર્ટ નથી. Chrome અને "Google" એપ અપડેટ કરો.'); return; }
+  vc.hidden = false; vcOn = true; window.VOICE_MODE = true;
+  try { history.pushState({vc:1}, ''); } catch(e) {}
+  speechSynthesis && speechSynthesis.getVoices();
+  vcListen();
+}
+function closeVC(){
+  if (vc.hidden) return;
+  vcOn = false; window.VOICE_MODE = false; vc.hidden = true;
+  try { vcRec && vcRec.abort(); } catch(e) {} vcRec = null;
+  try { speechSynthesis.cancel(); } catch(e) {}
+}
+window.addEventListener('popstate', closeVC);
+$('#vcEnd').onclick = () => { if (history.state && history.state.vc) history.back(); else closeVC(); };
+$('#vcMute').onclick = () => { vcMuted = !vcMuted; $('#vcMute').textContent = vcMuted ? '🔇' : '🔊'; if (vcMuted) speechSynthesis.cancel(); };
+orb.onclick = () => {
+  if (orb.classList.contains('talk')) { speechSynthesis.cancel(); return vcListen(); }   // tap to interrupt
+  if (orb.classList.contains('listen')) { try { vcRec.stop(); } catch(e) {} return; }
+  if (!orb.classList.contains('think')) vcListen();
+};
+function vcListen(){
+  if (!vcOn) return;
+  try { speechSynthesis.cancel(); } catch(e) {}
+  vcRec = new SR(); vcRec.lang = vcLang; vcRec.interimResults = true; vcRec.continuous = false;
+  let said = '';
+  vcRec.onresult = e => { said = [...e.results].map(r => r[0].transcript).join(''); $('#vcText').textContent = '🗣 ' + said; };
+  vcRec.onerror = e => { if (e.error === 'not-allowed') vcState('', '⚠️ માઇકની પરવાનગી આપો (Settings → Apps → NAIQORA → Microphone)'); };
+  vcRec.onend = () => {
+    vcRec = null; if (!vcOn) return;
+    if (said.trim()) vcAsk(said.trim()); else vcState('', 'ગોળા પર દબાવીને બોલો');
+  };
+  vcState('listen', '👂 સાંભળું છું... બોલો');
+  try { vcRec.start(); } catch(e) { vcState('', 'ગોળા પર દબાવીને બોલો'); }
+}
+async function vcAsk(t){
+  vcState('think', '💭 વિચારું છું...');
+  history.push({role:'user', content:t}); logMsg('u', '🗣 ' + t);
+  let a;
+  try { a = await askText(); } catch(e) { a = vcLang.startsWith('gu') ? 'માફ કરશો, અત્યારે જવાબ ન મળ્યો. ફરી પૂછો.' : 'Sorry, please try again.'; }
+  history.push({role:'assistant', content:a}); logMsg('b', a);
+  if (!vcOn) return;
+  a = a.replace(/\n*🔗[\s\S]*$/, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  $('#vcText').textContent = a.replace(/[*#_`>]/g, '');
+  if (vcMuted || !window.speechSynthesis) return vcState('', 'ગોળા પર દબાવીને ફરી બોલો');
+  vcState('talk', '🔊 બોલું છું... (અટકાવવા ગોળા પર દબાવો)');
+  speak(a, () => { if (vcOn && orb.classList.contains('talk')) vcListen(); });
+}
+
+// =====================================================================
+//  VIDEO EDITOR: trim, speed, filter, size, music, text -> new video
+// =====================================================================
+const ve = $('#ve'), vv = $('#veVideo');
+let veSongBuf = null, veBusy = false, veUrl = null;
+function openVE(){ ve.showModal(); }
+$('#veClose').onclick = () => { if (veBusy) return; vv.pause(); ve.close(); };
+const fmt = x => (Math.round(x * 10) / 10).toFixed(1);
+function veRange(){
+  let a = +$('#veStart').value, b = +$('#veEnd').value;
+  if (b - a < 0.5) { if (this === $('#veStart')) a = $('#veStart').value = Math.max(0, b - 0.5); else b = $('#veEnd').value = Math.min(vv.duration, a + 0.5); }
+  $('#veRange').textContent = `${fmt(a)} - ${fmt(b)} (${fmt((b - a) / +$('#veSpeed').value)} સે.)`;
+  if (this && this.id) vv.currentTime = this.id === 'veEnd' ? b : a;
+}
+$('#veStart').oninput = veRange; $('#veEnd').oninput = veRange; $('#veSpeed').onchange = () => veRange.call(null);
+$('#veFilter').onchange = () => vv.style.filter = $('#veFilter').value === 'none' ? '' : $('#veFilter').value;
+$('#veFile').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (veUrl) URL.revokeObjectURL(veUrl);
+  veUrl = URL.createObjectURL(f); vv.src = veUrl; $('#veName').textContent = f.name.slice(0, 30);
+  vv.onloadedmetadata = () => {
+    const d = vv.duration || 1;
+    for (const id of ['#veStart', '#veEnd']) { $(id).max = d; }
+    $('#veStart').value = 0; $('#veEnd').value = d; $('#veBox').hidden = false; veRange.call(null);
+    $('#veNote').textContent = '';
+  };
+};
+$('#veSong').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  $('#veSongName').textContent = '⏳ ' + f.name.slice(0, 26);
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(); veSongBuf = await ac.decodeAudioData(await f.arrayBuffer()); ac.close(); $('#veSongName').textContent = '✅ ' + f.name.slice(0, 26); }
+  catch(err) { veSongBuf = null; $('#veSongName').textContent = '⚠ આ ગીત ન ખૂલ્યું, બીજું પસંદ કરો'; }
+};
+$('#veMake').onclick = async () => {
+  if (veBusy) return;
+  if (!vv.src || !vv.duration) { $('#veNote').textContent = '⚠ પહેલા વિડિઓ પસંદ કરો.'; return; }
+  if (!window.MediaRecorder) { $('#veNote').textContent = '⚠ આ ફોનમાં વિડિઓ બનાવવાનું સપોર્ટ નથી. Chrome અપડેટ કરો.'; return; }
+  veBusy = true; $('#veMake').disabled = true;
+  const a = +$('#veStart').value, b = +$('#veEnd').value, rate = +$('#veSpeed').value;
+  const vw = vv.videoWidth, vh = vv.videoHeight, sz = $('#veSize').value;
+  // output size (max 1280 on the long side)
+  let W = vw, H = vh;
+  if (sz !== 'orig') { const [x, y] = sz.split(':').map(Number); if (vw / vh > x / y) { H = vh; W = Math.round(vh * x / y); } else { W = vw; H = Math.round(vw * y / x); } }
+  const k = Math.min(1, 1280 / Math.max(W, H)); W = Math.round(W * k / 2) * 2; H = Math.round(H * k / 2) * 2;
+  const cv = $('#veCanvas'), ctx = cv.getContext('2d'); cv.width = W; cv.height = H; cv.style.display = 'block'; vv.style.display = 'none';
+  const filt = $('#veFilter').value, text = $('#veText').value.trim(), pos = $('#vePos').value, wm = $('#veWm').value === '1';
+  // audio: original sound + song mixed together
+  const ac = new (window.AudioContext || window.webkitAudioContext)(), dest = ac.createMediaStreamDestination();
+  let srcNode = null, song = null;
+  try { srcNode = ac.createMediaElementSource(vv); const g = ac.createGain(); g.gain.value = +$('#veVol').value; srcNode.connect(g).connect(dest); } catch(e) {}
+  if (veSongBuf) { song = ac.createBufferSource(); song.buffer = veSongBuf; song.loop = true; const g2 = ac.createGain(); g2.gain.value = +$('#veVol').value ? .6 : 1; song.connect(g2).connect(dest); }
+  const mime = pickMime();
+  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 6_000_000} : {});
+  const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const done = new Promise(r => rec.onstop = r);
+  const bar = $('#veBar'), barI = bar.querySelector('i'); bar.hidden = false;
+  $('#veNote').textContent = '⏳ વિડિઓ તૈયાર થાય છે... ફોન લૉક ન કરશો, આ સ્ક્રીન પર જ રહો.';
+  vv.muted = false; vv.playbackRate = rate; vv.currentTime = a;
+  await new Promise(r => { vv.onseeked = () => { vv.onseeked = null; r(); }; });
+  const fs = Math.round(Math.min(W, H) * .07);
+  // crop (cover) source into output
+  const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc, dx = (W - dw) / 2, dy = (H - dh) / 2;
+  rec.start(250); if (song) song.start(); await vv.play();
+  await new Promise(resolve => {
+    function frame(){
+      if (vv.currentTime >= b - 0.03 || vv.ended) return resolve();
+      ctx.filter = filt; ctx.drawImage(vv, dx, dy, dw, dh); ctx.filter = 'none';
+      if (text) {
+        ctx.save(); ctx.font = `800 ${fs}px system-ui, "Noto Sans Gujarati", sans-serif`; ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 12; ctx.fillStyle = '#fff';
+        const y = pos === 'top' ? fs * 2 : pos === 'center' ? H / 2 + fs / 3 : H - fs * 1.4;
+        wrap(ctx, text, W / 2, y, W * .88, fs * 1.2); ctx.restore();
+      }
+      if (wm && logoImg.complete) {
+        const ls = Math.round(Math.min(W, H) * .08); ctx.globalAlpha = .85;
+        ctx.drawImage(logoImg, W - ls - 14, 14, ls, ls);
+        ctx.font = `700 ${Math.round(ls * .3)}px system-ui`; ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
+        ctx.fillText('NAITIK AI', W - 14, 14 + ls + ls * .38); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      }
+      barI.style.width = Math.min(100, (vv.currentTime - a) / (b - a) * 100) + '%';
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  });
+  vv.pause(); rec.stop(); if (song) try { song.stop(); } catch(e) {}
+  await done; ac.close();
+  const type = (mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm';
+  showVideo(new Blob(chunks, {type}), ext, `✂️ તમારો એડિટ કરેલો ${fmt((b - a) / rate)} સેકન્ડનો વિડિઓ તૈયાર છે!`);
+  veBusy = false; $('#veMake').disabled = false; bar.hidden = true; barI.style.width = '0';
+  cv.style.display = 'none'; vv.style.display = ''; $('#veNote').textContent = '';
+  ve.close();
+  // the <video> is now tied to that audio context; reload it so it works again next time
+  const keep = vv.src; vv.removeAttribute('src'); vv.load(); vv.src = keep;
+};
+
 </script>
 </body>
 </html>
