@@ -362,6 +362,7 @@ async function workerImage(data){
     const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
     if (!r.ok) return null;
     const j = await r.json();
+    window.lastEngine = j.engine || '';
     return j.image || null;
   } catch(e) { return null; }
 }
@@ -611,14 +612,47 @@ async function run(b, m, t, at){
       rc.getContext('2d').drawImage(im, 0, 0, rc.width, rc.height);
       const ko = 1024 / Math.max(im.width, im.height);
       const ow = Math.max(256, Math.round(im.width * ko / 16) * 16), oh = Math.max(256, Math.round(im.height * ko / 16) * 16);
-      const instruction = `Edit this photo: ${ep}. Keep the exact same person from the input image: identical face, facial features, eyes, nose, skin tone, hairstyle, age and identity, fully recognizable. ${art ? 'Apply the style while keeping the face recognizable.' : 'Photorealistic, natural lighting, high detail.'}`;
-      const u = await workerImage({mode:'edit', instruction, ref: rc.toDataURL('image/jpeg', 0.92), w: ow, h: oh, prompt: ep + keep, image: c.toDataURL('image/jpeg', 0.9), strength})
+      // Background change: AI makes only the new background, the real person is cut out and pasted on top (face stays 100% same)
+      const bgWant = /(background|backdrop|બેકગ્રાઉન્ડ|બેક ગ્રાઉન્ડ|પાછળ|પાછળનું|બેકગ્રાઉંડ|पीछे|बैकग्राउंड)/i.test(t + ' ' + ep);
+      let u = null, face = null;
+      if (bgWant) {
+        b.innerHTML = '✂️ ફોટામાંથી વ્યક્તિ અલગ કરી રહ્યો છું... ' + typing;
+        const keepImg = peImg, keepMask = peMask;
+        try {
+          peImg = im; peMask = null;
+          const mask = await Promise.race([getMask(), new Promise((_, r) => setTimeout(() => r(new Error('slow')), 25000))]);
+          const cut = person();
+          peImg = keepImg; peMask = keepMask;
+          b.innerHTML = '🎨 નવું બેકગ્રાઉન્ડ બની રહ્યું છે... ' + typing;
+          const scene = ep.replace(/\b(please|change|replace|put|set|make|add|remove|edit|the|my|this|photo|picture|image|background|backdrop|behind|me|to|with|in|into|of|and|new)\b/gi, ' ').replace(/(બેકગ્રાઉન્ડ|બેક ગ્રાઉન્ડ|પાછળ)\S*|મૂકો|કરો|બદલો|બનાવો|मेरे|पीछे|बैकग्राउंड\S*/g, ' ').replace(/\s+/g, ' ').trim() || ep;
+          const r = im.width / im.height, sz = r < 0.8 ? SIZES.tall : r > 1.25 ? SIZES.wide : SIZES.sq;
+          const bg = await workerImage({mode:'image', prompt: `${scene}, background scenery only, empty scene without any people, photorealistic photograph, natural light, highly detailed, sharp focus`, w: sz[0], h: sz[1]});
+          if (bg) {
+            const bi = new Image(); bi.src = bg; await bi.decode();
+            const oc = document.createElement('canvas'); oc.width = im.width; oc.height = im.height;
+            const ox = oc.getContext('2d'), W = im.width, H = im.height, kk = Math.max(W / bi.width, H / bi.height);
+            ox.drawImage(bi, (W - bi.width * kk) / 2, (H - bi.height * kk) / 2, bi.width * kk, bi.height * kk);
+            ox.drawImage(cut, 0, 0);
+            u = oc.toDataURL('image/jpeg', 0.92);
+            window.lastEngine = 'બેકગ્રાઉન્ડ બદલ્યું · ચહેરો 100% અસલી';
+          }
+        } catch (e) { peImg = keepImg; peMask = keepMask; }
+      }
+      if (!u) {
+      b.innerHTML = '🙂 ચહેરો ઓળખી રહ્યો છું... ' + typing;
+      face = await Promise.race([faceCrop(im), new Promise(r => setTimeout(() => r(null), 20000))]).catch(() => null);
+      b.innerHTML = '🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ' + typing;
+      const instruction = `Edit image 1: ${ep}. Make this change clearly and visibly. Keep the exact same person from image 1: identical face, facial features, eyes, nose, lips, skin tone, hairstyle, body shape, age and identity, fully recognizable as the same real person.` +
+        (face ? ' Image 2 is a close-up of this same person\'s face: copy the face exactly from image 2, do not change it, do not beautify or slim it.' : '') +
+        ` ${art ? 'Apply the style while keeping the face clearly recognizable.' : 'Photorealistic photo, natural lighting, sharp focus, high detail, realistic skin texture.'}`;
+      u = await workerImage({mode:'edit', instruction, ref: rc.toDataURL('image/jpeg', 0.92), face, w: ow, h: oh, prompt: ep + keep, image: c.toDataURL('image/jpeg', 0.9), strength})
         || await hordeImage(ep + keep, (pos, ws) => {
         b.innerHTML = `🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ${typing}<div class="note">લાઇનમાં નંબર: ${pos ?? '-'} · અંદાજે ${ws ?? '?'} સેકન્ડ</div>`;
       }, src, w, h, strength);
+      }
       await new Promise((res, rej) => {
         const out = new Image();
-        out.onload = () => { b.innerHTML = '🪄 તમારો એડિટ કરેલો ફોટો તૈયાર છે!'; b.appendChild(out); b.insertAdjacentHTML('beforeend', `<a class="dl" href="${u}" target="_blank" download="naiqora-edit.webp">⬇ Download / Open</a>`); again(b, m, t, at); main.scrollTop = main.scrollHeight; res(); };
+        out.onload = () => { b.innerHTML = '🪄 તમારો એડિટ કરેલો ફોટો તૈયાર છે!'; b.appendChild(out); if (window.lastEngine) b.insertAdjacentHTML('beforeend', `<div class="note">⚙️ ${window.lastEngine}${face ? ' · 🙂 ચહેરો મળ્યો' : ''}</div>`); b.insertAdjacentHTML('beforeend', `<a class="dl" href="${u}" target="_blank" download="naiqora-edit.webp">⬇ Download / Open</a>`); again(b, m, t, at); main.scrollTop = main.scrollHeight; res(); };
         out.onerror = () => rej(new Error('BUSY'));
         out.src = u;
       });
@@ -649,6 +683,28 @@ async function run(b, m, t, at){
     showBusy(b, t || 'ગુજરાતી', bb => { bb.innerHTML = typing; run(bb, m, t, at); });
   }
   busy = false; send.disabled = false; main.scrollTop = main.scrollHeight;
+}
+
+// Find the biggest face and return a close-up crop (<512px) so FLUX.2 keeps the same face
+let faceDet = null;
+async function faceCrop(im){
+  if (!faceDet) {
+    const v = await import(MP + '/vision_bundle.mjs');
+    const fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
+    faceDet = await v.FaceDetector.createFromOptions(fs, {
+      baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite'},
+      runningMode: 'IMAGE', minDetectionConfidence: 0.5
+    });
+  }
+  const d = faceDet.detect(im).detections || [];
+  if (!d.length) return null;
+  const b = d.map(x => x.boundingBox).sort((p, q) => q.width * q.height - p.width * p.height)[0];
+  const side = Math.min(Math.max(b.width, b.height) * 2, im.width, im.height);
+  const cx = b.originX + b.width / 2, cy = b.originY + b.height / 2;
+  const x = Math.max(0, Math.min(im.width - side, cx - side / 2)), y = Math.max(0, Math.min(im.height - side, cy - side / 2));
+  const c = document.createElement('canvas'); c.width = c.height = 496;
+  c.getContext('2d').drawImage(im, x, y, side, side, 0, 0, 496, 496);
+  return c.toDataURL('image/jpeg', 0.95);
 }
 
 // ---------- Photo editor: background remove / change / blur, enhance (all on the phone) ----------

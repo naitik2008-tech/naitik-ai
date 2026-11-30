@@ -195,23 +195,31 @@ export default {
           if (fr && fr.image) return reply({ image: "data:image/jpeg;base64," + fr.image, engine: "flux" });
           return reply({ error: "no image" }, 503);
         }
-        // 1) FLUX.2 klein: real instruction editing that keeps the same face
+        // 1) FLUX.2 klein: real instruction editing that keeps the same face.
+        //    input_image_0 = full photo, input_image_1 = close-up of the face (if found)
         if (body.ref) {
-          try {
-            var rs = String(body.ref), rr = atob(rs.slice(rs.indexOf(",") + 1));
+          var toBlob = function (d) {
+            var ds = String(d), rr = atob(ds.slice(ds.indexOf(",") + 1));
             var rb = new Uint8Array(rr.length);
             for (var ri = 0; ri < rr.length; ri++) rb[ri] = rr.charCodeAt(ri);
-            var fd = new FormData();
-            fd.append("input_image_0", new Blob([rb], { type: "image/jpeg" }), "photo.jpg");
-            fd.append("prompt", String(body.instruction || prompt).slice(0, 1500));
-            fd.append("width", String(Number(body.w) || 768));
-            fd.append("height", String(Number(body.h) || 1024));
-            var fresp = new Response(fd);
-            var kl = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
-              multipart: { body: fresp.body, contentType: fresp.headers.get("content-type") }
-            });
-            if (kl && kl.image) return reply({ image: "data:image/jpeg;base64," + kl.image, engine: "flux2" });
-          } catch (e) { /* fall back to old img2img below */ }
+            return new Blob([rb], { type: "image/jpeg" });
+          };
+          var kModels = ["@cf/black-forest-labs/flux-2-klein-9b", "@cf/black-forest-labs/flux-2-klein-4b"];
+          for (var km = 0; km < kModels.length; km++) {
+            try {
+              var fd = new FormData();
+              fd.append("input_image_0", toBlob(body.ref), "photo.jpg");
+              if (body.face) fd.append("input_image_1", toBlob(body.face), "face.jpg");
+              fd.append("prompt", String(body.instruction || prompt).slice(0, 2000));
+              fd.append("width", String(Number(body.w) || 768));
+              fd.append("height", String(Number(body.h) || 1024));
+              var fresp = new Response(fd);
+              var kl = await env.AI.run(kModels[km], {
+                multipart: { body: fresp.body, contentType: fresp.headers.get("content-type") }
+              });
+              if (kl && kl.image) return reply({ image: "data:image/jpeg;base64," + kl.image, engine: kModels[km].split("/").pop() });
+            } catch (e) { DIAG["edit_" + km] = String(e).slice(0, 150); }
+          }
         }
         var src = String(body.image || "");
         var raw = atob(src.slice(src.indexOf(",") + 1));
