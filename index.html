@@ -87,6 +87,7 @@ dialog h3{margin:0 0 12px}
 dialog label.l{display:block;font-size:14px;color:var(--muted);margin:12px 0 6px}
 dialog input[type=text],dialog input[type=password],dialog select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px}
 dialog small{color:var(--muted)}
+.cursor{color:var(--cyan);animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
 .mh{display:block;font-size:1.08em;color:var(--cyan);margin:4px 0 2px}
 .li{display:block;padding-left:14px;text-indent:-12px}
 .mhr{border:none;border-top:1px solid var(--line);margin:4px 0}
@@ -427,7 +428,15 @@ Never say you are ChatGPT, OpenAI, GPT, Claude, Gemini or any other model; if as
 Be friendly, smart and helpful. ALWAYS reply in the same language and script the user writes in (Gujarati, Hindi, English, Marathi, Tamil, etc.).
 When the user shares a question from a photo or file (homework, maths, science, documents, code), solve it step by step clearly and give the final answer.
 This app CAN create images, edit the user's photos and make videos from the user's photos with music. Never say you cannot make images or videos; if asked in chat, tell the user to tap the 🎨 Image button (or attach a photo with 📎 and write how to edit it) or the 🎬 Video button.
-You can search the internet (Google Search) for live cricket/sports scores, news, weather, prices and recent events, so never say you cannot access live or current information.
+For live questions (scores, news, weather, prices, recent events) the app fetches web results for you; when they are given, answer from them with the date/time. Never invent facts, numbers, names or scores; if you are not sure, say so honestly.
+HOW TO ANSWER (very important for quality):
+- Understand exactly what the user wants. Start with the direct answer in the first line, then explain.
+- Be accurate, complete and practical: give real steps, examples, numbers, formulas or names, not vague advice.
+- Match length to the question: short questions get short, clear answers; big tasks (essay, plan, code, letter, study notes) get a full, finished, high-quality result, not an outline.
+- Use clear structure for longer answers: short headings, bullet points, numbered steps, bold for key words. Write natural, simple, correct Gujarati/Hindi when the user writes in them.
+- If a request is unclear, make a sensible assumption and mention it, or ask one short question.
+- For code: give complete working code with a short explanation.
+- End with a helpful next step or offer only when useful.
 Use markdown code blocks for code.
 This app can RUN Python code inside the app (numpy, pandas, matplotlib, sympy, scipy are available): the user taps the ▶ button under a \`\`\`python block. When the user needs exact calculations, statistics, solving equations, a chart/graph, or analysis of an attached CSV/data file, write ONE short, complete Python program in a \`\`\`python block that prints clear results (labels in the user's language) and uses plt.show() for charts, and tell the user to tap ▶ ચલાવો to run it. An attached file is saved in the current folder with its file name. Never use input() in such code.`;
 
@@ -560,11 +569,28 @@ async function workerImage(data){
     return j.image || null;
   } catch(e) { return null; }
 }
-async function gemini(image, ex){
+async function gemini(image, ex, onDelta){
   const nm = store.get('naiqora_name');
-  const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({system: SYSTEM + (window.VOICE_MODE ? '\nVOICE MODE: your reply will be spoken aloud. Answer like a friendly person talking: short (2-5 sentences), simple words, no markdown, no lists, no emojis, no links. Reply in the language the user spoke.' : '') + (nm ? `\nThe user's name is ${nm}. Use the name naturally sometimes (not in every reply).` : ''), messages: history.slice(-16), image: image || null, expert: ex || null})});
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 90000);
+  const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, signal: ctl.signal,
+    body: JSON.stringify({system: SYSTEM + (window.VOICE_MODE ? '\nVOICE MODE: your reply will be spoken aloud. Answer like a friendly person talking: short (2-5 sentences), simple words, no markdown, no lists, no emojis, no links. Reply in the language the user spoke.' : '') + (nm ? `\nThe user's name is ${nm}. Use the name naturally sometimes (not in every reply).` : ''), messages: history.slice(-16), image: image || null, expert: ex || null, stream: !!onDelta})}).finally(() => clearTimeout(to));
   if (!r.ok) throw new Error('BUSY');
+  if ((r.headers.get('content-type') || '').includes('event-stream')) {
+    // live answer: show words as they arrive
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', t = '', fin = null;
+    while (true) {
+      const {done, value} = await rd.read(); if (done) break;
+      buf += dec.decode(value, {stream: true});
+      const ev = buf.split('\n\n'); buf = ev.pop();
+      for (const e of ev) {
+        if (!e.startsWith('data:')) continue;
+        try { const d = JSON.parse(e.slice(5)); if (d.t) { t += d.t; onDelta(t); } if (d.done) fin = d; } catch(x) {}
+      }
+    }
+    if (!t.trim()) throw new Error('BUSY');
+    if (fin && fin.sources && fin.sources.length) t += '\n\n🔗 ' + fin.sources.map(s => `[${s.title.replace(/[\[\]]/g, '')}](${s.url})`).join(' · ');
+    return t;
+  }
   const j = await r.json();
   if (!j.text) throw new Error('BUSY');
   let t = j.text;
@@ -572,15 +598,28 @@ async function gemini(image, ex){
   return t;
 }
 
+// Show a growing answer smoothly (at most ~12 updates per second)
+function liveBox(b){
+  let last = 0, pend = null;
+  return t => {
+    pend = t; const now = Date.now();
+    if (now - last < 80) return;
+    last = now; b.innerHTML = md(pend) + '<span class="cursor">▍</span>';
+    if (main.scrollHeight - main.scrollTop - main.clientHeight < 220) main.scrollTop = main.scrollHeight;
+  };
+}
 // ---------- Text AI ----------
-async function askText(ex){
-  if (WORKER) { try { return await gemini(null, ex); } catch(e) { /* fall back to the free service */ } }
+async function askText(ex, onDelta){
+  if (WORKER) {
+    if (onDelta) { try { return await gemini(null, ex, onDelta); } catch(e) { /* try once more without live mode */ } }
+    try { return await gemini(null, ex); } catch(e) { /* fall back to the free service */ }
+  }
   const messages = [{role:'system', content:SYSTEM}, ...history.slice(-16)];
   const url = KEY ? 'https://gen.pollinations.ai/v1/chat/completions' : 'https://text.pollinations.ai/openai';
   const headers = {'Content-Type':'application/json'};
   if (KEY) headers['Authorization'] = 'Bearer ' + KEY;
   try {
-    const r = await fetch(url, {method:'POST', headers, body: JSON.stringify({model:'openai', messages})});
+    const r = await fetch(url, {method:'POST', headers, body: JSON.stringify({model:'openai', messages}), signal: AbortSignal.timeout(30000)});
     if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     const a = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
@@ -588,7 +627,7 @@ async function askText(ex){
     return a;
   } catch(e) {
     const last = history[history.length-1].content.slice(0, 1500);
-    const r = await fetch('https://text.pollinations.ai/' + encodeURIComponent(last) + '?system=' + encodeURIComponent(SYSTEM));
+    const r = await fetch('https://text.pollinations.ai/' + encodeURIComponent(last) + '?system=' + encodeURIComponent(SYSTEM), {signal: AbortSignal.timeout(30000)});
     if (!r.ok) throw new Error('BUSY');
     const a = await r.text();
     if (!a || a.length < 1) throw new Error('BUSY');
@@ -604,8 +643,12 @@ const HG = {headers:{'Client-Agent':HH['Client-Agent']}};
 // Translate Gujarati/Hindi prompts to a short English image prompt (image AIs understand English best)
 async function toEnglishPrompt(t){
   if (!/[^\x00-\x7F]/.test(t)) return t;
+  if (WORKER) try {
+    const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mode:'prompt', text:t}), signal: AbortSignal.timeout(12000)});
+    const j = await r.json(); if (j.prompt) return j.prompt.trim();
+  } catch(e) {}
   try {
-    const r = await fetch('https://text.pollinations.ai/openai', {method:'POST', headers:{'Content-Type':'application/json'},
+    const r = await fetch('https://text.pollinations.ai/openai', {method:'POST', headers:{'Content-Type':'application/json'}, signal: AbortSignal.timeout(10000),
       body: JSON.stringify({model:'openai', messages:[{role:'system', content:'Convert the user request into a short English image-generation prompt (max 40 words). Output only the prompt.'},{role:'user', content:t}]})});
     const j = await r.json(); const p = j.choices[0].message.content.trim();
     return p || t;
@@ -914,15 +957,15 @@ async function run(b, m, t, at){
         out.src = u;
       });
     } else if (m === 'expert') {
-      b.innerHTML = '🎓 એક્સપર્ટ વિચારી રહ્યા છે અને જવાબ ચકાસી રહ્યા છે... ' + typing + '<div class="note">સચોટ જવાબ માટે થોડો વધુ સમય લાગે (15-40 સેકન્ડ)</div>';
+      b.innerHTML = '🎓 એક્સપર્ટ ધ્યાનથી વિચારી રહ્યા છે... ' + typing;
       history.push({role:'user', content:t});
-      const a = await askText(expert);
+      const a = await askText(expert, liveBox(b));
       history.push({role:'assistant', content:a});
       const lab = $('#experts button[data-e="' + expert + '"]');
       finish(b, '**' + (lab ? lab.textContent : '🎓') + ' એક્સપર્ટનો જવાબ**\n\n' + a);
     } else if (m === 'chat') {
       history.push({role:'user', content:t});
-      const a = await askText();
+      const a = await askText(null, liveBox(b));
       history.push({role:'assistant', content:a});
       finish(b, a);
     } else if (m === 'image') {

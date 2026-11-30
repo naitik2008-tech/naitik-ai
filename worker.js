@@ -15,18 +15,26 @@ function headers() {
 function reply(obj, status) {
   return new Response(JSON.stringify(obj), { status: status || 200, headers: headers() });
 }
-function ask(model, payload, key) {
-  return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify(payload)
-  });
+async function ask(model, payload, key, stream) {
+  var url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + (stream ? ":streamGenerateContent?alt=sse" : ":generateContent");
+  var go = function (pl) {
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify(pl), signal: AbortSignal.timeout(stream ? 20000 : 45000) });
+  };
+  var r = await go(payload);
+  // older models don't know "thinkingConfig": try again without it
+  if (r.status == 400 && payload.generationConfig && payload.generationConfig.thinkingConfig) {
+    var p2 = JSON.parse(JSON.stringify(payload)); delete p2.generationConfig.thinkingConfig;
+    r = await go(p2);
+  }
+  return r;
 }
 // Try models in order until one answers
 async function generate(list, payload, key) {
   var lastErr = "";
   for (var m = 0; m < list.length; m++) {
-    var r = await ask(list[m], payload, key);
+    var r;
+    try { r = await ask(list[m], payload, key); } catch (e) { lastErr = "timeout " + list[m]; continue; }
     if (r.ok) {
       var j = await r.json();
       var parts = ((((j.candidates || [])[0] || {}).content) || {}).parts || [];
@@ -257,6 +265,15 @@ async function handle(request, env) {
       return reply({ ok: okSent });
     }
 
+    // ----- Quick translation of a picture idea into an English prompt -----
+    if (body.mode == "prompt") {
+      var pr = await generate(["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"].concat(MODELS), {
+        contents: [{ role: "user", parts: [{ text: "Convert this picture request into one detailed English image-generation prompt (max 60 words): subject, setting, style, lighting. Output only the prompt.\n\n" + String(body.text || "").slice(0, 1000) }] }],
+        generationConfig: { temperature: 0.4, maxOutputTokens: 200, thinkingConfig: { thinkingLevel: "low" } }
+      }, env.GEMINI_KEY);
+      return reply({ prompt: pr.text || "" });
+    }
+
     // ----- Photos with Cloudflare Workers AI (free daily limit) -----
     if (body.mode == "image" || body.mode == "edit") {
       if (!env.AI) return reply({ error: "AI binding missing" }, 501);
@@ -341,19 +358,16 @@ async function handle(request, env) {
     var expert = body.expert && EXPERTS[body.expert] ? body.expert : "";
     if (expert) {
       system += "\n\nEXPERT MODE: For this answer you are " + EXPERTS[expert] + ". Give an expert-level, accurate, complete and well-structured answer: start with the direct answer, then explain the reasons step by step, give practical examples and clear next steps. Use headings and bullet points. Be precise with facts, numbers, laws and formulas; if something is uncertain or depends on details, say so clearly and ask for the missing details. Never invent facts. For health, legal or money questions, give real useful guidance but remind briefly to confirm with a qualified professional for personal decisions.";
-      list = ["gemini-pro-latest"].concat(list);
     }
 
     // Live question? Look it up on the web first
     var sources = [];
     if (!body.image && question.length < 1500 && (LIVE.test(question) || expert)) {
-      var qr = await generate(list, {
-        contents: [{ role: "user", parts: [{ text: "Today is " + now + ". Write one short English web search query (max 8 words) to find the latest answer to this question. Output only the query.\n\nQuestion: " + question }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 40 }
-      }, env.GEMINI_KEY);
-      var query = (qr.text || question).replace(/["\n]/g, " ").slice(0, 120);
-      var found = await Promise.all([tavily(query, env.TAVILY_KEY), bingWeb(query), bingNews(query), googleNews(query), duck(query)]);
-      var results = found[0].slice(0, 7).concat(found[1].slice(0, 3), found[2].slice(0, 3), found[3].slice(0, 3), found[4].slice(0, 3));
+      // fast: search directly with the question (no extra AI step), only sources that work, max 6 seconds
+      var query = question.replace(/["\n]/g, " ").slice(0, 300);
+      var within = function (p) { return Promise.race([p.catch(function () { return []; }), new Promise(function (r) { setTimeout(function () { r([]); }, 6000); })]); };
+      var found = await Promise.all([within(tavily(query, env.TAVILY_KEY)), within(bingWeb(query))]);
+      var results = found[0].slice(0, 7).concat(found[1].slice(0, 3));
       if (results.length) {
         var ctx = "";
         for (var k = 0; k < results.length; k++) {
@@ -369,21 +383,46 @@ async function handle(request, env) {
       system += "\nNever say you are searching the internet.";
     }
 
-    var res = await generate(list, {
+    var payload = {
       contents: contents,
       systemInstruction: { parts: [{ text: system }] },
-      generationConfig: { temperature: expert ? 0.3 : 0.7, maxOutputTokens: expert ? 8192 : 4096 }
-    }, env.GEMINI_KEY);
-    // Expert mode: a second expert checks the answer and fixes mistakes
-    if (expert && res.text) {
-      var rv = await generate(list, {
-        contents: [{ role: "user", parts: [{ text: "Question from the user:\n" + question.slice(0, 6000) + "\n\nDraft answer:\n" + res.text +
-          "\n\nYou are " + EXPERTS[expert] + ". Carefully check the draft for factual mistakes, wrong numbers, missing important points, unclear steps or unsafe advice. Then write the FINAL improved answer only (no comments about the review), in the same language as the user's question, well structured with headings and bullet points." }] }],
-        systemInstruction: { parts: [{ text: system }] },
-        generationConfig: { temperature: 0.2, maxOutputTokens: 8192 }
-      }, env.GEMINI_KEY);
-      if (rv.text && rv.text.length > res.text.length * 0.5) res = { text: rv.text, model: rv.model + " ✓" };
+      generationConfig: { temperature: expert ? 0.3 : 0.7, maxOutputTokens: expert ? 8192 : 4096,
+        thinkingConfig: { thinkingLevel: expert || body.image ? "high" : "low" } }
+    };
+    // Streaming: send the answer word by word as it is written (like ChatGPT)
+    if (body.stream) {
+      for (var sm = 0; sm < list.length; sm++) {
+        var sr;
+        try { sr = await ask(list[sm], payload, env.GEMINI_KEY, true); } catch (e) { continue; }
+        if (!sr.ok || !sr.body) continue;
+        var ts = new TransformStream(), wr = ts.writable.getWriter(), enc = new TextEncoder();
+        (async function (resp, model) {
+          var rd = resp.body.getReader(), dec = new TextDecoder(), buf = "", any = false;
+          try {
+            while (true) {
+              var ch = await rd.read(); if (ch.done) break;
+              buf += dec.decode(ch.value, { stream: true });
+              var lines = buf.split("\n"); buf = lines.pop();
+              for (var li = 0; li < lines.length; li++) {
+                var ln = lines[li].trim(); if (ln.indexOf("data:") != 0) continue;
+                try {
+                  var jj = JSON.parse(ln.slice(5));
+                  var pp = ((((jj.candidates || [])[0] || {}).content) || {}).parts || [], tx = "";
+                  for (var q = 0; q < pp.length; q++) if (!pp[q].thought) tx += pp[q].text || "";
+                  if (tx) { any = true; await wr.write(enc.encode("data: " + JSON.stringify({ t: tx }) + "\n\n")); }
+                } catch (e) {}
+              }
+            }
+          } catch (e) {}
+          await wr.write(enc.encode("data: " + JSON.stringify({ done: 1, model: model, sources: sources, empty: !any }) + "\n\n"));
+          await wr.close();
+        })(sr, list[sm]);
+        var hh = headers(); hh["Content-Type"] = "text/event-stream; charset=utf-8"; hh["Cache-Control"] = "no-cache";
+        return new Response(ts.readable, { headers: hh });
+      }
+      return reply({ error: "all models busy" }, 503);
     }
+    var res = await generate(list, payload, env.GEMINI_KEY);
     if (res.text) return reply({ text: res.text, model: res.model, sources: sources, expert: expert });
     return reply({ error: res.error }, 503);
   }
