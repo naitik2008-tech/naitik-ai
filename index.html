@@ -101,7 +101,8 @@ dialog small{color:var(--muted)}
 .pro b{color:#e9d5ff}.pro .pb{display:inline-block;margin:8px 8px 0 0;padding:9px 14px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
 .pro .pb.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:400}
 #avText{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:15px;resize:vertical}
-#avIdeas{flex-wrap:wrap;margin:6px 0 0;max-width:none}
+#avIdeas,#vmIdeas{flex-wrap:wrap;margin:6px 0 0;max-width:none}
+#vmIdea{width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:15px;resize:vertical}
 #avOut video,video.aiv{width:100%;max-height:60vh;border-radius:12px;margin-top:8px;background:#000}
 .thumbs div{position:relative}
 .thumbs img{width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
@@ -305,6 +306,11 @@ input[type=range]{width:100%}
 <!-- Video maker -->
 <dialog id="vm">
   <h3>🎬 NAITIK AI Video Maker</h3>
+  <div class="pro" style="margin-top:0"><b>✨ તમારો વિડીયો કેવો જોઈએ? લખો, AI જાતે સ્ટાઇલ, ઇફેક્ટ અને લખાણ સેટ કરશે</b>
+    <textarea id="vmIdea" rows="2" maxlength="500" placeholder="જેમ કે: ભાઈના બર્થડે માટે ખુશીવાળો વિડીયો, દિલ અને કોન્ફેટી સાથે"></textarea>
+    <div class="ideas" id="vmIdeas"></div>
+    <button class="pb" id="vmPlanBtn" type="button">🪄 AI થી સેટ કરો</button><div class="note" id="vmPlanNote"></div>
+  </div>
   <label class="l">1. તમારા ફોટા પસંદ કરો (1 થી 20)</label>
   <div class="thumbs" id="vmThumbs"></div>
   <label class="pick" style="margin-top:8px">➕ ફોટા ઉમેરો<input type="file" id="vmPhotos" accept="image/*" multiple hidden></label>
@@ -322,6 +328,8 @@ input[type=range]{width:100%}
         <option value="zoom">🔍 Zoom</option>
         <option value="pan">↔ Slide / Pan</option>
         <option value="spin">🌀 Spin</option>
+        <option value="pulse">💓 Beat / Pulse</option>
+        <option value="drama">🎬 Drama (ફિલ્મી)</option>
       </select></div>
     <div><label class="l">5. સાઇઝ</label>
       <select id="vmSize">
@@ -331,8 +339,37 @@ input[type=range]{width:100%}
       </select></div>
   </div>
 
-  <label class="l">6. વિડિઓ પર લખાણ (વૈકલ્પિક)</label>
+  <div class="row">
+    <div><label class="l">🎨 ફિલ્ટર / કલર</label>
+      <select id="vmFilter">
+        <option value="none">Normal</option><option value="warm">🌅 Warm</option><option value="cool">❄️ Cool</option>
+        <option value="vintage">📜 Vintage</option><option value="bw">⚫ Black & White</option><option value="cinematic">🎬 Cinematic</option>
+        <option value="vivid">🌈 Vivid</option><option value="dreamy">☁️ Dreamy</option>
+      </select></div>
+    <div><label class="l">✨ ઇફેક્ટ</label>
+      <select id="vmFx">
+        <option value="sparkle">✨ ચમક</option><option value="hearts">❤️ દિલ</option><option value="confetti">🎉 કોન્ફેટી</option>
+        <option value="snow">❄️ બરફ</option><option value="rain">🌧 વરસાદ</option><option value="petals">🌸 ફૂલની પાંખડી</option>
+        <option value="fireflies">🪔 દીવા / આગિયા</option><option value="bokeh">🔵 Bokeh લાઇટ</option><option value="none">કંઈ નહીં</option>
+      </select></div>
+  </div>
+  <div class="row">
+    <div><label class="l">🔀 ફોટા બદલાય ત્યારે</label>
+      <select id="vmTrans">
+        <option value="mix">✨ Mix</option><option value="fade">Fade</option><option value="slide">Slide</option><option value="zoom">Zoom</option>
+        <option value="flash">⚡ Flash</option><option value="blur">💨 Blur</option><option value="spin">🌀 Spin</option>
+      </select></div>
+    <div><label class="l">🔤 લખાણ સ્ટાઇલ</label>
+      <select id="vmTextStyle">
+        <option value="glow">💡 Glow</option><option value="neon">🟣 Neon</option><option value="typewriter">⌨️ Typewriter</option><option value="bounce">🏀 Bounce</option>
+      </select></div>
+  </div>
+  <label class="l">6. વિડિઓ પર લખાણ (શરૂઆતમાં)</label>
   <input type="text" id="vmTitle" placeholder="જેમ કે: Happy Birthday Bhai 🎉">
+  <label class="l">7. છેલ્લે આવતું લખાણ (વૈકલ્પિક)</label>
+  <input type="text" id="vmEnd" placeholder="જેમ કે: Love you Bhai ❤️">
+  <label class="l">8. દરેક ફોટા નીચે લખાણ (વૈકલ્પિક, | થી અલગ કરો)</label>
+  <input type="text" id="vmCaps" placeholder="જેમ કે: બાળપણ | સ્કૂલ | આજે">
 
   <canvas id="vmCanvas"></canvas>
   <div class="bar" id="vmBar" hidden><i></i></div>
@@ -472,10 +509,12 @@ When the user shares a question from a photo or file (homework, maths, science, 
 This app CAN create images, edit the user's photos and make videos from the user's photos with music. Never say you cannot make images or videos; if asked in chat, tell the user to tap the 🎨 Image button (or attach a photo with 📎 and write how to edit it) or the 🎬 Video button.
 For live questions (scores, news, weather, prices, recent events) the app fetches web results for you; when they are given, answer from them with the date/time. Never invent facts, numbers, names or scores; if you are not sure, say so honestly.
 HOW TO ANSWER (very important for quality):
-- Understand exactly what the user wants. Start with the direct answer in the first line, then explain.
-- Be accurate, complete and practical: give real steps, examples, numbers, formulas or names, not vague advice.
-- Match length to the question: short questions get short, clear answers; big tasks (essay, plan, code, letter, study notes) get a full, finished, high-quality result, not an outline.
-- Use clear structure for longer answers: short headings, bullet points, numbered steps, bold for key words. Write natural, simple, correct Gujarati/Hindi when the user writes in them.
+- Talk like a smart, friendly person talking face to face: simple words, direct, to the point. No lecture, no filler, no repeating the question.
+- Understand exactly what the user wants. Give the direct answer in the first line.
+- KEEP IT SHORT BY DEFAULT: a normal question gets 2-6 short lines (or up to 5 short bullets). Write long only when the user asks for detail, an essay, a plan, notes, a letter or code - then give a full, finished result.
+- Do NOT use tables unless the user asks for a table/comparison or the data really needs rows and columns. No headings in short answers.
+- Be accurate and practical: real steps, numbers, names, examples; never vague.
+- LANGUAGE: write only in the user's language and script (Gujarati script for Gujarati, Devanagari for Hindi). NEVER put Chinese, Japanese, Korean or any other language's words or characters in the answer. English only for common technical words. Write natural, simple, correct Gujarati/Hindi, the way people really speak.
 - If a request is unclear, make a sensible assumption and mention it, or ask one short question.
 - For code: give complete working code with a short explanation.
 - End with a helpful next step or offer only when useful.
@@ -535,8 +574,13 @@ document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
 });
 
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function noCJK(s){
+  s = String(s).replace(/｜/g, '|').replace(/[\u200b\u200c\u2060\ufeff]/g, m => m === '\u200c' ? m : '');
+  const cj = (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length;
+  return cj && cj < s.length * 0.2 ? s.replace(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u3000-\u303f\uff01-\uff0f]+/g, '').replace(/ {2,}/g, ' ') : s;
+}
 function md(s){
-  let h = esc(s);
+  let h = esc(noCJK(s));
   h = h.replace(/```(\w*)\n?([\s\S]*?)```/g, (_,l,c) => `<pre data-lang="${l.toLowerCase()}"><code>${c}</code></pre>`);
   h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>');
   h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
@@ -899,7 +943,7 @@ async function go(){
   } else m = at ? at.type : (mode === 'chat' ? (detect(t) || 'chat') : mode);
   if (m === 'video') {
     if (at && at.type === 'image') { for (const d of [at.data].concat(at.extra || [])) { const im = new Image(); im.src = d; await im.decode().catch(() => {}); vmImgs.push(im); } drawThumbs(); }
-    if (t) $('#vmTitle').value = '';
+    if (t) { $('#vmTitle').value = ''; $('#vmIdea').value = t; vmPlanned = ''; }
     add('bot', '🎬 વિડિઓ મેકર ખુલી રહ્યું છે! ફોટા ઉમેરો, ગીત પસંદ કરો અને "વિડિઓ બનાવો" દબાવો.');
     openVM(); return;
   }
@@ -1014,6 +1058,11 @@ async function run(b, m, t, at){
             window.lastEngine = 'બેકગ્રાઉન્ડ બદલ્યું · ચહેરો 100% અસલી';
           }
         } catch (e) { peImg = keepImg; peMask = keepMask; }
+      }
+      // Smart local edit: change ONLY the asked part (glasses, beard, cap, hair, clothes...), keep the real face + background
+      const region = (!art && !multi && !bgWant) ? editRegion(t + ' ' + ep) : 'none';
+      if (!u && region !== 'none') {
+        try { u = await Promise.race([localEdit(b, im, ep, region, rc), new Promise(r => setTimeout(() => r(null), 120000))]); } catch (e) { u = null; }
       }
       if (!u) {
       b.innerHTML = '🙂 ચહેરો ઓળખી રહ્યો છું... ' + typing;
@@ -1137,7 +1186,7 @@ function blendPerson(im, mask, bi){
 
 // Find the biggest face and return a close-up crop (<512px) so FLUX.2 keeps the same face
 let faceDet = null;
-async function faceCrop(im){
+async function initFace(){
   if (!faceDet) {
     const v = await import(MP + '/vision_bundle.mjs');
     const fs = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
@@ -1146,6 +1195,19 @@ async function faceCrop(im){
       runningMode: 'IMAGE', minDetectionConfidence: 0.5
     });
   }
+  return faceDet;
+}
+// Biggest face: box + 6 key points (0 right eye, 1 left eye, 2 nose, 3 mouth, 4/5 ears) in pixels
+async function faceInfo(im){
+  await initFace();
+  const d = (faceDet.detect(im).detections || []).sort((p, q) => q.boundingBox.width * q.boundingBox.height - p.boundingBox.width * p.boundingBox.height);
+  if (!d.length) return null;
+  const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+  const kp = (d[0].keypoints || []).map(k => ({x: k.x * W, y: k.y * H}));
+  return {b: d[0].boundingBox, kp};
+}
+async function faceCrop(im){
+  await initFace();
   const d = faceDet.detect(im).detections || [];
   if (!d.length) return null;
   const b = d.map(x => x.boundingBox).sort((p, q) => q.width * q.height - p.width * p.height)[0];
@@ -1483,6 +1545,51 @@ $('#vmPhotos').onchange = async e => {
   }
   e.target.value = ''; drawThumbs();
 };
+const VM_IDEAS = ['🎂 બર્થડે વિડીયો', '💍 લગ્નની યાદો', '🪔 દિવાળી / તહેવાર', '✈️ ફરવાની યાદો', '👨‍👩‍👧 પરિવાર', '😢 જૂની યાદો', '🔥 એટિટ્યુડ સ્ટેટસ', '🙏 ભક્તિ'];
+$('#vmIdeas').innerHTML = VM_IDEAS.map(x => `<button type="button">${x}</button>`).join('');
+$('#vmIdeas').onclick = e => { const b = e.target.closest('button'); if (b) { $('#vmIdea').value = b.textContent.replace(/^\S+\s/, '') + ' માટે સુંદર વિડીયો'; vmPlanGo(); } };
+function vmLocalPlan(t){
+  const s = t.toLowerCase(), P = {anim:'mix', trans:'mix', text:'glow', filter:'warm', effect:'sparkle', color:'#1e7bff'};
+  if (/(birthday|બર્થ|જન્મદિવ|जन्मदिन|बर्थडे|bday)/.test(s)) Object.assign(P, {effect:'confetti', text:'bounce', color:'#ff4d6d', anim:'pulse', title:'Happy Birthday 🎉'});
+  else if (/(wedding|marriage|લગ્ન|शादी|anniversary|એનિવર્સરી)/.test(s)) Object.assign(P, {effect:'petals', filter:'dreamy', text:'typewriter', color:'#ffafcc', trans:'fade'});
+  else if (/(love|પ્રેમ|प्यार|valentine|❤)/.test(s)) Object.assign(P, {effect:'hearts', filter:'warm', color:'#ff4d6d'});
+  else if (/(diwali|દિવાળી|दिवाली|festival|તહેવાર|त्योहार|navratri|નવરાત્રી|garba|ગરબા)/.test(s)) Object.assign(P, {effect:'fireflies', filter:'vivid', color:'#ffb703'});
+  else if (/(sad|miss|યાદ|याद|old|જૂની|purani|memories)/.test(s)) Object.assign(P, {effect:'bokeh', filter:'vintage', text:'typewriter', color:'#e0c097', trans:'fade', anim:'zoom'});
+  else if (/(travel|trip|ફરવા|घूम|tour|mountain|beach)/.test(s)) Object.assign(P, {effect:'none', filter:'cinematic', anim:'pan', color:'#4cc9f0'});
+  else if (/(attitude|એટિટ્યુડ|status|સ્ટેટસ|swag|boss)/.test(s)) Object.assign(P, {effect:'none', filter:'cinematic', anim:'drama', trans:'flash', text:'neon', color:'#7c3aed'});
+  else if (/(god|bhakti|ભક્તિ|भक्ति|mataji|માતાજી|krishna|ram|shiv|શિવ|મંદિર)/.test(s)) Object.assign(P, {effect:'fireflies', filter:'warm', text:'glow', color:'#ff9f1c', trans:'fade'});
+  else if (/(winter|snow|ઠંડ|बर्फ)/.test(s)) Object.assign(P, {effect:'snow', filter:'cool'});
+  else if (/(rain|વરસાદ|बारिश|monsoon)/.test(s)) Object.assign(P, {effect:'rain', filter:'cool'});
+  return P;
+}
+function vmApply(P){
+  const setSel = (id, v) => { const el = $(id); if (v && [...el.options].some(o => o.value === v)) el.value = v; };
+  setSel('#vmFilter', P.filter); setSel('#vmFx', P.effect); setSel('#vmTrans', P.trans); setSel('#vmTextStyle', P.text); setSel('#vmStyle', P.anim);
+  if (P.title) $('#vmTitle').value = noCJK(String(P.title)).slice(0, 60);
+  if (P.end) $('#vmEnd').value = noCJK(String(P.end)).slice(0, 60);
+  if (Array.isArray(P.captions) && P.captions.some(Boolean)) $('#vmCaps').value = P.captions.map(c => noCJK(String(c || '')).replace(/\|/g, ' ').slice(0, 40)).join(' | ');
+  const d = Math.round(Number(P.dur)); if (d >= 5 && d <= 60) { $('#vmDur').value = d; $('#vmDurV').textContent = d; }
+  window.vmPlan = P;
+}
+let vmPlanned = '';
+async function vmPlanGo(){
+  const t = $('#vmIdea').value.trim(), n = $('#vmPlanNote');
+  if (!t) { n.textContent = '✍️ પહેલા લખો કે વિડીયો કેવો જોઈએ'; return false; }
+  const btn = $('#vmPlanBtn'); btn.disabled = true; n.textContent = '🧠 AI તમારો વિડીયો પ્લાન કરી રહ્યું છે...';
+  let P = null;
+  try {
+    if (await waitWorker()) {
+      const r = await Promise.race([fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mode:'vplan', text:t, n: Math.max(1, vmImgs.length)})}), new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), 20000))]);
+      if (r.ok) { const j = await r.json(); P = j.plan || null; }
+    }
+  } catch(e) {}
+  if (!P) P = vmLocalPlan(t);
+  vmApply(P); vmPlanned = t; btn.disabled = false;
+  const nm = o => { const el = $(o); return el.options[el.selectedIndex].text; };
+  n.textContent = `✅ સેટ થઈ ગયું: ${nm('#vmFilter')} · ${nm('#vmFx')} · ${nm('#vmStyle')} · ${nm('#vmTextStyle')}. તમે નીચેથી બદલી પણ શકો.`;
+  return true;
+}
+$('#vmPlanBtn').onclick = () => vmPlanGo();
 $('#vmSong').onchange = e => { vmSong = e.target.files[0] || null; $('#vmSongName').textContent = vmSong ? '🎵 ' + vmSong.name : 'ફોનમાંથી ગીત પસંદ કરો'; };
 
 // draw image to cover the canvas with scale / offset / rotation
@@ -1499,8 +1606,78 @@ const FX = {
   panL:    (p,W,H) => ({s:1.18, dx:(.5-p)*.14*W, dy:0, r:0}),
   panU:    (p,W,H) => ({s:1.18, dx:0, dy:(.5-p)*.12*H, r:0}),
   spin:    p => ({s:1.12 + .12*p, dx:0, dy:0, r:(p-.5)*.09}),
+  pulse:   p => ({s:1.1 + .035*Math.sin(p*Math.PI*10), dx:0, dy:0, r:0}),
+  drama:   (p,W,H) => ({s:1.05 + .35*p*p, dx:0, dy:-(p*.04*H), r:(p-.5)*.03}),
+  diag:    (p,W,H) => ({s:1.2, dx:(.5-p)*.1*W, dy:(.5-p)*.08*H, r:0}),
 };
-const STYLE = {mix:['zoomIn','panL','spin','zoomOut','panU'], zoom:['zoomIn','zoomOut'], pan:['panL','panU'], spin:['spin']};
+const STYLE = {mix:['zoomIn','panL','spin','zoomOut','panU','diag'], zoom:['zoomIn','zoomOut'], pan:['panL','panU','diag'], spin:['spin'], pulse:['pulse'], drama:['drama','zoomOut','diag']};
+const FILTERS = {none:'none', warm:'sepia(.22) saturate(1.3) hue-rotate(-8deg) brightness(1.03)', cool:'saturate(1.1) hue-rotate(10deg) brightness(1.04) contrast(1.05)',
+  vintage:'sepia(.55) contrast(1.1) brightness(.95) saturate(.9)', bw:'grayscale(1) contrast(1.2)', cinematic:'contrast(1.2) saturate(1.15) brightness(.93)',
+  vivid:'saturate(1.6) contrast(1.12)', dreamy:'brightness(1.1) saturate(1.25) contrast(.95)'};
+function heart(ctx, x, y, s){
+  ctx.beginPath(); ctx.moveTo(x, y + s*.3);
+  ctx.bezierCurveTo(x, y, x - s*.5, y, x - s*.5, y + s*.3); ctx.bezierCurveTo(x - s*.5, y + s*.6, x, y + s*.8, x, y + s);
+  ctx.bezierCurveTo(x, y + s*.8, x + s*.5, y + s*.6, x + s*.5, y + s*.3); ctx.bezierCurveTo(x + s*.5, y, x, y, x, y + s*.3); ctx.fill();
+}
+function makeParts(fx, W, H){
+  const n = {sparkle:70, hearts:28, confetti:90, snow:110, rain:160, petals:40, fireflies:45, bokeh:22, none:0}[fx] || 0;
+  const C = ['#ff4d6d','#ffd60a','#4cc9f0','#80ed99','#f72585','#ff9f1c','#ffffff'];
+  return Array.from({length: n}, () => ({x:Math.random()*W, y:Math.random()*H, v:.3 + Math.random()*1.2, r:1 + Math.random()*2.5, ph:Math.random()*6,
+    a:Math.random()*6, c:C[Math.floor(Math.random()*C.length)], s:.6 + Math.random()*.8}));
+}
+function drawParts(ctx, fx, P, t, W, H){
+  const u = Math.min(W, H) / 720;
+  ctx.save();
+  if (fx === 'rain') { ctx.fillStyle = 'rgba(0,10,30,.18)'; ctx.fillRect(0, 0, W, H); }
+  for (const p of P) {
+    if (fx === 'sparkle') { p.y -= p.v; if (p.y < -5) { p.y = H + 5; p.x = Math.random()*W; }
+      ctx.globalAlpha = .35 + .65*Math.abs(Math.sin(t*2 + p.ph)); ctx.fillStyle = p.r > 2.4 ? '#27c4ff' : '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r*u*1.3, 0, 7); ctx.fill(); }
+    else if (fx === 'hearts') { p.y -= p.v*1.4*u; p.x += Math.sin(t*1.5 + p.ph)*.6; if (p.y < -40) { p.y = H + 30; p.x = Math.random()*W; }
+      ctx.globalAlpha = .55 + .35*Math.sin(t*2 + p.ph); ctx.fillStyle = p.c === '#ffffff' ? '#ff8fab' : (p.ph > 3 ? '#ff4d6d' : '#ff758f'); heart(ctx, p.x, p.y, 22*u*p.s); }
+    else if (fx === 'confetti') { p.y += (1.5 + p.v*2)*u; p.x += Math.sin(t*3 + p.ph)*1.2; p.a += .08; if (p.y > H + 10) { p.y = -10; p.x = Math.random()*W; }
+      ctx.globalAlpha = .9; ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillRect(-5*u, -2.5*u, 10*u*p.s, 5*u); ctx.restore(); }
+    else if (fx === 'snow') { p.y += (.6 + p.v)*u; p.x += Math.sin(t + p.ph)*.5; if (p.y > H + 5) { p.y = -5; p.x = Math.random()*W; }
+      ctx.globalAlpha = .8; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r*u*1.4, 0, 7); ctx.fill(); }
+    else if (fx === 'rain') { p.y += (14 + p.v*8)*u; p.x -= 2*u; if (p.y > H) { p.y = -20; p.x = Math.random()*W*1.1; }
+      ctx.globalAlpha = .45; ctx.strokeStyle = '#cfe8ff'; ctx.lineWidth = 1.3*u; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 3*u, p.y + 18*u); ctx.stroke(); }
+    else if (fx === 'petals') { p.y += (.8 + p.v)*u; p.x += Math.sin(t*1.2 + p.ph)*1.1; p.a += .03; if (p.y > H + 20) { p.y = -20; p.x = Math.random()*W; }
+      ctx.globalAlpha = .85; ctx.fillStyle = p.ph > 3 ? '#ffafcc' : '#ffc8dd'; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.beginPath(); ctx.ellipse(0, 0, 9*u*p.s, 5*u*p.s, 0, 0, 7); ctx.fill(); ctx.restore(); }
+    else if (fx === 'fireflies') { p.x += Math.sin(t*.7 + p.ph)*.8; p.y += Math.cos(t*.6 + p.a)*.6;
+      const g = .4 + .6*Math.abs(Math.sin(t*2.2 + p.ph)); ctx.globalAlpha = g; ctx.fillStyle = '#ffd166'; ctx.shadowColor = '#ffb703'; ctx.shadowBlur = 14*u;
+      ctx.beginPath(); ctx.arc(p.x, p.y, (2 + p.r*.8)*u, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
+    else if (fx === 'bokeh') { p.y -= p.v*.4; p.x += Math.sin(t*.3 + p.ph)*.3; if (p.y < -60) { p.y = H + 60; p.x = Math.random()*W; }
+      ctx.globalAlpha = .12 + .1*Math.sin(t + p.ph); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, (25 + p.r*12)*u, 0, 7); ctx.fill(); }
+  }
+  ctx.restore();
+}
+// title / caption text with style
+function styledText(ctx, text, x, y, size, maxW, style, color, a, prog){
+  if (!text || a <= 0) return;
+  ctx.save(); ctx.globalAlpha = Math.min(1, a);
+  ctx.font = `800 ${size}px system-ui, "Noto Sans Gujarati", sans-serif`; ctx.textAlign = 'center';
+  let tx = text, yy = y;
+  if (style === 'typewriter') { const ch = Array.from(text); tx = ch.slice(0, Math.max(1, Math.ceil(ch.length * Math.min(1, prog * 1.8)))).join(''); }
+  if (style === 'bounce') yy = y - Math.abs(Math.sin(Math.min(1, prog * 1.5) * Math.PI * 2.5)) * size * .5 * (1 - Math.min(1, prog * 1.5));
+  if (style === 'neon') { ctx.shadowColor = color; ctx.shadowBlur = 30 + 10*Math.sin(prog*40); ctx.lineWidth = Math.max(2, size*.06); ctx.strokeStyle = color; ctx.fillStyle = '#fff'; }
+  else { ctx.shadowColor = color; ctx.shadowBlur = 25; ctx.fillStyle = '#fff'; }
+  if (style === 'neon') { ctx.save(); ctx.globalAlpha *= .9; wrapStroke(ctx, tx, x, yy, maxW, size * 1.2); ctx.restore(); }
+  wrap(ctx, tx, x, yy, maxW, size * 1.2);
+  ctx.restore();
+}
+function wrapStroke(ctx, text, x, y, maxW, lh){
+  const words = text.split(' '), lines = []; let line = '';
+  for (const w of words) { const tl = line ? line + ' ' + w : w; if (ctx.measureText(tl).width > maxW && line) { lines.push(line); line = w; } else line = tl; }
+  lines.push(line); lines.forEach((l, k) => ctx.strokeText(l, x, y - (lines.length - 1 - k) * lh));
+}
+function captionPill(ctx, text, W, H, a){
+  if (!text || a <= 0) return;
+  const fs = Math.round(Math.min(W, H) * .045);
+  ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.font = `700 ${fs}px system-ui, "Noto Sans Gujarati", sans-serif`; ctx.textAlign = 'center';
+  const w = Math.min(W * .9, ctx.measureText(text).width + fs * 1.4), h = fs * 1.7, x = W / 2 - w / 2, y = H * .88 - h / 2;
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, h / 2) : ctx.rect(x, y, w, h); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(text, W / 2, H * .88, W * .86);
+  ctx.restore();
+}
 const TRANS = ['fade','slide','zoom','fade','flash'];
 
 function pickMime(){
@@ -1513,7 +1690,11 @@ async function vmMake(){
   if (!window.MediaRecorder) { $('#vmNote').textContent = '⚠ આ ફોનમાં વિડિઓ બનાવવાનું સપોર્ટ નથી. Chrome અપડેટ કરો.'; return; }
   vmBusy = true; $('#vmMake').disabled = true;
   const D = +$('#vmDur').value, [W, H] = $('#vmSize').value.split('x').map(Number);
-  const style = STYLE[$('#vmStyle').value], title = $('#vmTitle').value.trim();
+  const style = STYLE[$('#vmStyle').value] || STYLE.mix, title = $('#vmTitle').value.trim();
+  const flt = FILTERS[$('#vmFilter').value] || 'none', fxName = $('#vmFx').value, transSel = $('#vmTrans').value, tStyle = $('#vmTextStyle').value;
+  const endText = $('#vmEnd').value.trim(), caps = $('#vmCaps').value.split('|').map(x => x.trim());
+  const glow = (window.vmPlan && /^#[0-9a-f]{3,8}$/i.test(window.vmPlan.color || '')) ? window.vmPlan.color : '#1e7bff';
+  const cinema = $('#vmFilter').value === 'cinematic';
   const cv = $('#vmCanvas'); cv.width = W; cv.height = H; cv.style.display = 'block';
   const ctx = cv.getContext('2d');
   const bar = $('#vmBar'), barI = bar.querySelector('i'); bar.hidden = false;
@@ -1528,6 +1709,7 @@ async function vmMake(){
       src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
       const g = ac.createGain(); const dest = ac.createMediaStreamDestination();
       src.connect(g); g.connect(dest); g.connect(ac.destination);
+      try { var an = ac.createAnalyser(); an.fftSize = 256; g.connect(an); var anBuf = new Uint8Array(an.frequencyBinCount); } catch(e) {}
       g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(1, ac.currentTime + .6);
       g.gain.setValueAtTime(1, ac.currentTime + Math.max(.7, D - 1.5)); g.gain.linearRampToValueAtTime(0, ac.currentTime + D);
       tracks = dest.stream.getAudioTracks();
@@ -1540,8 +1722,9 @@ async function vmMake(){
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const done = new Promise(r => rec.onstop = r);
 
-  // sparkles
-  const P = Array.from({length: 70}, () => ({x:Math.random()*W, y:Math.random()*H, v:.3+Math.random()*1.2, r:1+Math.random()*2.5, ph:Math.random()*6}));
+  // effect particles
+  const P = makeParts(fxName, W, H);
+  let beat = 0;
   const N = vmImgs.length, seg = D / N, T = Math.min(.9, seg * .35);
   const fs = Math.round(Math.min(W, H) * .075);
 
@@ -1553,42 +1736,38 @@ async function vmMake(){
       if (t >= D) return resolve();
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
       const i = Math.min(N - 1, Math.floor(t / seg)), p = (t - i*seg) / seg;
+      // music beat -> small zoom kick
+      if (typeof an !== 'undefined' && an && anBuf) { an.getByteFrequencyData(anBuf); let lo = 0; for (let k = 0; k < 12; k++) lo += anBuf[k]; lo /= 12 * 255; beat = Math.max(beat * .85, lo > .55 ? (lo - .55) * 2.2 : 0); }
+      const kick = 1 + Math.min(.06, beat * .06);
+      ctx.filter = flt;
       let f = FX[style[i % style.length]](p, W, H);
-      cover(ctx, vmImgs[i], W, H, f.s, f.dx, f.dy, f.r, 1);
+      cover(ctx, vmImgs[i], W, H, f.s * kick, f.dx, f.dy, f.r, 1);
       // transition to next photo
       const left = (i+1)*seg - t;
       if (i < N - 1 && left < T) {
-        const a = 1 - left / T, tr = TRANS[i % TRANS.length];
+        const a = 1 - left / T, tr = transSel === 'mix' ? ['fade','slide','zoom','blur','flash','spin'][i % 6] : transSel;
         f = FX[style[(i+1) % style.length]](0, W, H);
         if (tr === 'slide') cover(ctx, vmImgs[i+1], W, H, f.s, (1-a)*W, 0, 0, 1);
         else if (tr === 'zoom') cover(ctx, vmImgs[i+1], W, H, 1.6 - .6*a, 0, 0, 0, a);
-        else if (tr === 'flash') { cover(ctx, vmImgs[i+1], W, H, f.s, 0, 0, 0, a); ctx.fillStyle = `rgba(255,255,255,${Math.sin(a*Math.PI)*.7})`; ctx.fillRect(0, 0, W, H); }
+        else if (tr === 'flash') { cover(ctx, vmImgs[i+1], W, H, f.s, 0, 0, 0, a); ctx.filter = 'none'; ctx.fillStyle = `rgba(255,255,255,${Math.sin(a*Math.PI)*.7})`; ctx.fillRect(0, 0, W, H); }
+        else if (tr === 'blur') { ctx.filter = (flt === 'none' ? '' : flt + ' ') + `blur(${((1-a)*14).toFixed(1)}px)`; cover(ctx, vmImgs[i+1], W, H, f.s, 0, 0, 0, a); }
+        else if (tr === 'spin') cover(ctx, vmImgs[i+1], W, H, .5 + .5*a + (f.s - 1), 0, 0, (1-a)*1.4, a);
         else cover(ctx, vmImgs[i+1], W, H, f.s, f.dx, f.dy, f.r, a);
       }
+      ctx.filter = 'none';
+      if (cinema) { ctx.fillStyle = '#000'; const bh = H * .07; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh); }
       // vignette
       const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*.35, W/2, H/2, Math.max(W,H)*.75);
       vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,40,.55)');
       ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-      // sparkles
-      for (const s of P) {
-        s.y -= s.v; if (s.y < -5) { s.y = H + 5; s.x = Math.random()*W; }
-        ctx.globalAlpha = .35 + .65*Math.abs(Math.sin(t*2 + s.ph));
-        ctx.fillStyle = s.r > 2.4 ? '#27c4ff' : '#fff';
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
-      }
+      // effect
+      drawParts(ctx, fxName, P, t, W, H);
       ctx.globalAlpha = 1;
-      // title text (start, and again at the end)
-      if (title) {
-        const ta = t < 3 ? Math.min(1, t / .6, (3 - t) / .5) : (t > D - 2.5 && D > 7 ? Math.min(1, (t - (D - 2.5)) / .5) : 0);
-        if (ta > 0) {
-          ctx.save(); ctx.globalAlpha = ta;
-          ctx.font = `800 ${fs}px system-ui, "Noto Sans Gujarati", sans-serif`; ctx.textAlign = 'center';
-          ctx.shadowColor = '#1e7bff'; ctx.shadowBlur = 25; ctx.fillStyle = '#fff';
-          const y = H * .82 - (1 - ta) * 30;
-          wrap(ctx, title, W/2, y, W * .86, fs * 1.2);
-          ctx.restore();
-        }
-      }
+      // opening title, per-photo captions, closing text
+      const showStart = title && t < 3.2, closing = endText || title, showEnd = closing && t > D - 2.8 && D > 7;
+      if (showStart) styledText(ctx, title, W/2, H * .8, fs, W * .86, tStyle, glow, Math.min(t / .5, (3.2 - t) / .5), t / 3.2);
+      else if (showEnd) styledText(ctx, closing, W/2, H * .55, Math.round(fs * 1.1), W * .86, tStyle, glow, Math.min(1, (t - (D - 2.8)) / .5), (t - (D - 2.8)) / 2.8);
+      else if (caps[i]) { const ca = Math.min(1, (p * seg - .3) / .4, (left - T * .6) / .4); captionPill(ctx, caps[i], W, H, ca); }
       // watermark: logo + NAITIK AI
       const ls = Math.round(Math.min(W, H) * .085);
       ctx.globalAlpha = .9;
@@ -1615,6 +1794,8 @@ async function vmMake(){
 }
 $('#vmMake').onclick = async () => {
   if (vmBusy) return;
+  const idea = $('#vmIdea').value.trim();
+  if (idea && idea !== vmPlanned && vmImgs.length) await vmPlanGo();
   try { await vmMake(); }
   catch(e) { $('#vmNote').textContent = '⚠ વિડિઓ ન બન્યો: ' + (e && e.message || e) + '. ફરી પ્રયત્ન કરો.'; }
   finally { vmBusy = false; $('#vmMake').disabled = false; $('#vmBar').hidden = true; $('#vmCanvas').style.display = 'none'; }
@@ -1961,6 +2142,134 @@ $('#plAsk').onclick = () => {
   q.value = (err ? 'આ Python કોડમાં ભૂલ આવે છે, સુધારીને સમજાવો:\n' + err.textContent + '\n\n' : 'આ Python કોડ સરળ ભાષામાં સમજાવો:\n\n') + '```python\n' + code.slice(0, 6000) + '\n```';
   go();
 };
+
+// ================= Smart local photo edit (free engine) =================
+// The AI edits the picture, but only the asked part is taken from it; every other pixel stays the user's real photo.
+function editRegion(t){
+  const s = String(t).toLowerCase();
+  if (/(glass|goggle|spectacle|shades|chashm|chasm|ચશ્મ|ચશમ|गॉगल|चश्म|ચશ્મા)/.test(s)) return 'eyes';
+  if (/(beard|moustache|mustache|mooch|dadhi|દાઢી|મૂછ|दाढ़ी|दाढी|मूंछ|मूछ)/.test(s)) return 'beard';
+  if (/(\bcap\b|\bhat\b|turban|pagdi|pagri|crown|helmet|tilak|bindi|ટોપી|પાઘડી|સાફો|મુગટ|તિલક|ચાંલ્લો|टोपी|पगड़ी|मुकुट|तिलक|बिंदी)/.test(s)) return 'head';
+  if (/(hair|વાળ|बाल)/.test(s)) return 'hair';
+  if (/(shirt|kurta|kurti|\bsuit\b|blazer|\bcoat\b|jacket|saree|\bsari\b|dress|sherwani|clothes|outfit|uniform|hoodie|sweater|\btie\b|શર્ટ|કુર્ત|કપડ|સૂટ|જેકેટ|કોટ|સાડી|ડ્રેસ|શેરવાની|ટાઈ|યુનિફોર્મ|कपड़|कुर्त|शर्ट|सूट|जैकेट|साड़ी|ड्रेस|शेरवानी)/.test(s)) return 'body';
+  if (/(smile|laugh|older|younger|\bold\b|young|makeup|face|ચહેર|મોઢ|હસત|સ્માઇલ|મેકઅપ|ઘરડ|જુવાન|चेहर|मुस्क|मेकअप|बूढ़|जवान)/.test(s)) return 'face';
+  return 'any';
+}
+const REG_GU = {eyes:'આંખ પાસે (ચશ્મા)', beard:'દાઢી-મૂછ', head:'માથા પર', hair:'વાળ', face:'ચહેરો', body:'કપડાં', any:'માગેલું કામ'};
+const REG_EN = {eyes:'ONLY the eye area: put the requested glasses/goggles on the eyes, correctly sized and fitted on the nose and ears',
+  beard:'ONLY the beard and moustache area', head:'ONLY the top of the head / forehead (the requested item sits naturally on the head)',
+  hair:'ONLY the hair / hairstyle', face:'ONLY what was asked on the face', body:'ONLY the clothes / outfit', any:''};
+const mkC = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+async function loadImg(u){ const i = new Image(); i.crossOrigin = 'anonymous'; i.src = u; await i.decode(); return i; }
+async function personMaskOf(im){
+  const ki = peImg, km = peMask;
+  try { peImg = im; peMask = null; await Promise.race([getMask(), new Promise((_, r) => setTimeout(() => r(new Error('slow')), 25000))]); return peMask; }
+  catch (e) { return null; }
+  finally { peImg = ki; peMask = km; }
+}
+// soft mask: draw(shapeCtx) then optional clip above/below a line, then feather
+function softMask(W, H, feather, draw, clipBelowY, clipAboveY){
+  const t = mkC(W, H), x = t.getContext('2d'); x.fillStyle = '#fff'; draw(x);
+  if (clipBelowY != null) x.clearRect(0, clipBelowY, W, H);
+  if (clipAboveY != null) x.clearRect(0, 0, W, clipAboveY);
+  const m = mkC(W, H), mx = m.getContext('2d'); mx.filter = `blur(${Math.max(1, feather)}px)`; mx.drawImage(t, 0, 0);
+  return m;
+}
+const ell = (cx, cy, rx, ry) => x => { x.beginPath(); x.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2); x.fill(); };
+function partMask(W, H, fi, region){
+  const b = fi.b, fw = b.width, fh = b.height, cx = b.originX + fw / 2, cy = b.originY + fh / 2;
+  const e0 = fi.kp[0] || {x: cx - fw * .2, y: b.originY + fh * .4}, e1 = fi.kp[1] || {x: cx + fw * .2, y: b.originY + fh * .4};
+  const m = fi.kp[3] || {x: cx, y: b.originY + fh * .78};
+  const ex = (e0.x + e1.x) / 2, ey = (e0.y + e1.y) / 2, ed = Math.max(fw * .3, Math.hypot(e1.x - e0.x, e1.y - e0.y));
+  const f = fw * .07;
+  if (region === 'eyes') return softMask(W, H, f, ell(ex, ey, ed * 1.45, ed * .62));
+  if (region === 'beard') return softMask(W, H, f, ell(m.x, m.y + fh * .1, fw * .64, fh * .5), null, (fi.kp[2] ? fi.kp[2].y : m.y - fh * .15) + fh * .02);
+  if (region === 'head') return softMask(W, H, f, ell(cx, b.originY - fh * .05, fw * 1.0, fh * .8), ey - fh * .1);
+  if (region === 'hair') return softMask(W, H, f, ell(cx, b.originY, fw * 1.05, fh * .85), ey - fh * .16);
+  return softMask(W, H, f, ell(cx, cy, fw * .6, fh * .72)); // face
+}
+function bodyMask(W, H, fi, pm){
+  const b = fi.b, fw = b.width, fh = b.height, cx = b.originX + fw / 2;
+  const chin = b.originY + fh * 1.05;
+  return softMask(W, H, fw * .06, x => {
+    if (pm) x.drawImage(pm, 0, 0, W, H); else x.fillRect(cx - fw * 2.3, chin, fw * 4.6, H);
+  }, null, chin);
+}
+// Shift colours of `src` so its average tone matches `ref` (measured where the mask is empty / full)
+function matchTone(src, ref, mask, inside){
+  const W = src.width, H = src.height;
+  const a = src.getContext('2d').getImageData(0, 0, W, H), r = ref.getContext('2d').getImageData(0, 0, W, H), k = mask.getContext('2d').getImageData(0, 0, W, H).data;
+  const sa = [0, 0, 0], sr = [0, 0, 0]; let n = 0;
+  for (let i = 0; i < k.length; i += 16) {
+    const al = k[i + 3], ok = inside ? al > 200 : al < 20;
+    if (!ok || a.data[i + 3] < 200 || r.data[i + 3] < 200) continue;
+    for (let c = 0; c < 3; c++) { sa[c] += a.data[i + c]; sr[c] += r.data[i + c]; } n++;
+  }
+  if (n < 50) return;
+  const d = sa.map((v, c) => Math.max(-40, Math.min(40, (sr[c] - v) / n)));
+  for (let i = 0; i < a.data.length; i += 4) for (let c = 0; c < 3; c++) a.data[i + c] = Math.max(0, Math.min(255, a.data[i + c] + d[c]));
+  src.getContext('2d').putImageData(a, 0, 0);
+}
+async function localEdit(bub, im, ep, region, rc){
+  const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+  bub.innerHTML = '🙂 ચહેરો અને જગ્યા શોધી રહ્યો છું... ' + typing;
+  const fi = await Promise.race([faceInfo(im), new Promise(r => setTimeout(() => r(null), 20000))]).catch(() => null);
+  if (!fi) return null;
+  const b = fi.b, fw = b.width, fh = b.height, fcx = b.originX + fw / 2, fcy = b.originY + fh / 2;
+  const keep = 'Keep the exact same real person: identical face shape, eyes, nose, lips, skin tone, expression, age and identity; same pose, framing, camera angle, lighting and background. Do not change anything that was not asked.';
+  let url, rect;
+  bub.innerHTML = `🪄 ફક્ત ${REG_GU[region]} બદલી રહ્યો છું... ${typing}<div class="note">ચહેરો અને બાકીનો ફોટો અસલી રહેશે</div>`;
+  if (region === 'body' || region === 'any') {
+    const ko = 1024 / Math.max(W, H), ow = Math.max(256, Math.round(W * ko / 16) * 16), oh = Math.max(256, Math.round(H * ko / 16) * 16);
+    url = await workerImage({mode:'edit', instruction: `Edit image 1: ${ep}. ${region === 'body' ? 'Change ' + REG_EN.body + '. ' : ''}Make the change clearly visible and realistic. ${keep} Photorealistic, natural light, sharp focus.`, ref: rc.toDataURL('image/jpeg', .92), w: ow, h: oh, prompt: ep});
+    rect = [0, 0, W, H];
+  } else {
+    const side = Math.min(Math.max(fw, fh) * 2.6, W, H);
+    const x0 = Math.max(0, Math.min(W - side, fcx - side / 2)), y0 = Math.max(0, Math.min(H - side, fcy - fh * .15 - side / 2));
+    rect = [x0, y0, side, side];
+    const cc = mkC(496, 496); cc.getContext('2d').drawImage(im, x0, y0, side, side, 0, 0, 496, 496);
+    url = await workerImage({mode:'edit', instruction: `Edit this close-up photo: ${ep}. Change ${REG_EN[region]}. Make the change clearly visible, realistic and correctly fitted, with matching light and shadows. ${keep} Photorealistic, natural skin texture, sharp focus.`, ref: cc.toDataURL('image/jpeg', .95), w: 1024, h: 1024, prompt: ep});
+  }
+  if (!url) return null;
+  const ai = await loadImg(url);
+  // line the AI picture up with the real photo using the eyes (AI may shift / zoom a little)
+  let T = null;
+  try {
+    const fa = await faceInfo(ai);
+    if (fa && fa.kp.length > 1 && fi.kp.length > 1) {
+      const aw = ai.naturalWidth, ah = ai.naturalHeight, sx = rect[2] / aw, sy = rect[3] / ah;
+      const L = p => ({x: rect[0] + p.x * sx, y: rect[1] + p.y * sy});
+      const a0 = L(fa.kp[0]), a1 = L(fa.kp[1]), o0 = fi.kp[0], o1 = fi.kp[1];
+      const am = {x: (a0.x + a1.x) / 2, y: (a0.y + a1.y) / 2}, om = {x: (o0.x + o1.x) / 2, y: (o0.y + o1.y) / 2};
+      const s = Math.hypot(o1.x - o0.x, o1.y - o0.y) / Math.max(1, Math.hypot(a1.x - a0.x, a1.y - a0.y));
+      if (s > .8 && s < 1.25 && Math.hypot(am.x - om.x, am.y - om.y) < fw * .35) T = [s, om.x - s * am.x, om.y - s * am.y];
+    }
+  } catch (e) {}
+  const lay = mkC(W, H), lx = lay.getContext('2d');
+  if (T) lx.setTransform(T[0], 0, 0, T[0], T[1], T[2]);
+  lx.drawImage(ai, rect[0], rect[1], rect[2], rect[3]); lx.setTransform(1, 0, 0, 1, 0, 0);
+  const orig = mkC(W, H), ox = orig.getContext('2d'); ox.drawImage(im, 0, 0, W, H);
+  if (region === 'any') {
+    // whole picture from the AI, then the REAL face goes back on (same identity), toned to the new light
+    const fm = softMask(W, H, fw * .08, ell(fcx, fcy + fh * .03, fw * .5, fh * .62));
+    if (!T) return null;               // face did not line up -> let the normal engine handle it
+    const out = mkC(W, H), o = out.getContext('2d'); o.drawImage(lay, 0, 0);
+    const face = mkC(W, H), fx = face.getContext('2d'); fx.drawImage(im, 0, 0, W, H);
+    matchTone(face, lay, fm, true);
+    fx.globalCompositeOperation = 'destination-in'; fx.drawImage(fm, 0, 0);
+    o.drawImage(face, 0, 0);
+    window.lastEngine = 'AI એડિટ · 🙂 ચહેરો અસલી રાખ્યો';
+    return out.toDataURL('image/jpeg', .93);
+  }
+  let mask;
+  if (region === 'body') mask = bodyMask(W, H, fi, await personMaskOf(im));
+  else mask = partMask(W, H, fi, region);
+  matchTone(lay, orig, mask, false);
+  lx.globalCompositeOperation = 'destination-in'; lx.drawImage(mask, 0, 0);
+  ox.drawImage(lay, 0, 0);
+  window.lastEngine = 'સ્માર્ટ એડિટ · ફક્ત ' + REG_GU[region] + ' બદલ્યું · ચહેરો અને બેકગ્રાઉન્ડ અસલી';
+  return orig.toDataURL('image/jpeg', .93);
+}
 
 // ================= ✨ Pro engine (Puter: Nano Banana photos + Seedance / Kling videos) =================
 // Each user connects their own free Puter account (Google, 1 tap). Usage comes from THEIR free monthly

@@ -289,6 +289,25 @@ async function handle(request, env) {
       return reply({ ok: okSent });
     }
 
+    // ----- Video Maker: turn the user's idea into a slideshow plan (JSON) -----
+    if (body.mode == "vplan") {
+      var idea = String(body.text || "").slice(0, 800), np = Math.max(1, Math.min(20, Number(body.n) || 1));
+      var vq = 'A mobile app makes a photo slideshow video with music. User idea (any language): "' + idea + '". Number of photos: ' + np + '.\n' +
+        'Reply ONLY with one JSON object, no other text:\n{"title": opening text in the SAME language and script as the idea (max 6 words, may include 1 emoji), ' +
+        '"end": closing line in the same language (max 6 words), "captions": array of exactly ' + np + ' very short captions (max 5 words each, same language; use "" if not needed), ' +
+        '"filter": one of "none","warm","cool","vintage","bw","cinematic","vivid","dreamy", "effect": one of "none","sparkle","hearts","confetti","snow","rain","petals","fireflies","bokeh", ' +
+        '"anim": one of "mix","zoom","pan","spin","pulse","drama", "trans": one of "mix","fade","slide","zoom","flash","blur","spin", "text": one of "glow","neon","typewriter","bounce", ' +
+        '"color": hex colour for the text glow that fits the mood, "dur": total seconds between 8 and 45}. Choose what best fits the mood (birthday: hearts/confetti, warm, bounce; wedding: petals, dreamy; sad/memories: vintage or bw, rain or bokeh; travel: cinematic, pan; festival: fireflies or sparkle, vivid). Never use Chinese characters.';
+      var vtxt = "";
+      if (env.GROQ_KEY) for (var vg = 0; vg < GROQ_MODELS.length && !vtxt; vg++) {
+        try { var vr = await groqCall(GROQ_MODELS[vg], [{ role: "user", content: vq }], env.GROQ_KEY, false, "low"); if (vr.ok) { var vj = await vr.json(); vtxt = (vj.choices && vj.choices[0] && vj.choices[0].message && vj.choices[0].message.content) || ""; } } catch (e) {}
+      }
+      if (!vtxt) { var vgm = await generate(["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"].concat(MODELS), { contents: [{ role: "user", parts: [{ text: vq }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 600 } }, env.GEMINI_KEY); vtxt = vgm.text || ""; }
+      var vm = String(vtxt).match(/\{[\s\S]*\}/), plan = null;
+      try { plan = vm ? JSON.parse(vm[0]) : null; } catch (e) { plan = null; }
+      return reply(plan ? { plan: plan } : { error: "no plan" }, plan ? 200 : 503);
+    }
+
     // ----- Quick translation of a picture idea into an English prompt -----
     if (body.mode == "prompt") {
       var pr = await generate(["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"].concat(MODELS), {
@@ -378,7 +397,8 @@ async function handle(request, env) {
 
     var list = env.MODEL ? [env.MODEL].concat(MODELS) : MODELS;
     var now = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" });
-    var system = String(body.system || "").slice(0, 4000) + "\nCurrent date and time in India: " + now + ".";
+    var system = String(body.system || "").slice(0, 8000) + "\nCurrent date and time in India: " + now + ".";
+    system += "\nSTYLE: Talk like a friendly person face to face - direct, to the point, short by default (2-6 lines for normal questions). No tables unless asked. Never write Chinese, Japanese or Korean characters or words.";
     var langName = /[\u0A80-\u0AFF]/.test(question) ? "Gujarati" : /[\u0900-\u097F]/.test(question) ? "Hindi (Devanagari)" : /[a-z]/i.test(question) ? "English (if it is Gujarati/Hindi written in English letters, reply the same way in English letters)" : "";
     if (langName) system += "\nIMPORTANT: The user's latest message is written in " + langName + ". Reply in that language, even if earlier messages used another language.";
     var expert = body.expert && EXPERTS[body.expert] ? body.expert : "";
