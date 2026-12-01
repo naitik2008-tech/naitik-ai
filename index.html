@@ -97,6 +97,12 @@ dialog small{color:var(--muted)}
 .stars button.on{color:#fbbf24;transform:scale(1.08)}
 #fbText{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:15px;resize:vertical}
 .thumbs{display:flex;flex-wrap:wrap;gap:6px}
+.pro{border:1px solid #a855f7;background:linear-gradient(135deg,rgba(124,58,237,.18),rgba(219,39,119,.12));border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.5}
+.pro b{color:#e9d5ff}.pro .pb{display:inline-block;margin:8px 8px 0 0;padding:9px 14px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
+.pro .pb.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:400}
+#avText{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:15px;resize:vertical}
+#avIdeas{flex-wrap:wrap;margin:6px 0 0;max-width:none}
+#avOut video,video.aiv{width:100%;max-height:60vh;border-radius:12px;margin-top:8px;background:#000}
 .thumbs div{position:relative}
 .thumbs img{width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
 .thumbs button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#e33;color:#fff;font-size:11px;cursor:pointer}
@@ -136,7 +142,7 @@ input[type=range]{width:100%}
 .pyout.err{border-color:#7f1d1d;color:#fca5a5}
 .pyimg{max-width:100%;border-radius:8px;margin-top:6px;background:#fff}
 #plCode{width:100%;min-height:200px;font-family:ui-monospace,monospace;font-size:13px;background:#020617;color:#e2e8f0;border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical;white-space:pre;tab-size:4}
-.c7{background:linear-gradient(135deg,#be123c,#2a0611)}.c8{background:linear-gradient(135deg,#4d7c0f,#0d1a02)}
+.c7{background:linear-gradient(135deg,#be123c,#2a0611)}.c10{background:linear-gradient(135deg,#7c3aed,#db2777 60%,#1a0525)}.c8{background:linear-gradient(135deg,#4d7c0f,#0d1a02)}
 /* Voice chat */
 #vc{position:fixed;inset:0;z-index:998;background:radial-gradient(circle at 50% 40%,#0b2a5c,#020617 70%);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));color:#fff}
 #vc[hidden]{display:none}
@@ -199,6 +205,7 @@ input[type=range]{width:100%}
       <button class="card c7" data-act="vedit"><span class="ic">✂️</span><b>Video Editor</b><small>વિડિઓ કાપો, ગીત અને લખાણ ઉમેરો</small></button>
       <button class="card c8" data-act="expert"><span class="ic">🎓</span><b>Expert</b><small>ડૉક્ટર, વકીલ, શિક્ષક જેવો જવાબ</small></button>
       <button class="card c9 wide" data-act="python"><span class="ic">🐍</span><b>Python Lab</b><small>Python કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા</small></button>
+      <button class="card c10 wide" data-act="aivideo"><span class="ic">🎥</span><b>AI Video ✨ નવું</b><small>તમારા ફોટામાંથી સાચો ચાલતો વિડીયો · Seedance · Kling જેવો</small></button>
     </div>
     <div class="chips">
       <button class="chip" data-m="chat" data-t="તું કોણ છે?">👋 તું કોણ છે?</button>
@@ -260,7 +267,7 @@ input[type=range]{width:100%}
   <label class="l">🎤 બોલવાની ભાષા / Voice language</label>
   <select id="vlang"><option value="gu-IN">ગુજરાતી</option><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select>
   <p class="note" id="engine"></p>
-  <div class="acts"><button class="ib" id="fbOpen">⭐ ફીડબેક</button><button class="ib" id="closeSet">Close</button><button class="ib pri" id="saveKey">Save</button></div>
+  <div class="acts"><button class="ib" id="fbOpen">⭐ ફીડબેક</button><button class="ib" id="proSet">✨ Pro</button><button class="ib" id="closeSet">Close</button><button class="ib pri" id="saveKey">Save</button></div>
 </dialog>
 
 <!-- Saved chats (stored only on this phone) -->
@@ -340,6 +347,40 @@ input[type=range]{width:100%}
     <button class="ib" id="vmClose">Close</button>
     <button class="ib" id="vmAi" hidden>🤖 AI Video</button>
     <button class="ib pri" id="vmMake">🎬 વિડિઓ બનાવો</button>
+  </div>
+</dialog>
+
+<dialog id="av">
+  <h3>🎥 NAIQORA AI Video ✨</h3>
+  <div class="pro" id="avPro"></div>
+  <label class="l">1. તમારો ફોટો (જેનો વિડીયો બનાવવો છે)</label>
+  <label class="pick">📷 <span id="avName">ફોટો પસંદ કરો (વૈકલ્પિક)</span><input type="file" id="avFile" accept="image/*" hidden></label>
+  <img id="avPrev" alt="" hidden style="max-height:140px;border-radius:10px;margin-top:8px">
+  <label class="l">2. વિડીયોમાં શું થવું જોઈએ?</label>
+  <textarea id="avText" rows="3" maxlength="600" placeholder="જેમ કે: હું સ્માઇલ કરીને હાથ હલાવું, પાછળ દરિયો અને સૂર્યાસ્ત, કેમેરા ધીમે ધીમે નજીક આવે"></textarea>
+  <div class="ideas" id="avIdeas"></div>
+  <div class="row">
+    <div><label class="l">3. AI મોડેલ</label>
+      <select id="avModel">
+        <option value="auto">⚡ Auto (જે ચાલે તે)</option>
+        <option value="seedance-2-0-mini">Seedance 2.0 Mini</option>
+        <option value="bytedance/seedance-1.0-lite">Seedance 1.0 Lite</option>
+        <option value="kling-4.0-flash">Kling 4.0 Flash</option>
+        <option value="minimax-hailuo-2.3-fast">Hailuo 2.3 Fast</option>
+        <option value="wan">Wan 2.7</option>
+      </select></div>
+    <div><label class="l">4. સાઇઝ</label>
+      <select id="avSize">
+        <option value="720x1280">📱 Reels / Status (9:16)</option>
+        <option value="1280x720">🖥 YouTube (16:9)</option>
+        <option value="960x960">⬛ Square (1:1)</option>
+      </select></div>
+  </div>
+  <p class="note" id="avNote">⏱ એક વિડીયો (5 સેકન્ડ) બનતા 1 થી 5 મિનિટ લાગે. ત્યાં સુધી એપ બંધ ન કરતા.</p>
+  <div id="avOut"></div>
+  <div class="acts">
+    <button class="ib" id="avClose">Close</button>
+    <button class="ib pri" id="avMake">🎥 વિડીયો બનાવો</button>
   </div>
 </dialog>
 
@@ -482,6 +523,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'voice') return openVC();
   if (a === 'vedit') return openVE();
   if (a === 'python') return openPL();
+  if (a === 'aivideo') return openAV();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
 });
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -905,6 +947,10 @@ async function run(b, m, t, at){
         history.push({role:'assistant', content:a});
         finish(b, a);
       }
+    } else if (m === 'edit' && !at.noPro && !window.proSkip && store.get('naiqora_pro') !== 'no' && !(await proReady())) {
+      // First time: offer the Pro engine (Nano Banana) that keeps the real face and blends naturally
+      proAsk(b, 'edit', () => { if (busy) return; b.innerHTML = typing; run(b, m, t, at); },
+                        () => { if (busy) return; window.proSkip = true; b.innerHTML = typing; run(b, m, t, at); });
     } else if (m === 'edit') {
       // Edit the user's own photo (image-to-image)
       b.innerHTML = '🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ' + typing;
@@ -929,7 +975,14 @@ async function run(b, m, t, at){
       const bgWant = /(background|backdrop|બેકગ્રાઉન્ડ|બેક ગ્રાઉન્ડ|પાછળ|પાછળનું|બેકગ્રાઉંડ|पीछे|बैकग्राउंड)/i.test(t + ' ' + ep);
       let u = null, face = null;
       const multi = at.extra && at.extra.length;
-      if (multi) {
+      window.lastEngine = '';
+      if (!at.noPro && proOn()) {
+        // ✨ Pro: Nano Banana edits the whole photo at once -> same face, real light & shadows, no cut-paste look
+        b.innerHTML = '✨ Pro એન્જિન (Nano Banana) ફોટો એડિટ કરી રહ્યું છે... ' + typing + '<div class="note">ચહેરો અસલી રાખીને · 20-60 સેકન્ડ</div>';
+        try { u = await proEdit([at.data].concat(at.extra || []).slice(0, 4), ep, art); }
+        catch (e) { b.innerHTML = '⚠️ ' + proErrText(e) + '<br>🪄 સામાન્ય એન્જિનથી એડિટ થઈ રહ્યો છે... ' + typing; await new Promise(r => setTimeout(r, 1500)); }
+      }
+      if (multi && !u) {
         // Several photos together (FLUX.2 understands up to 4 pictures at once)
         b.innerHTML = `🧩 ${1 + at.extra.length} ફોટા ભેગા કરીને નવો ફોટો બની રહ્યો છે... ` + typing;
         const small = async d => { const x = new Image(); x.src = d; await x.decode(); const kz = 496 / Math.max(x.width, x.height), cv = document.createElement('canvas');
@@ -1907,6 +1960,202 @@ $('#plAsk').onclick = () => {
   pl.close(); setMode('chat');
   q.value = (err ? 'આ Python કોડમાં ભૂલ આવે છે, સુધારીને સમજાવો:\n' + err.textContent + '\n\n' : 'આ Python કોડ સરળ ભાષામાં સમજાવો:\n\n') + '```python\n' + code.slice(0, 6000) + '\n```';
   go();
+};
+
+// ================= ✨ Pro engine (Puter: Nano Banana photos + Seedance / Kling videos) =================
+// Each user connects their own free Puter account (Google, 1 tap). Usage comes from THEIR free monthly
+// allowance, so NAITIK pays nothing and no secret key is inside the app.
+let puterP = null;
+function loadPuter(){
+  if (window.puter && window.puter.ai) return Promise.resolve(window.puter);
+  if (puterP) return puterP;
+  puterP = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'https://js.puter.com/v2/'; s.async = true;
+    const tm = setTimeout(() => { puterP = null; rej(new Error('puter_load_slow')); }, 20000);
+    s.onload = () => { clearTimeout(tm); window.puter ? res(window.puter) : (puterP = null, rej(new Error('puter_load'))); };
+    s.onerror = () => { clearTimeout(tm); puterP = null; s.remove(); rej(new Error('puter_load')); };
+    document.head.appendChild(s);
+  });
+  return puterP;
+}
+function proOn(){ try { return !!(window.puter && puter.auth && puter.auth.isSignedIn()); } catch(e){ return false; } }
+async function proReady(){ try { await loadPuter(); return proOn(); } catch(e){ return false; } }
+if (store.get('naiqora_pro') === 'yes') setTimeout(() => loadPuter().catch(() => {}), 3000);
+function proCode(e){
+  if (!e) return '';
+  const x = e.error || e;
+  return String(x.code || x.errorCode || e.code || e.errorCode || x.message || e.message || x || '');
+}
+function proErrText(e){
+  const c = proCode(e);
+  if (/insufficient_funds|funds|credit|allowance|balance|quota|limit/i.test(c)) return 'Pro નું આ મહિનાનું મફત બેલેન્સ પૂરું થયું (આવતા મહિને ફરી મળશે)';
+  if (/moderation|safety|flagged|policy/i.test(c)) return 'આ વિનંતી AI ના નિયમોને કારણે ન બની, શબ્દો બદલીને ફરી પ્રયત્ન કરો';
+  if (/popup/i.test(c)) return 'Popup બ્લોક થયું: Chrome માં popup ચાલુ કરીને ફરી દબાવો';
+  if (/verification/i.test(c)) return 'Puter એકાઉન્ટમાં ફોન વેરિફિકેશન બાકી છે, ખુલેલી વિન્ડોમાં પૂરું કરો';
+  if (/timeout|slow/i.test(c)) return 'Pro એન્જિન બહુ ધીમું ચાલ્યું';
+  if (/puter_load/i.test(c)) return 'Pro એન્જિન લોડ ન થયું (ઇન્ટરનેટ તપાસો)';
+  return 'Pro એન્જિન અત્યારે ન ચાલ્યું';
+}
+const proWait = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
+async function proSignIn(){
+  const p = await loadPuter();
+  if (!proOn()) await p.auth.signIn();
+  if (!proOn()) throw new Error('not signed in');
+  store.set('naiqora_pro', 'yes');
+  return true;
+}
+// Card that asks to connect Pro (button tap = real user click, so the sign-in popup is allowed)
+function proAsk(box, why, onYes, onNo){
+  loadPuter().catch(() => {});
+  box.innerHTML = `<div class="pro"><b>✨ Pro એન્જિન જોડો (મફત)</b><br>` +
+    (why === 'video'
+      ? 'તમારા ફોટામાંથી સાચો ચાલતો વિડીયો (Seedance · Kling) બનાવવા માટે'
+      : 'ચહેરો <b>જેવો ને તેવો</b> રાખવા અને ફોટો <b>કાપીને ચોંટાડ્યો ન લાગે</b> (Nano Banana) તે માટે') +
+    ` તમારું મફત Puter એકાઉન્ટ જોડો. Google થી 1 ક્લિકમાં થઈ જાય. દર મહિને મફત મર્યાદા મળે છે.` +
+    `<div class="note">🔒 તમારો પાસવર્ડ NAIQORA પાસે આવતો નથી. ફોટો/વિડીયો Puter દ્વારા AI પાસે બને છે.</div>` +
+    `<button class="pb" data-y>🔑 મફત જોડો</button>` + (onNo ? `<button class="pb alt" data-n>⚡ જોડ્યા વગર ચાલુ રાખો</button>` : '') +
+    `<div class="note" data-msg></div></div>`;
+  const msg = box.querySelector('[data-msg]');
+  box.querySelector('[data-y]').onclick = async ev => {
+    const btn = ev.currentTarget; btn.disabled = true; btn.textContent = '⏳ ખુલે છે...';
+    try { await proSignIn(); msg.textContent = '✅ Pro જોડાઈ ગયું!'; onYes && onYes(); }
+    catch (e) {
+      btn.disabled = false; btn.textContent = '🔑 મફત જોડો';
+      msg.innerHTML = '⚠️ ' + esc(proErrText(e)) + '. જો વારંવાર ન થાય તો આ એપ Chrome માં ખોલીને જોડો: <a style="color:var(--cyan)" target="_blank" rel="noopener" href="' + location.href.split('#')[0] + '">લિંક</a>';
+    }
+  };
+  if (onNo) box.querySelector('[data-n]').onclick = () => onNo();
+}
+// Shrink a photo to a JPEG data URL (max side px)
+async function proImg(d, max){
+  const im = new Image(); im.crossOrigin = 'anonymous'; im.src = d; await im.decode();
+  const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.9);
+}
+const PRO_IMG_MODELS = ['gemini-3.1-flash-image', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-lite-image'];
+async function proEdit(srcs, ep, art){
+  const imgs = []; for (const d of srcs) imgs.push(await proImg(d, 1024));
+  const n = imgs.length;
+  const prompt = `Edit the photo${n > 1 ? 's' : ''}: ${ep}.\n` +
+    (n > 1 ? `There are ${n} input photos. Combine them into ONE natural photo as requested. ` : '') +
+    `MOST IMPORTANT: every real person must keep EXACTLY the same face and identity as in the input photo${n > 1 ? 's' : ''}: same face shape, eyes, eyebrows, nose, lips, teeth, skin tone, moles, beard/moustache, hairstyle, age and body. Do not beautify, slim, smooth or change the face. Anyone who knows this person must recognise them instantly.\n` +
+    (art ? 'Apply the requested art style to the whole picture while keeping the person clearly recognisable.'
+         : 'The result must look like ONE real photograph taken with one camera, NOT cut-and-pasted: the person must match the scene\'s light direction, colour temperature, shadows and reflections, with natural edges and hair, correct size, perspective and ground contact. Photorealistic, natural skin texture, sharp focus.') +
+    ' Change only what was asked; keep everything else the same.';
+  let last = null;
+  for (const model of PRO_IMG_MODELS) {
+    try {
+      const img = await proWait(puter.ai.txt2img(prompt, {model, input_images: imgs}), 150000);
+      const src = img && (img.src || String(img));
+      if (src && /^(data:|https?:|blob:)/.test(src)) {
+        window.lastEngine = '✨ Pro · Nano Banana (' + model + ') · ચહેરો અસલી';
+        return await toData(src);
+      }
+    } catch (e) {
+      last = e;
+      if (/insufficient_funds|moderation|flagged/i.test(proCode(e))) throw e;
+    }
+  }
+  if (last) throw last;
+  return null;
+}
+
+// ---------- 🎥 AI Video from your own photo ----------
+const av = $('#av');
+let avPhoto = null;
+const AV_IDEAS = ['😊 સ્માઇલ કરીને હાથ હલાવું', '🌅 દરિયા કિનારે ચાલતો, સૂર્યાસ્ત', '🕺 ગરબા / ડાન્સ કરતો', '🦸 સુપરહીરો બનીને ઉડતો', '🚗 સ્પોર્ટ્સ કારમાંથી સ્ટાઇલમાં ઉતરતો', '🌧 વરસાદમાં છત્રી સાથે', '🎂 બર્થડે કેક કાપતો', '🎬 ફિલ્મના હીરો જેવી એન્ટ્રી'];
+$('#avIdeas').innerHTML = AV_IDEAS.map(x => `<button type="button">${x}</button>`).join('');
+$('#avIdeas').onclick = e => { const b = e.target.closest('button'); if (b) { $('#avText').value = b.textContent.replace(/^\S+\s/, ''); } };
+function avProBox(){
+  const box = $('#avPro');
+  if (proOn()) { box.innerHTML = '✅ <b>Pro જોડાયેલું છે</b> · Seedance / Kling તૈયાર'; return; }
+  proAsk(box, 'video', () => avProBox(), null);
+}
+async function openAV(){
+  $('#avPro').innerHTML = '⏳ Pro એન્જિન તપાસી રહ્યો છું...';
+  if (!av.open) av.showModal();
+  await proReady(); avProBox();
+}
+$('#avClose').onclick = () => av.close();
+$('#avFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const d = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+  avPhoto = await proImg(d, 1280).catch(() => null);
+  $('#avPrev').src = avPhoto || ''; $('#avPrev').hidden = !avPhoto; $('#avName').textContent = avPhoto ? '✅ ફોટો મુકાયો (બદલવા દબાવો)' : 'ફોટો ન ખુલ્યો, બીજો પસંદ કરો';
+};
+function avModels(pick, hasImg){
+  const wan = hasImg ? 'wan-ai/wan2.7-i2v' : 'wan-ai/wan2.7-t2v';
+  const all = ['seedance-2-0-mini', 'bytedance/seedance-1.0-lite', 'kling-4.0-flash', 'minimax-hailuo-2.3-fast', wan];
+  if (pick === 'auto') return all;
+  const first = pick === 'wan' ? wan : pick;
+  return [first].concat(all.filter(x => x !== first));
+}
+let avBusy = false;
+$('#avMake').onclick = async () => {
+  if (avBusy) return;
+  const raw = $('#avText').value.trim();
+  const note = $('#avNote'), out = $('#avOut');
+  if (!raw && !avPhoto) { note.textContent = '✍️ પહેલા લખો કે વિડીયોમાં શું થવું જોઈએ (અને તમારો ફોટો મૂકો)'; return; }
+  if (!(await proReady())) { avProBox(); note.textContent = '👆 પહેલા ઉપરથી ✨ Pro મફત જોડો'; return; }
+  avBusy = true; const btn = $('#avMake'); btn.disabled = true;
+  const t0 = Date.now(); let tick = null;
+  const show = s => { note.textContent = s + ' · ' + Math.round((Date.now() - t0) / 1000) + ' સેકન્ડ'; };
+  try {
+    note.textContent = '🧠 તમારી વાત સમજી રહ્યો છું...';
+    const ep = await toEnglishPrompt(raw || 'the person smiles and moves naturally, gentle camera push-in');
+    const prompt = avPhoto
+      ? `${ep}. Animate the real person from the input photo. Keep their face, identity, skin tone, hairstyle and clothes exactly the same as in the photo the whole time; natural realistic body motion and expressions, smooth cinematic camera, realistic lighting, high detail, no distortion.`
+      : `${ep}. Cinematic, realistic, smooth motion, high detail.`;
+    const size = $('#avSize').value;
+    const test = /^test$/i.test(raw);
+    let vid = null, last = null, used = '';
+    for (const model of avModels($('#avModel').value, !!avPhoto)) {
+      used = model.split('/').pop();
+      clearInterval(tick); tick = setInterval(() => show('🎥 ' + used + ' વિડીયો બનાવી રહ્યું છે'), 1000); show('🎥 ' + used + ' વિડીયો બનાવી રહ્યું છે');
+      try {
+        const opt = {model, seconds: 5, size, test_mode: test};
+        if (avPhoto) opt.input_reference = avPhoto;
+        vid = await proWait(puter.ai.txt2vid(prompt, opt), 15 * 60000);
+        if (vid && (vid.src || String(vid))) break;
+      } catch (e) { last = e; vid = null; if (/moderation|flagged/i.test(proCode(e))) break; }
+    }
+    clearInterval(tick);
+    if (!vid) throw last || new Error('video');
+    const url = vid.src || String(vid);
+    note.textContent = '⬇️ વિડીયો ફોનમાં લાવી રહ્યો છું...';
+    let local = url, blob = null;
+    try { const r = await fetch(url); if (r.ok) { blob = await r.blob(); local = URL.createObjectURL(blob); } } catch (e) {}
+    const name = 'NAIQORA-AI-Video-' + Date.now() + '.mp4';
+    out.innerHTML = `<video src="${local}" controls playsinline autoplay loop></video>` +
+      `<a class="dl" href="${local}" download="${name}" target="_blank" rel="noopener">⬇ ડાઉનલોડ</a>` +
+      (blob ? '<button class="dl" id="avShare">📤 શેર</button>' : '');
+    if (blob) $('#avShare').onclick = async () => {
+      try { const f = new File([blob], name, {type: blob.type || 'video/mp4'}); if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'NAIQORA AI Video'}); else note.textContent = 'ℹ️ શેર ન ચાલ્યું, ડાઉનલોડ કરીને શેર કરો'; } catch (e) {}
+    };
+    note.textContent = '✅ તમારો AI વિડીયો તૈયાર! (' + used + ' · ' + Math.round((Date.now() - t0) / 1000) + ' સેકન્ડ) · ⬇ દબાવીને સેવ કરો, લિંક થોડા સમયમાં બંધ થાય છે';
+    // also keep it in the chat
+    add('bot', `🎥 તમારો AI વિડીયો તૈયાર! (${esc(used)})<video class="aiv" src="${local}" controls playsinline></video><a class="dl" href="${local}" download="${name}" target="_blank" rel="noopener">⬇ ડાઉનલોડ</a>`);
+    logMsg('b', '🎥 AI video: ' + raw.slice(0, 100));
+  } catch (e) {
+    clearInterval(tick);
+    note.textContent = '⚠️ ' + proErrText(e) + '. થોડી વાર પછી ફરી પ્રયત્ન કરો અથવા બીજું મોડેલ પસંદ કરો.';
+  }
+  avBusy = false; btn.disabled = false;
+};
+// Settings -> ✨ Pro
+$('#proSet').onclick = async () => {
+  $('#dlg').close();
+  const b = add('bot', '⏳ ✨ Pro તપાસી રહ્યો છું...');
+  if (await proReady()) {
+    b.innerHTML = '✅ <b>✨ Pro જોડાયેલું છે.</b> ફોટો એડિટમાં Nano Banana અને 🎥 AI Video ચાલશે.<br><button class="dl" id="proOut">Pro માંથી બહાર નીકળો</button>';
+    $('#proOut').onclick = async () => { try { puter.auth.signOut(); } catch(e) {} store.set('naiqora_pro', 'no'); b.innerHTML = '👋 Pro માંથી બહાર નીકળ્યા. ફરી જોડવા ⚙ → ✨ Pro દબાવો.'; };
+  } else {
+    store.set('naiqora_pro', '');
+    proAsk(b, 'edit', () => { b.innerHTML = '✅ <b>✨ Pro જોડાઈ ગયું!</b> હવે ફોટો એડિટ અને 🎥 AI Video માં વાપરો.'; }, null);
+  }
+  main.scrollTop = main.scrollHeight;
 };
 
 </script>
