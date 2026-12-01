@@ -169,6 +169,22 @@ var EXPERTS = {
   career: "a career counsellor expert in Indian education paths, exams, jobs, resumes and interviews"
 };
 
+// ----- Groq: super fast AI (hundreds of words per second), free key from console.groq.com -----
+var GROQ_MODELS = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+async function groqCall(model, msgs, key, stream, effort) {
+  var base = { model: model, messages: msgs, temperature: 0.6, max_tokens: 4096, stream: !!stream };
+  var extra = model.indexOf("gpt-oss") >= 0 ? { reasoning_effort: effort || "low", include_reasoning: false } : {};
+  var go = function (b) {
+    return fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify(b), signal: AbortSignal.timeout(stream ? 10000 : 25000)
+    });
+  };
+  var r = await go(Object.assign({}, base, extra));
+  if (r.status == 400 && Object.keys(extra).length) r = await go(base);   // model does not know the extra options
+  return r;
+}
+
 // ----- Reports to NAITIK on Telegram -----
 async function tg(env, text) {
   if (!env.TG_TOKEN || !env.TG_CHAT) return false;
@@ -232,6 +248,12 @@ async function handle(request, env) {
           var tj = await tr.json().catch(function () { return {}; });
           rep[MODELS[t]] = (tr.ok ? "CHAT OK" : (tr.status + " " + String((tj.error && tj.error.message) || "").slice(0, 80))) + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "s";
         }
+        if (env.GROQ_KEY) for (var g = 0; g < GROQ_MODELS.length; g++) {
+          var g0 = Date.now();
+          try { var grr = await groqCall(GROQ_MODELS[g], [{ role: "user", content: "Say OK" }], env.GROQ_KEY, false); var gjj = await grr.json().catch(function () { return {}; });
+            rep["groq " + GROQ_MODELS[g]] = (grr.ok ? "OK" : grr.status + " " + String((gjj.error && gjj.error.message) || "").slice(0, 60)) + " · " + ((Date.now() - g0) / 1000).toFixed(1) + "s"; }
+          catch (e) { rep["groq " + GROQ_MODELS[g]] = "timeout"; }
+        } else rep.groq = "GROQ_KEY not added";
         var t1 = Date.now(); rep.tavily = (await tavily("India cricket match today", env.TAVILY_KEY)).length + " results · " + ((Date.now() - t1) / 1000).toFixed(1) + "s";
         rep.photos = env.AI ? "Workers AI connected" : "Workers AI NOT connected";
         return reply(rep);
@@ -387,6 +409,46 @@ async function handle(request, env) {
       }
     } else {
       system += "\nNever say you are searching the internet.";
+    }
+
+    // FAST PATH: Groq for normal text questions (photos still go to Gemini)
+    if (env.GROQ_KEY && !body.image) {
+      var gm = [{ role: "system", content: system }];
+      for (var gi = 0; gi < contents.length; gi++) gm.push({ role: contents[gi].role == "model" ? "assistant" : "user", content: contents[gi].parts.map(function (x) { return x.text || ""; }).join("\n") });
+      for (var gk = 0; gk < GROQ_MODELS.length; gk++) {
+        var gr;
+        try { gr = await groqCall(GROQ_MODELS[gk], gm, env.GROQ_KEY, body.stream, expert ? "medium" : "low"); } catch (e) { continue; }
+        if (!gr.ok) continue;
+        if (!body.stream) {
+          var gj = await gr.json().catch(function () { return {}; });
+          var gt = (((gj.choices || [])[0] || {}).message || {}).content || "";
+          if (gt.trim()) return reply({ text: gt.trim(), model: GROQ_MODELS[gk], sources: sources, expert: expert });
+          continue;
+        }
+        var gts = new TransformStream(), gw = gts.writable.getWriter(), genc = new TextEncoder();
+        (async function (resp, model) {
+          var rd = resp.body.getReader(), dec = new TextDecoder(), buf = "", any = false;
+          try {
+            while (true) {
+              var ch = await rd.read(); if (ch.done) break;
+              buf += dec.decode(ch.value, { stream: true });
+              var lines = buf.split("\n"); buf = lines.pop();
+              for (var li = 0; li < lines.length; li++) {
+                var ln = lines[li].trim(); if (ln.indexOf("data:") != 0 || ln.indexOf("[DONE]") > 0) continue;
+                try {
+                  var d = (((JSON.parse(ln.slice(5)).choices || [])[0] || {}).delta || {}).content || "";
+                  if (d) { any = true; await gw.write(genc.encode("data: " + JSON.stringify({ t: d }) + "\n\n")); }
+                } catch (e) {}
+              }
+            }
+          } catch (e) {}
+          await gw.write(genc.encode("data: " + JSON.stringify({ done: 1, model: model, sources: sources, empty: !any }) + "\n\n"));
+          await gw.close();
+        })(gr, GROQ_MODELS[gk]);
+        var gh = headers(); gh["Content-Type"] = "text/event-stream; charset=utf-8"; gh["Cache-Control"] = "no-cache";
+        return new Response(gts.readable, { headers: gh });
+      }
+      // all Groq models busy -> continue with Gemini below
     }
 
     var payload = {
