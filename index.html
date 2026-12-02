@@ -1030,7 +1030,7 @@ async function run(b, m, t, at){
         history.push({role:'assistant', content:a});
         finish(b, a);
       }
-    } else if (m === 'edit' && !at.noPro && !window.proSkip && store.get('naiqora_pro') !== 'no' && !(await proReady())) {
+    } else if (false) {
       // First time: offer the Pro engine (Nano Banana) that keeps the real face and blends naturally
       proAsk(b, 'edit', () => { if (busy) return; b.innerHTML = typing; run(b, m, t, at); },
                         () => { if (busy) return; window.proSkip = true; b.innerHTML = typing; run(b, m, t, at); });
@@ -1059,11 +1059,11 @@ async function run(b, m, t, at){
       let u = null, face = null;
       const multi = at.extra && at.extra.length;
       window.lastEngine = '';
-      if (!at.noPro && proOn()) {
+      if (!at.noPro && proOn() && store.get('naiqora_pro') === 'yes') {
         // ✨ Pro: Nano Banana edits the whole photo at once -> same face, real light & shadows, no cut-paste look
         b.innerHTML = '✨ Pro એન્જિન (Nano Banana) ફોટો એડિટ કરી રહ્યું છે... ' + typing + '<div class="note">ચહેરો અસલી રાખીને · 20-60 સેકન્ડ</div>';
         try { u = await proEdit([at.data].concat(at.extra || []).slice(0, 4), ep, art); }
-        catch (e) { b.innerHTML = '⚠️ ' + proErrText(e) + '<br>🪄 સામાન્ય એન્જિનથી એડિટ થઈ રહ્યો છે... ' + typing; await new Promise(r => setTimeout(r, 1500)); }
+        catch (e) { if (/funds|balance|credit|quota|allowance|limit/i.test(proCode(e))) { store.set('naiqora_pro', 'no'); try { puter.auth.signOut(); } catch (_) {} } b.innerHTML = '⚠️ ' + proErrText(e) + '<br>🪄 સામાન્ય એન્જિનથી એડિટ થઈ રહ્યો છે... ' + typing; await new Promise(r => setTimeout(r, 1500)); }
       }
       if (multi && !u) {
         // Several photos together (FLUX.2 understands up to 4 pictures at once)
@@ -1090,7 +1090,13 @@ async function run(b, m, t, at){
           b.innerHTML = '🎨 નવું બેકગ્રાઉન્ડ બની રહ્યું છે... ' + typing;
           const scene = ep.replace(/\b(please|change|replace|put|set|make|add|remove|edit|the|my|this|photo|picture|image|background|backdrop|behind|me|to|with|in|into|of|and|new)\b/gi, ' ').replace(/(બેકગ્રાઉન્ડ|બેક ગ્રાઉન્ડ|પાછળ)\S*|મૂકો|કરો|બદલો|બનાવો|मेरे|पीछे|बैकग्राउंड\S*/g, ' ').replace(/\s+/g, ' ').trim() || ep;
           const r = im.width / im.height, sz = r < 0.8 ? SIZES.tall : r > 1.25 ? SIZES.wide : SIZES.sq;
-          const bg = await workerImage({mode:'image', prompt: `${scene}, background scenery only, empty scene without any people, photorealistic photograph, natural light, highly detailed, sharp focus`, w: sz[0], h: sz[1]});
+          let bg = null;
+          for (let tryN = 0; tryN < 3; tryN++) {
+            const cand = await workerImage({mode:'image', prompt: `empty ${tryN ? 'landscape' : 'scene'}, no people, no person, no human, no face, nobody: ${scene.replace(/\b(man|men|woman|women|boy|girl|person|people|face|portrait)\b/gi, ' ')}, background scenery only, wide shot, photorealistic photograph, natural light, highly detailed, sharp focus, variation ${tryN + 1}`, w: sz[0], h: sz[1]});
+            if (!cand) continue; bg = cand;
+            try { const ci = await loadImg(cand); const fi2 = await Promise.race([faceInfo(ci), new Promise(r => setTimeout(() => r(null), 8000))]); if (!fi2) break; } catch (e) { break; }
+            b.innerHTML = '🎨 બેકગ્રાઉન્ડ સાફ કરી રહ્યો છું... ' + typing;
+          }
           if (bg) {
             const bi = new Image(); bi.src = bg; await bi.decode();
             u = blendPerson(im, pmask, bi);
@@ -2672,6 +2678,7 @@ function loadPuter(){
 }
 function proOn(){ try { return !!(window.puter && puter.auth && puter.auth.isSignedIn()); } catch(e){ return false; } }
 async function proReady(){ try { await loadPuter(); return proOn(); } catch(e){ return false; } }
+if (!store.get('naiqora_pro_v2')) { store.set('naiqora_pro_v2', '1'); store.set('naiqora_pro', 'no'); }
 if (store.get('naiqora_pro') === 'yes') setTimeout(() => loadPuter().catch(() => {}), 3000);
 function proCode(e){
   if (!e) return '';
@@ -2704,7 +2711,7 @@ function proAsk(box, why, onYes, onNo){
       ? 'તમારા ફોટામાંથી સાચો ચાલતો વિડીયો (Seedance · Kling) બનાવવા માટે'
       : 'ચહેરો <b>જેવો ને તેવો</b> રાખવા અને ફોટો <b>કાપીને ચોંટાડ્યો ન લાગે</b> (Nano Banana) તે માટે') +
     ` તમારું મફત Puter એકાઉન્ટ જોડો. Google થી 1 ક્લિકમાં થઈ જાય. દર મહિને મફત મર્યાદા મળે છે.` +
-    `<div class="note">🔒 તમારો પાસવર્ડ NAIQORA પાસે આવતો નથી. ફોટો/વિડીયો Puter દ્વારા AI પાસે બને છે.</div>` +
+    `<div class="note">⚠️ આ વૈકલ્પિક છે. Puter નું મફત બેલેન્સ ઓછું હોય તો તે પૈસા માગી શકે. પૈસા ન ભરવા હોય તો "Close" કરો, બાકી બધું મફત ચાલે છે.</div><div class="note">🔒 તમારો પાસવર્ડ NAIQORA પાસે આવતો નથી. ફોટો/વિડીયો Puter દ્વારા AI પાસે બને છે.</div>` +
     `<button class="pb" data-y>🔑 મફત જોડો</button>` + (onNo ? `<button class="pb alt" data-n>⚡ જોડ્યા વગર ચાલુ રાખો</button>` : '') +
     `<div class="note" data-msg></div></div>`;
   const msg = box.querySelector('[data-msg]');
