@@ -322,6 +322,8 @@ input[type=range]{width:100%}
 
   <label class="l">2. ગીત પસંદ કરો (વૈકલ્પિક)</label>
   <label class="pick">🎵 <span id="vmSongName">ફોનમાંથી ગીત પસંદ કરો</span><input type="file" id="vmSong" accept="audio/*" hidden></label>
+  <label class="l">ગીત ન મૂકો તો AI સંગીત બનાવશે</label>
+  <select id="vmMusic"><option value="auto">🤖 આપોઆપ (વિડીયો જેવું)</option><option value="happy">😊 ખુશી</option><option value="party">🥳 પાર્ટી</option><option value="romantic">💕 રોમેન્ટિક</option><option value="sad">😢 ભાવુક</option><option value="epic">🔥 એપિક</option><option value="devotional">🙏 ભક્તિ</option><option value="off">🔇 સંગીત નહીં</option></select>
 
   <label class="l">3. વિડિઓ લંબાઈ: <b id="vmDurV">15</b> સેકન્ડ</label>
   <input type="range" id="vmDur" min="5" max="60" step="1" value="15">
@@ -952,7 +954,7 @@ async function go(){
     else m = 'image';            // a question about the photo
   } else m = at ? at.type : (mode === 'chat' ? (detect(t) || 'chat') : mode);
   if (m === 'video') {
-    if (at && at.type === 'image') { for (const d of [at.data].concat(at.extra || [])) { const im = new Image(); im.src = d; await im.decode().catch(() => {}); vmImgs.push(im); } drawThumbs(); }
+    if (at && at.type === 'image') return autoVideo(t, at);
     if (t) { $('#vmTitle').value = ''; $('#vmIdea').value = t; vmPlanned = ''; }
     add('bot', '🎬 વિડિઓ મેકર ખુલી રહ્યું છે! ફોટા ઉમેરો, ગીત પસંદ કરો અને "વિડિઓ બનાવો" દબાવો.');
     openVM(); return;
@@ -1881,10 +1883,11 @@ async function vmMake(){
 
   // audio
   let ac = null, src = null, tracks = [];
-  if (vmSong) {
+  const musicSel = $('#vmMusic').value;
+  if (vmSong || musicSel !== 'off') {
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
-      const buf = await ac.decodeAudioData(await vmSong.arrayBuffer());
+      const buf = vmSong ? await ac.decodeAudioData(await vmSong.arrayBuffer()) : await makeMusic(musicSel === 'auto' ? moodOf($('#vmIdea').value) : musicSel, D + 1, ac.sampleRate);
       src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
       const g = ac.createGain(); const dest = ac.createMediaStreamDestination();
       src.connect(g); g.connect(dest); g.connect(ac.destination);
@@ -1892,7 +1895,7 @@ async function vmMake(){
       g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(1, ac.currentTime + .6);
       g.gain.setValueAtTime(1, ac.currentTime + Math.max(.7, D - 1.5)); g.gain.linearRampToValueAtTime(0, ac.currentTime + D);
       tracks = dest.stream.getAudioTracks();
-    } catch(e) { $('#vmNote').textContent = '⚠ ગીત ખુલી શક્યું નહીં, ગીત વગર વિડિઓ બનશે.'; ac = null; }
+    } catch(e) { $('#vmNote').textContent = '⚠ ગીત ખુલી શક્યું નહીં, ગીત વગર વિડિઓ બનશે.'; try { ac && ac.close(); } catch(_) {} ac = null; tracks = []; }
   }
 
   const mime = pickMime();
@@ -2449,6 +2452,52 @@ async function localEdit(bub, im, ep, region, rc){
   ox.drawImage(lay, 0, 0);
   window.lastEngine = 'સ્માર્ટ એડિટ · ફક્ત ' + REG_GU[region] + ' બદલ્યું · ચહેરો અને બેકગ્રાઉન્ડ અસલી';
   return orig.toDataURL('image/jpeg', .93);
+}
+
+// ---------- AI music (made on the phone, copyright free) ----------
+function moodOf(t){ const s = String(t || '').toLowerCase();
+  if (/(party|dance|ડાન્સ|પાર્ટી|डांस|garba|ગરબા|dj)/.test(s)) return 'party';
+  if (/(love|wedding|લગ્ન|પ્રેમ|प्यार|शादी|anniversary)/.test(s)) return 'romantic';
+  if (/(sad|miss|યાદ|याद|old|જૂની|memories)/.test(s)) return 'sad';
+  if (/(attitude|એટિટ્યુડ|boss|status|સ્ટેટસ|gym|epic|travel|bike)/.test(s)) return 'epic';
+  if (/(god|bhakti|ભક્તિ|भक्ति|mataji|માતાજી|krishna|shiv|શિવ|મંદિર|aarti|આરતી)/.test(s)) return 'devotional';
+  return 'happy'; }
+async function makeMusic(mood, D, rate){
+  const sr = Math.min(48000, rate || 44100), oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(D * sr), sr);
+  const m = {happy:{bpm:112,key:60,prog:[0,7,9,5],minor:0,dr:1}, party:{bpm:124,key:57,prog:[0,5,7,5],minor:1,dr:2}, romantic:{bpm:76,key:62,prog:[0,9,5,7],minor:0,dr:0},
+    sad:{bpm:66,key:57,prog:[0,8,3,10],minor:1,dr:0}, epic:{bpm:92,key:50,prog:[0,8,3,10],minor:1,dr:3}, devotional:{bpm:78,key:62,prog:[0,5,0,7],minor:0,dr:4}}[mood] || {bpm:112,key:60,prog:[0,7,9,5],minor:0,dr:1};
+  const hz = n => 440 * Math.pow(2, (n - 69) / 12), beat = 60 / m.bpm, bar = beat * 4;
+  const master = oc.createGain(); master.gain.setValueAtTime(0, 0); master.gain.linearRampToValueAtTime(.5, 1); master.gain.setValueAtTime(.5, Math.max(1.1, D - 2)); master.gain.linearRampToValueAtTime(0, D);
+  const comp = oc.createDynamicsCompressor(); master.connect(comp); comp.connect(oc.destination);
+  const tone = (type, f, t0, dur, vol, att) => { const o = oc.createOscillator(), g = oc.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + att); g.gain.linearRampToValueAtTime(0, t0 + dur); o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + .02); };
+  const nb = oc.createBuffer(1, sr * .3, sr), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const noise = (t0, dur, vol, hp) => { const s = oc.createBufferSource(), f = oc.createBiquadFilter(), g = oc.createGain(); s.buffer = nb; f.type = 'highpass'; f.frequency.value = hp;
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0 + dur + .02); };
+  const thump = (t0, f0, f1, vol, dur) => { const o = oc.createOscillator(), g = oc.createGain(); o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + .12);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur); o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + .02); };
+  for (let b = 0, t0 = 0; t0 < D; b++, t0 += bar) {
+    const deg = m.prog[b % m.prog.length], root = m.key + deg, third = (m.minor || [3,8,10,5].includes(deg % 12) && m.minor) ? 3 : 4;
+    [0, third, 7].forEach(iv => tone(mood === 'epic' ? 'sawtooth' : 'triangle', hz(root + iv), t0, bar, mood === 'epic' ? .03 : .055, .25));
+    for (let k = 0; k < 4; k++) tone('sine', hz(root - 12), t0 + k * beat, beat * .9, .2, .01);
+    for (let k = 0; k < 8; k++) tone(mood === 'devotional' ? 'sine' : 'triangle', hz(root + 12 + [0, third, 7, 12, 7, third, 0, third][k]), t0 + k * beat / 2, beat * .45, .06, .005);
+    for (let k = 0; k < 4; k++) { const tb = t0 + k * beat;
+      if (m.dr === 1) { if (k % 2 === 0) thump(tb, 150, 42, .8, .3); else noise(tb, .12, .3, 1800); noise(tb + beat / 2, .04, .1, 7000); }
+      else if (m.dr === 2) { thump(tb, 150, 42, .8, .3); noise(tb + beat / 2, .05, .2, 7000); if (k % 2) noise(tb, .14, .35, 1500); }
+      else if (m.dr === 3) { if (k === 0 || k === 2) thump(tb, 140, 40, .9, .35); }
+      else if (m.dr === 4) { thump(tb, 110, 70, .5, .35); thump(tb + beat / 2, 420, 300, .25, .15); } }
+  }
+  return await oc.startRendering();
+}
+// ---------- One prompt -> finished video (photos + words from chat) ----------
+async function autoVideo(t, at){
+  vmImgs = [];
+  for (const d of [at.data].concat(at.extra || [])) { const im = new Image(); im.src = d; await im.decode().catch(() => {}); vmImgs.push(im); }
+  drawThumbs(); $('#vmIdea').value = t || 'સુંદર યાદગાર વિડીયો'; vmPlanned = ''; $('#vmTitle').value = ''; $('#vmEnd').value = ''; $('#vmCaps').value = ''; $('#vmMusic').value = 'auto';
+  add('bot', '🎬 AI તમારો વિડીયો જાતે બનાવી રહ્યું છે: સ્ટાઇલ, ઇફેક્ટ, એનિમેશન, લખાણ અને સંગીત આપોઆપ. 📱 સ્ક્રીન ચાલુ રાખો, તૈયાર થતાં ⬇ ડાઉનલોડ બટન આવશે.');
+  openVM(); await vmPlanGo();
+  const need = Math.min(60, Math.max(+$('#vmDur').value, Math.ceil(vmImgs.length * 2.5))); $('#vmDur').value = need; $('#vmDurV') && ($('#vmDurV').textContent = need);
+  $('#vmMake').click();
 }
 
 // ================= More features: Deep thinking, Memory, PDF, answer tools, HTML preview =================
