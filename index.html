@@ -147,7 +147,7 @@ input[type=range]{width:100%}
 .pyout.err{border-color:#7f1d1d;color:#fca5a5}
 .pyimg{max-width:100%;border-radius:8px;margin-top:6px;background:#fff}
 #plCode{width:100%;min-height:200px;font-family:ui-monospace,monospace;font-size:13px;background:#020617;color:#e2e8f0;border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical;white-space:pre;tab-size:4}
-.c7{background:linear-gradient(135deg,#be123c,#2a0611)}.c11{background:linear-gradient(135deg,#f59e0b,#ef4444 60%,#3b0a0a)}.c10{background:linear-gradient(135deg,#7c3aed,#db2777 60%,#1a0525)}.c8{background:linear-gradient(135deg,#4d7c0f,#0d1a02)}
+.c7{background:linear-gradient(135deg,#be123c,#2a0611)}.c12{background:linear-gradient(135deg,#059669,#0ea5e9 60%,#052e2b)}.c11{background:linear-gradient(135deg,#f59e0b,#ef4444 60%,#3b0a0a)}.c10{background:linear-gradient(135deg,#7c3aed,#db2777 60%,#1a0525)}.c8{background:linear-gradient(135deg,#4d7c0f,#0d1a02)}
 /* Voice chat */
 #vc{position:fixed;inset:0;z-index:998;background:radial-gradient(circle at 50% 40%,#0b2a5c,#020617 70%);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));color:#fff}
 #vc[hidden]{display:none}
@@ -210,6 +210,7 @@ input[type=range]{width:100%}
       <button class="card c7" data-act="vedit"><span class="ic">✂️</span><b>Video Editor</b><small>વિડિઓ કાપો, ગીત અને લખાણ ઉમેરો</small></button>
       <button class="card c8" data-act="expert"><span class="ic">🎓</span><b>Expert</b><small>ડૉક્ટર, વકીલ, શિક્ષક જેવો જવાબ</small></button>
       <button class="card c9 wide" data-act="python"><span class="ic">🐍</span><b>Python Lab</b><small>Python કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા</small></button>
+      <button class="card c12 wide" data-act="paper"><span class="ic">📖</span><b>કાગળ સમજાવ ✨ નવું</b><small>કોઈ પણ કાગળ, બિલ, દવાની ચિઠ્ઠી, સરકારી નોટિસનો ફોટો પાડો: AI વાંચીને સરળ ગુજરાતીમાં બોલીને સમજાવે</small></button>
       <button class="card c11 wide" data-act="greet"><span class="ic">🎉</span><b>શુભેચ્છા કાર્ડ ✨ નવું</b><small>તમારા ફોટા સાથે જન્મદિવસ · તહેવાર · લગ્નનું કાર્ડ, AI ગુજરાતીમાં લખે, WhatsApp પર શેર</small></button>
       <button class="card c10 wide" data-act="aivideo"><span class="ic">🎥</span><b>AI Video ✨ નવું</b><small>તમારા ફોટામાંથી સાચો ચાલતો વિડીયો · Seedance · Kling જેવો</small></button>
     </div>
@@ -240,6 +241,7 @@ input[type=range]{width:100%}
   <div id="ideas" class="ideas" hidden></div>
   <div class="inp">
     <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="paperFile" accept="image/*" hidden>
     <label class="att" title="Photo / File">📎<input type="file" id="file" multiple accept="image/*,.pdf,.txt,.md,.csv,.json,.html,.css,.js,.py,.java,.c,.cpp,.xml" hidden></label>
     <textarea id="q" rows="1" placeholder="NAIQORA ને પૂછો..."></textarea>
     <button class="att" id="mic" title="બોલીને લખો / Voice">🎤</button>
@@ -595,6 +597,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'voice') return openVC();
   if (a === 'vedit') return openVE();
   if (a === 'python') return openPL();
+  if (a === 'paper') return $('#paperFile').click();
   if (a === 'aivideo') return openAV();
   if (a === 'greet') return openGS();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
@@ -976,7 +979,8 @@ async function go(){
   let m;
   if (at && at.type === 'image') {
     const d = detect(t);
-    if (d === 'video') m = 'video';
+    if (window.PAPER_NOW) m = 'image';
+    else if (d === 'video') m = 'video';
     else if (mode === 'image' || d === 'image' || (t && wantsEdit(t)) || (at.extra && at.extra.length)) m = 'edit';
     else m = 'image';            // a question about the photo
   } else m = at ? at.type : (mode === 'chat' ? (detect(t) || 'chat') : mode);
@@ -2600,6 +2604,19 @@ $('#gsMake').onclick = async () => {
 $('#gsDl').onclick = () => { if (!gsBlob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(gsBlob); a.download = 'NAIQORA-card-' + Date.now() + '.png'; document.body.appendChild(a); a.click(); a.remove(); };
 $('#gsSh').onclick = async () => { if (!gsBlob) return; try { const f = new File([gsBlob], 'NAIQORA-card.png', {type:'image/png'}); if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'શુભેચ્છા'}); else $('#gsNote').textContent = 'ℹ️ શેર ન ચાલ્યું, ડાઉનલોડ કરીને શેર કરો'; } catch (e) {} };
 
+
+// ================= 📖 કાગળ સમજાવ: photo of any paper -> read + explain aloud in simple Gujarati =================
+const PAPER_Q = 'આ કાગળ/ફોટામાં જે લખ્યું છે તે ધ્યાનથી વાંચો અને સાવ સરળ ગુજરાતીમાં સમજાવો, જાણે કોઈ ઓછું ભણેલા વડીલને સમજાવતા હો. ટૂંકા મુદ્દા: 1) આ કાગળ શું છે, 2) મહત્વના નામ, તારીખ અને રકમ, 3) મારે હવે શું કરવું. દવા કે આરોગ્યનું હોય તો કહો કે ડૉક્ટર અથવા દવાવાળાને પૂછીને જ લેવી. કાનૂની કે પૈસાની બાબત હોય તો જાણકારની સલાહ લેવા કહો. જે વંચાતું ન હોય તે ખોટું ન બનાવો, કહી દો કે ફોટો ફરી સ્પષ્ટ પાડો.';
+$('#paperFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || busy) return;
+  const d = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+  const small = await proImg(d, 1600).catch(() => d);
+  setMode('chat'); attach = {type:'image', data: small, name: f.name}; drawPrev();
+  q.value = PAPER_Q; window.PAPER_NOW = true;
+  await go(); window.PAPER_NOW = false;
+  const bots = [...document.querySelectorAll('#chat .msg.bot .bub')]; const last = bots[bots.length - 1];
+  if (last) { const cl = last.cloneNode(true); cl.querySelectorAll('.actbar,.runbar,.note,.meta,button').forEach(x => x.remove()); const txt = cl.textContent || ''; if (txt.length > 30) { const bx = document.createElement('div'); bx.className = 'note'; bx.textContent = '🔊 બોલીને સમજાવી રહ્યું છે... (બંધ કરવા "🔊 સાંભળો" દબાવો)'; last.appendChild(bx); speak(txt, () => bx.remove()); } }
+};
 
 // ================= More features: Deep thinking, Memory, PDF, answer tools, HTML preview =================
 let deepOn = store.get('naiqora_deep') === '1';
