@@ -195,6 +195,11 @@ input[type=range]{width:100%}
   <button class="ib" id="setBtn" title="Settings">⚙</button>
 </header>
 
+<div id="inst" hidden style="max-width:820px;margin:8px auto 0;padding:10px 14px;border:1px solid var(--cyan);border-radius:12px;background:rgba(30,123,255,.12);font-size:14px;line-height:1.5">
+  <b>📲 NAIQORA ને એપ તરીકે ઇન્સ્ટૉલ કરો</b> <span style="opacity:.8">(મફત, કોઈ ચેતવણી નહીં, અપડેટ આપોઆપ)</span>
+  <div id="instHow" style="margin-top:4px"></div>
+  <button class="ib pri" id="instBtn" style="margin-top:8px">📲 ઇન્સ્ટૉલ કરો</button> <button class="ib" id="instX" style="margin-top:8px">પછી</button>
+</div>
 <main id="main"><div class="wrap" id="chat">
   <div class="hero" id="hero">
     <img src="logo.png" alt="NAITIK AI logo">
@@ -284,7 +289,7 @@ input[type=range]{width:100%}
   <label class="l">📌 હંમેશાં આ રીતે જવાબ આપ (Custom instructions)</label>
   <textarea id="insTxt" rows="2" maxlength="500" placeholder="જેમ કે: હંમેશાં સાવ સરળ ગુજરાતીમાં અને ટૂંકો જવાબ આપ"></textarea>
   <p class="note" id="engine"></p>
-  <div class="acts"><button class="ib" id="fbOpen">⭐ ફીડબેક</button><button class="ib" id="proSet">✨ Pro</button><button class="ib" id="closeSet">Close</button><button class="ib pri" id="saveKey">Save</button></div>
+  <div class="acts"><button class="ib" id="fbOpen">⭐ ફીડબેક</button><button class="ib" id="shareApp">📤 મિત્રોને મોકલો</button><button class="ib" id="proSet">✨ Pro</button><button class="ib" id="closeSet">Close</button><button class="ib pri" id="saveKey">Save</button></div>
 </dialog>
 
 <!-- Saved chats (stored only on this phone) -->
@@ -2617,6 +2622,26 @@ $('#paperFile').onchange = async e => {
   const bots = [...document.querySelectorAll('#chat .msg.bot .bub')]; const last = bots[bots.length - 1];
   if (last) { const cl = last.cloneNode(true); cl.querySelectorAll('.actbar,.runbar,.note,.meta,button').forEach(x => x.remove()); const txt = cl.textContent || ''; if (txt.length > 30) { const bx = document.createElement('div'); bx.className = 'note'; bx.textContent = '🔊 બોલીને સમજાવી રહ્યું છે... (બંધ કરવા "🔊 સાંભળો" દબાવો)'; last.appendChild(bx); speak(txt, () => bx.remove()); } }
 };
+
+// ================= Install as app (no APK, no warning) + share =================
+{ let ev = null; const box = $('#inst'), standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone || document.referrer.startsWith('android-app://');
+  const hide = () => { box.hidden = true; };
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; show(); });
+  window.addEventListener('appinstalled', () => { hide(); store.set('naiqora_inst', 'done'); });
+  function show(){
+    if (standalone() || store.get('naiqora_inst') === 'done') return;
+    const t = +store.get('naiqora_inst_later') || 0; if (Date.now() - t < 3 * 864e5) return;
+    $('#instHow').textContent = ev ? 'નીચેનું બટન દબાવો, એપ તમારા ફોનની હોમ સ્ક્રીન પર આવી જશે.' : 'Chrome માં ઉપર ⋮ (ત્રણ ટપકાં) દબાવો, પછી "Install app" અથવા "Add to Home screen" દબાવો.';
+    $('#instBtn').hidden = !ev; box.hidden = false;
+  }
+  $('#instBtn').onclick = async () => { if (!ev) return; ev.prompt(); try { const r = await ev.userChoice; if (r.outcome === 'accepted') { store.set('naiqora_inst', 'done'); } } catch (e) {} ev = null; hide(); };
+  $('#instX').onclick = () => { store.set('naiqora_inst_later', String(Date.now())); hide(); };
+  setTimeout(() => { if (!ev && !standalone() && /Android/i.test(navigator.userAgent)) show(); }, 4000);
+  $('#shareApp').onclick = async () => {
+    const url = 'https://naitik2008-tech.github.io/naitik-ai/', text = '🤖 NAIQORA: ગુજરાતી AI એપ. ચેટ, ફોટો એડિટ, વિડીયો, શુભેચ્છા કાર્ડ, કાગળ સમજાવ, બધું મફત. આ લિંક Chrome માં ખોલીને ⋮ → "Install app" દબાવો (કોઈ ચેતવણી નહીં): ' + url;
+    try { if (navigator.share) await navigator.share({title:'NAIQORA', text}); else { await navigator.clipboard.writeText(text); alert('લિંક કોપી થઈ ગઈ ✅ હવે WhatsApp માં પેસ્ટ કરો'); } } catch (e) {}
+  };
+}
 
 // ================= More features: Deep thinking, Memory, PDF, answer tools, HTML preview =================
 let deepOn = store.get('naiqora_deep') === '1';
