@@ -143,7 +143,7 @@ input[type=range]{width:100%}
 .pyout.err{border-color:#7f1d1d;color:#fca5a5}
 .pyimg{max-width:100%;border-radius:8px;margin-top:6px;background:#fff}
 #plCode{width:100%;min-height:200px;font-family:ui-monospace,monospace;font-size:13px;background:#020617;color:#e2e8f0;border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical;white-space:pre;tab-size:4}
-.c7{background:linear-gradient(135deg,#be123c,#2a0611)}.c10{background:linear-gradient(135deg,#7c3aed,#db2777 60%,#1a0525)}.c8{background:linear-gradient(135deg,#4d7c0f,#0d1a02)}
+.c7{background:linear-gradient(135deg,#be123c,#2a0611)}.c11{background:linear-gradient(135deg,#f59e0b,#ef4444 60%,#3b0a0a)}.c10{background:linear-gradient(135deg,#7c3aed,#db2777 60%,#1a0525)}.c8{background:linear-gradient(135deg,#4d7c0f,#0d1a02)}
 /* Voice chat */
 #vc{position:fixed;inset:0;z-index:998;background:radial-gradient(circle at 50% 40%,#0b2a5c,#020617 70%);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));color:#fff}
 #vc[hidden]{display:none}
@@ -206,6 +206,7 @@ input[type=range]{width:100%}
       <button class="card c7" data-act="vedit"><span class="ic">✂️</span><b>Video Editor</b><small>વિડિઓ કાપો, ગીત અને લખાણ ઉમેરો</small></button>
       <button class="card c8" data-act="expert"><span class="ic">🎓</span><b>Expert</b><small>ડૉક્ટર, વકીલ, શિક્ષક જેવો જવાબ</small></button>
       <button class="card c9 wide" data-act="python"><span class="ic">🐍</span><b>Python Lab</b><small>Python કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા</small></button>
+      <button class="card c11 wide" data-act="greet"><span class="ic">🎉</span><b>શુભેચ્છા કાર્ડ ✨ નવું</b><small>તમારા ફોટા સાથે જન્મદિવસ · તહેવાર · લગ્નનું કાર્ડ, AI ગુજરાતીમાં લખે, WhatsApp પર શેર</small></button>
       <button class="card c10 wide" data-act="aivideo"><span class="ic">🎥</span><b>AI Video ✨ નવું</b><small>તમારા ફોટામાંથી સાચો ચાલતો વિડીયો · Seedance · Kling જેવો</small></button>
     </div>
     <div class="chips">
@@ -394,6 +395,23 @@ input[type=range]{width:100%}
   </div>
 </dialog>
 
+<dialog id="gs">
+  <h3>🎉 શુભેચ્છા કાર્ડ સ્ટુડિયો</h3>
+  <label class="l">1. પ્રસંગ</label>
+  <select id="gsOcc"><option>જન્મદિવસ</option><option>લગ્ન</option><option>વર્ષગાંઠ</option><option>દિવાળી</option><option>નવું વર્ષ</option><option>નવરાત્રી</option><option>ઉત્તરાયણ</option><option>હોળી</option><option>રક્ષાબંધન</option><option>ગણેશ ચતુર્થી</option><option>ઈદ મુબારક</option><option>ક્રિસમસ</option><option>પરીક્ષામાં સફળતા</option><option>સવારની શુભકામના</option><option>ભક્તિ / જય માતાજી</option></select>
+  <label class="l">2. કોને માટે? (નામ)</label>
+  <input type="text" id="gsName" maxlength="40" placeholder="જેમ કે: ભાઈ નૈતિક">
+  <label class="l">3. ફોટો (વૈકલ્પિક)</label>
+  <label class="pick">📷 <span id="gsPn">ફોટો પસંદ કરો</span><input type="file" id="gsFile" accept="image/*" hidden></label>
+  <label class="l">4. સ્ટાઇલ</label>
+  <select id="gsTheme"><option value="0">🟧 રોયલ ગોલ્ડ</option><option value="1">🟪 પર્પલ ગ્લો</option><option value="2">🟦 ઓશન બ્લૂ</option><option value="3">🟥 લવ રેડ</option><option value="4">🟩 ગ્રીન નેચર</option><option value="5">⬛ બ્લેક ગોલ્ડ</option></select>
+  <label class="l">5. તમારું નામ (કાર્ડ નીચે, વૈકલ્પિક)</label>
+  <input type="text" id="gsFrom" maxlength="40" placeholder="જેમ કે: તમારો મિત્ર ...">
+  <p class="note" id="gsNote">AI શુભેચ્છા જાતે લખશે.</p>
+  <canvas id="gsCv" style="width:100%;border-radius:12px;display:none;margin-top:8px"></canvas>
+  <div class="acts"><button class="ib" id="gsClose">Close</button><button class="ib" id="gsDl" hidden>⬇ ડાઉનલોડ</button><button class="ib" id="gsSh" hidden>📤 શેર</button><button class="ib pri" id="gsMake">🎉 કાર્ડ બનાવો</button></div>
+</dialog>
+
 <dialog id="av">
   <h3>🎥 NAIQORA AI Video ✨</h3>
   <div class="pro" id="avPro"></div>
@@ -570,6 +588,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'vedit') return openVE();
   if (a === 'python') return openPL();
   if (a === 'aivideo') return openAV();
+  if (a === 'greet') return openGS();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
 });
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -2499,6 +2518,52 @@ async function autoVideo(t, at){
   const need = Math.min(60, Math.max(+$('#vmDur').value, Math.ceil(vmImgs.length * 2.5))); $('#vmDur').value = need; $('#vmDurV') && ($('#vmDurV').textContent = need);
   $('#vmMake').click();
 }
+
+// ================= 🎉 Greeting card studio =================
+const GS = $('#gs'); let gsPhoto = null, gsBlob = null;
+const GS_TH = [['#7c2d12','#f59e0b','#fde68a'],['#3b0764','#c026d3','#f5d0fe'],['#082f49','#0ea5e9','#bae6fd'],['#4c0519','#f43f5e','#fecdd3'],['#052e16','#22c55e','#bbf7d0'],['#0a0a0a','#d4a017','#fde68a']];
+const GS_EM = {'જન્મદિવસ':'🎂🎈🎉','લગ્ન':'💍💐❤️','વર્ષગાંઠ':'💑🌹✨','દિવાળી':'🪔🎆✨','નવું વર્ષ':'🎆🥳✨','નવરાત્રી':'🪔💃🙏','ઉત્તરાયણ':'🪁☀️🎉','હોળી':'🎨🌈💦','રક્ષાબંધન':'🧿❤️🎁','ગણેશ ચતુર્થી':'🙏🌺🐘','ઈદ મુબારક':'🌙⭐🤝','ક્રિસમસ':'🎄🎅⭐','પરીક્ષામાં સફળતા':'🏆📚⭐','સવારની શુભકામના':'🌅🌼☀️','ભક્તિ / જય માતાજી':'🙏🪔🌺'};
+function openGS(){ if (!GS.open) GS.showModal(); }
+$('#gsClose').onclick = () => GS.close();
+$('#gsFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const d = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+  gsPhoto = await proImg(d, 900).catch(() => null); $('#gsPn').textContent = gsPhoto ? '✅ ફોટો મુકાયો' : 'ફોટો ન ખુલ્યો'; };
+function gsWrap(x, text, cx, y, maxW, lh){ const words = String(text).split(' '), lines = []; let l = ''; for (const w of words) { const t = l ? l + ' ' + w : w; if (x.measureText(t).width > maxW && l) { lines.push(l); l = w; } else l = t; } lines.push(l);
+  lines.forEach((ln, i) => x.fillText(ln, cx, y + i * lh)); return y + lines.length * lh; }
+async function gsWish(occ, name){
+  const fb = {'જન્મદિવસ':'જન્મદિવસની હાર્દિક શુભેચ્છાઓ! ભગવાન તમને સુખ, સ્વાસ્થ્ય અને સફળતા આપે.','લગ્ન':'લગ્નજીવનની હાર્દિક શુભેચ્છાઓ! તમારી જોડી સદા ખુશ રહે.'}[occ] || occ + 'ની હાર્દિક શુભેચ્છાઓ! તમારું જીવન ખુશીઓથી ભરેલું રહે.';
+  try {
+    if (!(await waitWorker())) return fb;
+    const r = await Promise.race([fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({system:'You write short warm greeting-card wishes in natural simple Gujarati. Output ONLY the wish text, 2 sentences, max 35 words, no quotes, no emoji, no other language.', messages:[{role:'user', content:`પ્રસંગ: ${occ}. ${name ? 'કોના માટે: ' + name + '.' : ''} સુંદર હૃદયસ્પર્શી શુભેચ્છા લખો.`}], stream:false})}), new Promise((_, j) => setTimeout(() => j(new Error('slow')), 15000))]);
+    if (r.ok) { const j = await r.json(); const t = noCJK(String(j.text || '')).replace(/["“”]/g, '').trim(); if (t.length > 10) return t.slice(0, 260); }
+  } catch (e) {}
+  return fb;
+}
+$('#gsMake').onclick = async () => {
+  const occ = $('#gsOcc').value, name = $('#gsName').value.trim(), from = $('#gsFrom').value.trim(), th = GS_TH[+$('#gsTheme').value], note = $('#gsNote'), btn = $('#gsMake');
+  btn.disabled = true; note.textContent = '✍️ AI શુભેચ્છા લખી રહ્યું છે...';
+  const wish = await gsWish(occ, name); note.textContent = '🎨 કાર્ડ બની રહ્યું છે...';
+  const W = 1080, H = 1350, cv = $('#gsCv'); cv.width = W; cv.height = H; cv.style.display = 'block'; const x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, th[0]); g.addColorStop(.55, th[1]); g.addColorStop(1, th[0]); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const rg = x.createRadialGradient(W/2, 520, 50, W/2, 520, 700); rg.addColorStop(0, 'rgba(255,255,255,.28)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.fillRect(0, 0, W, H);
+  const em = Array.from(GS_EM[occ] || '🎉✨🎈'); x.textAlign = 'center';
+  for (let i = 0; i < 46; i++) { x.globalAlpha = .18 + (i % 5) * .07; x.font = `${28 + (i * 13) % 46}px sans-serif`; x.fillText(em[i % em.length], (i * 197 + 60) % W, (i * 311 + 90) % H); }
+  x.globalAlpha = 1; x.strokeStyle = th[2]; x.lineWidth = 8; x.strokeRect(34, 34, W - 68, H - 68); x.lineWidth = 2; x.strokeRect(54, 54, W - 108, H - 108);
+  x.fillStyle = th[2]; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 18; x.font = '800 86px system-ui, "Noto Sans Gujarati", sans-serif'; let y = gsWrap(x, occ, W/2, 190, W - 160, 100);
+  x.font = '60px sans-serif'; x.fillText(em.join(' '), W/2, y + 40); x.shadowBlur = 0;
+  let py = y + 90;
+  if (gsPhoto) { const im = await loadImg(gsPhoto), R = 250, cy = py + R; x.save(); x.shadowColor = th[2]; x.shadowBlur = 50; x.beginPath(); x.arc(W/2, cy, R + 16, 0, 7); x.fillStyle = th[2]; x.fill(); x.restore();
+    x.save(); x.beginPath(); x.arc(W/2, cy, R, 0, 7); x.clip(); const k = Math.max(2*R / im.width, 2*R / im.height); x.drawImage(im, W/2 - im.width*k/2, cy - im.height*k/2, im.width*k, im.height*k); x.restore(); py = cy + R + 60; }
+  else py += 40;
+  x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 14;
+  if (name) { x.font = '800 74px system-ui, "Noto Sans Gujarati", sans-serif'; py = gsWrap(x, name, W/2, py + 30, W - 160, 88); }
+  x.font = '600 44px system-ui, "Noto Sans Gujarati", sans-serif'; x.fillStyle = '#fff'; py = gsWrap(x, wish, W/2, py + 30, W - 200, 66);
+  x.shadowBlur = 0; if (from) { x.fillStyle = th[2]; x.font = '700 40px system-ui, "Noto Sans Gujarati", sans-serif'; x.fillText('— ' + from, W/2, H - 130); }
+  x.globalAlpha = .7; x.fillStyle = '#fff'; x.font = '600 28px system-ui'; x.fillText('Made with NAIQORA ✨', W/2, H - 80); x.globalAlpha = 1;
+  cv.toBlob(b => { gsBlob = b; $('#gsDl').hidden = $('#gsSh').hidden = !b; }, 'image/png');
+  note.textContent = '✅ કાર્ડ તૈયાર! ⬇ ડાઉનલોડ કરો અથવા 📤 WhatsApp પર શેર કરો. ફરી દબાવશો તો નવી શુભેચ્છા બનશે.'; btn.disabled = false; btn.textContent = '🔄 નવું બનાવો';
+};
+$('#gsDl').onclick = () => { if (!gsBlob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(gsBlob); a.download = 'NAIQORA-card-' + Date.now() + '.png'; document.body.appendChild(a); a.click(); a.remove(); };
+$('#gsSh').onclick = async () => { if (!gsBlob) return; try { const f = new File([gsBlob], 'NAIQORA-card.png', {type:'image/png'}); if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'શુભેચ્છા'}); else $('#gsNote').textContent = 'ℹ️ શેર ન ચાલ્યું, ડાઉનલોડ કરીને શેર કરો'; } catch (e) {} };
 
 // ================= More features: Deep thinking, Memory, PDF, answer tools, HTML preview =================
 let deepOn = store.get('naiqora_deep') === '1';
