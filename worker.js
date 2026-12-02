@@ -401,6 +401,7 @@ async function handle(request, env) {
     system += "\nSTYLE: Talk like a friendly person face to face - direct, to the point, short by default (2-6 lines for normal questions). No tables unless asked. Never write Chinese, Japanese or Korean characters or words.";
     var langName = /[\u0A80-\u0AFF]/.test(question) ? "Gujarati" : /[\u0900-\u097F]/.test(question) ? "Hindi (Devanagari)" : /[a-z]/i.test(question) ? "English (if it is Gujarati/Hindi written in English letters, reply the same way in English letters)" : "";
     if (langName) system += "\nIMPORTANT: The user's latest message is written in " + langName + ". Reply in that language, even if earlier messages used another language.";
+    if (body.deep) system += "\nDEEP MODE: think carefully step by step, double-check facts and calculations before answering, and give a thorough, accurate, well-organised answer.";
     var expert = body.expert && EXPERTS[body.expert] ? body.expert : "";
     if (expert) {
       system += "\n\nEXPERT MODE: For this answer you are " + EXPERTS[expert] + ". Give an expert-level, accurate, complete and well-structured answer: start with the direct answer, then explain the reasons step by step, give practical examples and clear next steps. Use headings and bullet points. Be precise with facts, numbers, laws and formulas; if something is uncertain or depends on details, say so clearly and ask for the missing details. Never invent facts. For health, legal or money questions, give real useful guidance but remind briefly to confirm with a qualified professional for personal decisions.";
@@ -437,7 +438,7 @@ async function handle(request, env) {
       for (var gi = 0; gi < contents.length; gi++) gm.push({ role: contents[gi].role == "model" ? "assistant" : "user", content: contents[gi].parts.map(function (x) { return x.text || ""; }).join("\n") });
       for (var gk = 0; gk < GROQ_MODELS.length; gk++) {
         var gr;
-        try { gr = await groqCall(GROQ_MODELS[gk], gm, env.GROQ_KEY, body.stream, expert ? "medium" : "low"); } catch (e) { continue; }
+        try { gr = await groqCall(GROQ_MODELS[gk], gm, env.GROQ_KEY, body.stream, body.deep ? "high" : expert ? "medium" : "low"); } catch (e) { continue; }
         if (!gr.ok) continue;
         if (!body.stream) {
           var gj = await gr.json().catch(function () { return {}; });
@@ -475,7 +476,7 @@ async function handle(request, env) {
       contents: contents,
       systemInstruction: { parts: [{ text: system }] },
       generationConfig: { temperature: expert ? 0.3 : 0.7, maxOutputTokens: expert ? 8192 : 4096,
-        thinkingConfig: { thinkingLevel: expert || body.image ? "high" : "low" } }
+        thinkingConfig: { thinkingLevel: expert || body.image || body.deep ? "high" : "low" } }
     };
     // Streaming: send the answer word by word as it is written (like ChatGPT)
     if (body.stream) {

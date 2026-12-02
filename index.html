@@ -221,6 +221,7 @@ input[type=range]{width:100%}
     <button class="mode" data-mode="image">🎨 Image</button>
     <button class="mode" data-mode="expert">🎓 Expert</button>
     <button class="mode" data-mode="video">🎬 Video</button>
+    <button class="mode" style="border-style:dashed" id="deepBtn" title="ઊંડું વિચારીને જવાબ">🧠 Deep</button>
   </div>
   <div class="sizes" id="sizes" hidden>📐 સાઇઝ:
     <button class="on" data-s="sq">⬛ 1:1</button><button data-s="tall">📱 9:16</button><button data-s="wide">🖥 16:9</button>
@@ -232,7 +233,7 @@ input[type=range]{width:100%}
   <div id="ideas" class="ideas" hidden></div>
   <div class="inp">
     <label class="att" title="Camera">📸<input type="file" id="cam" accept="image/*" capture="environment" hidden></label>
-    <label class="att" title="Photo / File">📎<input type="file" id="file" multiple accept="image/*,.txt,.md,.csv,.json,.html,.css,.js,.py,.java,.c,.cpp,.xml" hidden></label>
+    <label class="att" title="Photo / File">📎<input type="file" id="file" multiple accept="image/*,.pdf,.txt,.md,.csv,.json,.html,.css,.js,.py,.java,.c,.cpp,.xml" hidden></label>
     <textarea id="q" rows="1" placeholder="NAIQORA ને પૂછો..."></textarea>
     <button class="att" id="mic" title="બોલીને લખો / Voice">🎤</button>
     <button id="send">➤</button>
@@ -267,6 +268,10 @@ input[type=range]{width:100%}
   <p><small>બધું key વગર ફ્રી ચાલે છે. વધુ ઝડપી અને સારા ફોટા, તથા લખાણથી AI વિડિઓ માટે <b>enter.pollinations.ai</b> પરથી key લઈને અહીં નાખી શકો.</small></p>
   <label class="l">🎤 બોલવાની ભાષા / Voice language</label>
   <select id="vlang"><option value="gu-IN">ગુજરાતી</option><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select>
+  <label class="l">🧠 મારા વિશે યાદ રાખ (Memory)</label>
+  <textarea id="memTxt" rows="3" maxlength="800" placeholder="જેમ કે: હું સુરતમાં રહું છું, ધોરણ 12 માં ભણું છું, મને ક્રિકેટ ગમે છે"></textarea>
+  <label class="l">📌 હંમેશાં આ રીતે જવાબ આપ (Custom instructions)</label>
+  <textarea id="insTxt" rows="2" maxlength="500" placeholder="જેમ કે: હંમેશાં સાવ સરળ ગુજરાતીમાં અને ટૂંકો જવાબ આપ"></textarea>
   <p class="note" id="engine"></p>
   <div class="acts"><button class="ib" id="fbOpen">⭐ ફીડબેક</button><button class="ib" id="proSet">✨ Pro</button><button class="ib" id="closeSet">Close</button><button class="ib pri" id="saveKey">Save</button></div>
 </dialog>
@@ -676,7 +681,7 @@ async function gemini(image, ex, onDelta){
   const nm = store.get('naiqora_name');
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
   const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, signal: ctl.signal,
-    body: JSON.stringify({system: SYSTEM + (window.VOICE_MODE ? '\nVOICE MODE: your reply will be spoken aloud. Answer like a friendly person talking: short (2-5 sentences), simple words, no markdown, no lists, no emojis, no links. Reply in the language the user spoke.' : '') + (nm ? `\nThe user's name is ${nm}. Use the name naturally sometimes (not in every reply).` : ''), messages: history.slice(-16), image: image || null, expert: ex || null, stream: !!onDelta})}).finally(() => clearTimeout(to));
+    body: JSON.stringify({system: SYSTEM + (window.VOICE_MODE ? '\nVOICE MODE: your reply will be spoken aloud. Answer like a friendly person talking: short (2-5 sentences), simple words, no markdown, no lists, no emojis, no links. Reply in the language the user spoke.' : '') + (nm ? `\nThe user's name is ${nm}. Use the name naturally sometimes (not in every reply).` : '') + userMem(), messages: history.slice(-16), image: image || null, expert: ex || null, deep: deepOn ? 1 : 0, stream: !!onDelta})}).finally(() => clearTimeout(to));
   if (!r.ok) throw new Error('BUSY');
   if ((r.headers.get('content-type') || '').includes('event-stream')) {
     // live answer: show words as they arrive
@@ -912,9 +917,14 @@ async function onPick(e){
       if (attach && attach.type === 'image') { attach.extra = attach.extra || []; if (attach.extra.length < 3) attach.extra.push(d); }
       else attach = {type:'image', data: d, name: f.name, extra: []};
     } else {
-      { const full = await f.text(); attach = {type:'text', data: full.slice(0, 15000), name: f.name}; PYFILES[f.name] = full; }
+      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+        const bx = add('bot', '📄 PDF વાંચી રહ્યો છું... ' + typing);
+        try { const tx = await readPdf(f); attach = {type:'text', data: tx.slice(0, 40000), name: f.name}; bx.innerHTML = `📄 <b>${esc(f.name)}</b> વંચાઈ ગયું (${tx.length} અક્ષર). હવે પ્રશ્ન પૂછો: સારાંશ, મુદ્દા, પ્રશ્નોત્તરી...`; }
+        catch (err) { bx.innerHTML = '⚠️ PDF ખુલ્યું નહીં (સ્કેન કરેલું હોય તો ફોટા તરીકે મૂકો).'; }
+      } else { const full = await f.text(); attach = {type:'text', data: full.slice(0, 40000), name: f.name}; PYFILES[f.name] = full; }
     }
   }
+  if (!attach) return;
   drawPrev();
   const n = attach.type === 'image' ? 1 + (attach.extra || []).length : 0;
   q.placeholder = n > 1 ? 'આ ફોટાથી શું બનાવવું છે? નીચેના વિચાર પર દબાવો અથવા લખો' : mode === 'image' ? 'ફોટામાં શું બદલવું છે? જેમ કે: anime style બનાવ' : 'પ્રશ્ન પૂછો, અથવા લખો "આને anime બનાવ"';
@@ -1604,32 +1614,142 @@ const FX = {
   zoomIn:  p => ({s:1 + .22*p, dx:0, dy:0, r:0}),
   zoomOut: p => ({s:1.22 - .22*p, dx:0, dy:0, r:0}),
   panL:    (p,W,H) => ({s:1.18, dx:(.5-p)*.14*W, dy:0, r:0}),
+  panR:    (p,W,H) => ({s:1.18, dx:(p-.5)*.14*W, dy:0, r:0}),
   panU:    (p,W,H) => ({s:1.18, dx:0, dy:(.5-p)*.12*H, r:0}),
+  panD:    (p,W,H) => ({s:1.18, dx:0, dy:(p-.5)*.12*H, r:0}),
+  diag:    (p,W,H) => ({s:1.2, dx:(.5-p)*.1*W, dy:(.5-p)*.08*H, r:0}),
   spin:    p => ({s:1.12 + .12*p, dx:0, dy:0, r:(p-.5)*.09}),
   pulse:   p => ({s:1.1 + .035*Math.sin(p*Math.PI*10), dx:0, dy:0, r:0}),
+  heartbeat: p => { const k = (p*6) % 1; return {s:1.1 + (k < .12 ? .05 : k < .24 ? .02 : k < .36 ? .05 : 0), dx:0, dy:0, r:0}; },
   drama:   (p,W,H) => ({s:1.05 + .35*p*p, dx:0, dy:-(p*.04*H), r:(p-.5)*.03}),
-  diag:    (p,W,H) => ({s:1.2, dx:(.5-p)*.1*W, dy:(.5-p)*.08*H, r:0}),
+  swing:   p => ({s:1.15, dx:0, dy:0, r:Math.sin(p*Math.PI*3)*.05}),
+  shake:   (p,W) => ({s:1.14, dx:Math.sin(p*90)*W*.006, dy:Math.cos(p*77)*W*.006, r:0}),
+  bounce:  (p,W,H) => ({s:1.12, dx:0, dy:-Math.abs(Math.sin(p*Math.PI*4))*H*.03*(1-p*.6), r:0}),
+  zoomRot: p => ({s:1.05 + .3*p, dx:0, dy:0, r:p*.18}),
+  orbit:   (p,W,H) => ({s:1.2, dx:Math.cos(p*Math.PI*2)*W*.05, dy:Math.sin(p*Math.PI*2)*H*.04, r:0}),
+  calm:    p => ({s:1.04 + .06*p, dx:0, dy:0, r:0}),
 };
-const STYLE = {mix:['zoomIn','panL','spin','zoomOut','panU','diag'], zoom:['zoomIn','zoomOut'], pan:['panL','panU','diag'], spin:['spin'], pulse:['pulse'], drama:['drama','zoomOut','diag']};
-const FILTERS = {none:'none', warm:'sepia(.22) saturate(1.3) hue-rotate(-8deg) brightness(1.03)', cool:'saturate(1.1) hue-rotate(10deg) brightness(1.04) contrast(1.05)',
-  vintage:'sepia(.55) contrast(1.1) brightness(.95) saturate(.9)', bw:'grayscale(1) contrast(1.2)', cinematic:'contrast(1.2) saturate(1.15) brightness(.93)',
-  vivid:'saturate(1.6) contrast(1.12)', dreamy:'brightness(1.1) saturate(1.25) contrast(.95)'};
-function heart(ctx, x, y, s){
-  ctx.beginPath(); ctx.moveTo(x, y + s*.3);
-  ctx.bezierCurveTo(x, y, x - s*.5, y, x - s*.5, y + s*.3); ctx.bezierCurveTo(x - s*.5, y + s*.6, x, y + s*.8, x, y + s);
-  ctx.bezierCurveTo(x, y + s*.8, x + s*.5, y + s*.6, x + s*.5, y + s*.3); ctx.bezierCurveTo(x + s*.5, y, x, y, x, y + s*.3); ctx.fill();
+const ANIM_L = {mix:'✨ Mix (બધા)', kenburns:'🎞 Ken Burns (ફિલ્મી ધીમું)', zoom:'🔍 Zoom', pan:'↔ Slide / Pan', spin:'🌀 Spin', pulse:'💓 Beat / Pulse',
+  heartbeat:'❤️ Heartbeat', drama:'🎬 Drama (ફિલ્મી)', swing:'🎐 ઝૂલો (Swing)', shake:'📳 Shake', bounce:'🏀 Bounce', zoomRot:'🌪 Zoom + Rotate', orbit:'🪐 Orbit (ગોળ ફરે)', calm:'🧘 Calm (શાંત)', party:'🥳 Party (બધું ઝડપી)'};
+const STYLE = {mix:['zoomIn','panL','spin','zoomOut','panU','diag','orbit','swing'], kenburns:['zoomIn','panL','zoomOut','panR','diag','panD'], zoom:['zoomIn','zoomOut'],
+  pan:['panL','panU','panR','panD','diag'], spin:['spin'], pulse:['pulse'], heartbeat:['heartbeat'], drama:['drama','zoomOut','diag'], swing:['swing'], shake:['shake'],
+  bounce:['bounce'], zoomRot:['zoomRot'], orbit:['orbit'], calm:['calm'], party:['heartbeat','shake','zoomRot','bounce','pulse']};
+// Colour looks: [label, css filter, overlay {g:[c1,c2] gradient, m: blend mode, a: alpha, dir:'d' diagonal, vig: vignette, grain}]
+const LOOKS = {
+  none:['Normal','none'],
+  warm:['🌅 Warm','sepia(.22) saturate(1.3) hue-rotate(-8deg) brightness(1.03)'],
+  cool:['❄️ Cool','saturate(1.1) hue-rotate(10deg) brightness(1.04) contrast(1.05)'],
+  vintage:['📜 Vintage','sepia(.55) contrast(1.1) brightness(.95) saturate(.9)',{vig:.5}],
+  bw:['⚫ Black & White','grayscale(1) contrast(1.2)'],
+  cinematic:['🎬 Cinematic','contrast(1.2) saturate(1.15) brightness(.93)',{g:['#008080','#ff8c00'],m:'soft-light',a:.25,dir:'d'}],
+  vivid:['🌈 Vivid','saturate(1.6) contrast(1.12)'],
+  dreamy:['☁️ Dreamy','brightness(1.1) saturate(1.25) contrast(.95)',{g:['#ffffff','#ffd6f0'],m:'screen',a:.15}],
+  golden:['✨ Golden Hour','sepia(.3) saturate(1.4) brightness(1.08)',{g:['#ffb347','#ff5e62'],m:'soft-light',a:.35}],
+  sunset:['🌇 Sunset','saturate(1.3) contrast(1.05)',{g:['#ff7e5f','#6a3093'],m:'soft-light',a:.5}],
+  tealorange:['🎞 Teal & Orange','contrast(1.15) saturate(1.2)',{g:['#008080','#ff8c00'],m:'soft-light',a:.45,dir:'d'}],
+  moody:['🌑 Moody','contrast(1.25) brightness(.85) saturate(.8)',{vig:.7}],
+  matte:['🧊 Matte / Fade','contrast(.85) brightness(1.08) saturate(.9)',{g:['#ffffff','#ffffff'],m:'screen',a:.08}],
+  noir:['🎩 Noir','grayscale(1) contrast(1.5) brightness(.9)',{vig:.8}],
+  sepia:['🟤 Sepia','sepia(1) contrast(1.05)'],
+  pastel:['🍬 Pastel','saturate(.7) brightness(1.15) contrast(.9)',{g:['#ffd1dc','#c1e1ff'],m:'soft-light',a:.4}],
+  cyber:['🌃 Cyberpunk','saturate(1.6) contrast(1.2) hue-rotate(-15deg)',{g:['#ff00cc','#00e5ff'],m:'overlay',a:.35,dir:'d'}],
+  retro80:['📼 Retro 80s','saturate(1.4) contrast(1.1)',{g:['#ff6ec7','#7873f5'],m:'soft-light',a:.45,grain:1}],
+  polaroid:['📷 Polaroid','sepia(.2) contrast(1.1) brightness(1.05) saturate(.9)',{g:['#fff3d6','#d6e9ff'],m:'soft-light',a:.35}],
+  lomo:['🔴 Lomo','saturate(1.5) contrast(1.3)',{vig:1}],
+  hdr:['⚡ HDR','contrast(1.35) saturate(1.3) brightness(1.02)'],
+  insta:['📱 Insta Clarendon','contrast(1.2) saturate(1.35)',{g:['#7fbbe3','#f3e2c3'],m:'overlay',a:.2}],
+  bollywood:['💃 Bollywood','saturate(1.5) contrast(1.15) brightness(1.05)',{g:['#ff512f','#dd2476'],m:'soft-light',a:.3}],
+  royal:['👑 Royal Gold','sepia(.4) saturate(1.6) contrast(1.15)',{g:['#f7971e','#ffd200'],m:'soft-light',a:.35,vig:.5}],
+  summer:['☀️ Summer','brightness(1.1) saturate(1.35) hue-rotate(-5deg)'],
+  winter:['⛄ Winter','saturate(.8) hue-rotate(12deg) brightness(1.1)',{g:['#dff3ff','#a0c4ff'],m:'soft-light',a:.35}],
+  autumn:['🍂 Autumn','sepia(.35) saturate(1.5) hue-rotate(-12deg)'],
+  spring:['🌷 Spring','saturate(1.3) hue-rotate(6deg) brightness(1.08)'],
+  night:['🌙 Night','brightness(.75) saturate(.9)',{g:['#0b1d51','#1a0b3d'],m:'multiply',a:.45,vig:.6}],
+  purple:['💜 Purple Dream','hue-rotate(-25deg) saturate(1.3)',{g:['#8e2de2','#4a00e0'],m:'soft-light',a:.35}],
+  rose:['🌹 Rose','saturate(1.2)',{g:['#ff9a9e','#fecfef'],m:'soft-light',a:.45}],
+  ocean:['🌊 Ocean','saturate(1.2) hue-rotate(8deg)',{g:['#2193b0','#6dd5ed'],m:'soft-light',a:.4}],
+  forest:['🌲 Forest','saturate(1.1) hue-rotate(10deg) contrast(1.1)',{g:['#134e5e','#71b280'],m:'soft-light',a:.35}],
+  desert:['🏜 Desert','sepia(.3) saturate(1.3) contrast(1.1)',{g:['#e0a96d','#ddc3a5'],m:'soft-light',a:.4}],
+  fire:['🔥 Fire','saturate(1.5) contrast(1.2)',{g:['#f12711','#f5af19'],m:'soft-light',a:.45}],
+  ice:['🧊 Ice','saturate(.6) brightness(1.15) hue-rotate(15deg)',{g:['#e0f7fa','#80deea'],m:'soft-light',a:.4}],
+  duoblue:['🔵 Duotone Blue','grayscale(1) contrast(1.2)',{g:['#00c6ff','#0072ff'],m:'color',a:.6}],
+  duopink:['🩷 Duotone Pink','grayscale(1) contrast(1.2)',{g:['#f953c6','#b91d73'],m:'color',a:.6}],
+  film:['🎞 Old Film','sepia(.5) contrast(1.2) brightness(.95)',{grain:1,vig:.6}],
+  glow:['🌟 Soft Glow','brightness(1.12) contrast(.95) saturate(1.15)',{g:['#ffffff','#ffe6f0'],m:'screen',a:.15}],
+};
+const FILTERS = Object.fromEntries(Object.entries(LOOKS).map(([k, v]) => [k, v[1]]));
+let noiseC = null;
+function noiseTile(){
+  if (noiseC) return noiseC;
+  noiseC = document.createElement('canvas'); noiseC.width = noiseC.height = 256;
+  const x = noiseC.getContext('2d'), d = x.createImageData(256, 256);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i+1] = d.data[i+2] = v; d.data[i+3] = 255; }
+  x.putImageData(d, 0, 0); return noiseC;
 }
+function lookOverlay(ctx, W, H, key, t){
+  const L = LOOKS[key], o = L && L[2]; if (!o) return;
+  ctx.save(); ctx.filter = 'none';
+  if (o.g) {
+    const gr = o.dir === 'd' ? ctx.createLinearGradient(0, 0, W, H) : ctx.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, o.g[0]); gr.addColorStop(1, o.g[1]);
+    ctx.globalCompositeOperation = o.m || 'soft-light'; ctx.globalAlpha = o.a || .3; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  if (o.vig) { const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W, H) * .3, W/2, H/2, Math.max(W, H) * .72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${.75 * o.vig})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
+  if (o.grain) { ctx.globalAlpha = .12; ctx.globalCompositeOperation = 'overlay'; const ox = (t * 997 % 256) | 0, oy = (t * 577 % 256) | 0;
+    ctx.translate(-ox, -oy); ctx.fillStyle = ctx.createPattern(noiseTile(), 'repeat'); ctx.fillRect(0, 0, W + 256, H + 256); }
+  ctx.restore();
+}
+function heartPath(ctx, x, y, s){
+  ctx.moveTo(x, y + s*.3);
+  ctx.bezierCurveTo(x, y, x - s*.5, y, x - s*.5, y + s*.3); ctx.bezierCurveTo(x - s*.5, y + s*.6, x, y + s*.8, x, y + s);
+  ctx.bezierCurveTo(x, y + s*.8, x + s*.5, y + s*.6, x + s*.5, y + s*.3); ctx.bezierCurveTo(x + s*.5, y, x, y, x, y + s*.3);
+}
+function heart(ctx, x, y, s){ ctx.beginPath(); heartPath(ctx, x, y, s); ctx.fill(); }
+// Effects: drawn ones + emoji ones ([label, emojis, 'up'|'down'])
+const EFFECTS = {sparkle:'✨ ચમક', hearts:'❤️ દિલ', confetti:'🎉 કોન્ફેટી', snow:'❄️ બરફ', rain:'🌧 વરસાદ', petals:'🌸 ફૂલની પાંખડી',
+  fireflies:'🪔 આગિયા / દીવા લાઇટ', bokeh:'🔵 Bokeh લાઇટ', stars:'⭐ ટમટમતા તારા', bubbles:'🫧 પરપોટા', fireworks:'🎆 ફટાકડા',
+  lightleak:'🌈 Light Leak (ફિલ્મી પ્રકાશ)', gold:'🟡 ગોલ્ડ ચમક', fog:'🌫 ધુમ્મસ', rays:'☀️ સૂર્યનાં કિરણો', lightning:'⚡ વીજળી',
+  scratches:'🎞 જૂની ફિલ્મ', none:'કંઈ નહીં'};
+const EMOJI_FX = {balloons:['🎈 ફુગ્ગા',['🎈','🎈','🎈'],'up'], roses:['🌹 ગુલાબ',['🌹','🥀','🌹'],'down'], butterflies:['🦋 પતંગિયા',['🦋'],'up'],
+  leaves:['🍁 પાંદડાં',['🍂','🍁'],'down'], kites:['🪁 પતંગ (ઉત્તરાયણ)',['🪁'],'up'], marigold:['🌼 ગલગોટા',['🌼','🌻'],'down'],
+  money:['💸 પૈસાનો વરસાદ',['💸','💵','💰'],'down'], firemoji:['🔥 આગ',['🔥'],'up'], love:['😍 લવ ઇમોજી',['😍','🥰','😘','💖'],'up'],
+  party:['🥳 પાર્ટી',['🥳','🎊','🎉','🎂'],'down'], starsE:['🌟 સ્ટાર',['⭐','🌟','💫'],'down'], diya:['🪔 દિવાળી દીવા',['🪔','✨','🎇'],'up'],
+  music:['🎵 મ્યુઝિક',['🎵','🎶'],'up'], cricket:['🏏 ક્રિકેટ',['🏏','🏆','🏏'],'down'], flowers:['💐 ફૂલ',['🌸','🌺','🌷','💐'],'down'], crown:['👑 રાજા',['👑','💎'],'down']};
+Object.entries(EMOJI_FX).forEach(([k, v]) => EFFECTS[k] = v[0]);
 function makeParts(fx, W, H){
-  const n = {sparkle:70, hearts:28, confetti:90, snow:110, rain:160, petals:40, fireflies:45, bokeh:22, none:0}[fx] || 0;
-  const C = ['#ff4d6d','#ffd60a','#4cc9f0','#80ed99','#f72585','#ff9f1c','#ffffff'];
-  return Array.from({length: n}, () => ({x:Math.random()*W, y:Math.random()*H, v:.3 + Math.random()*1.2, r:1 + Math.random()*2.5, ph:Math.random()*6,
-    a:Math.random()*6, c:C[Math.floor(Math.random()*C.length)], s:.6 + Math.random()*.8}));
+  const n = {sparkle:70, hearts:28, confetti:90, snow:110, rain:160, petals:40, fireflies:45, bokeh:22, stars:90, bubbles:30, gold:120, fog:10, rays:7, scratches:6, lightleak:3, fireworks:0, lightning:1, none:0}[fx] ?? (EMOJI_FX[fx] ? 22 : 0);
+  const C = ['#ff4d6d','#ffd60a','#4cc9f0','#80ed99','#f72585','#ff9f1c','#ffffff'], em = EMOJI_FX[fx] ? EMOJI_FX[fx][1] : null;
+  const P = Array.from({length: n}, () => ({x:Math.random()*W, y:Math.random()*H, v:.3 + Math.random()*1.2, r:1 + Math.random()*2.5, ph:Math.random()*6,
+    a:Math.random()*6, c:C[Math.floor(Math.random()*C.length)], s:.6 + Math.random()*.8, ch: em ? em[Math.floor(Math.random()*em.length)] : ''}));
+  P.sp = []; P.flash = 0; P.next = 1.5;
+  return P;
 }
 function drawParts(ctx, fx, P, t, W, H){
-  const u = Math.min(W, H) / 720;
-  ctx.save();
+  const u = Math.min(W, H) / 720, em = EMOJI_FX[fx];
+  ctx.save(); ctx.filter = 'none';
   if (fx === 'rain') { ctx.fillStyle = 'rgba(0,10,30,.18)'; ctx.fillRect(0, 0, W, H); }
+  if (fx === 'lightleak') ctx.globalCompositeOperation = 'screen';
+  if (fx === 'fireworks') {
+    if (Math.random() < .05 || !P.sp.length) { const cx = W * (.15 + Math.random() * .7), cy = H * (.1 + Math.random() * .4), col = ['#ff4d6d','#ffd60a','#4cc9f0','#80ed99','#f72585','#fff'][Math.floor(Math.random()*6)];
+      for (let k = 0; k < 46; k++) { const ang = k / 46 * Math.PI * 2, sp = (2 + Math.random() * 3) * u; P.sp.push({x:cx, y:cy, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp, l:1, c:col}); } }
+    ctx.globalCompositeOperation = 'lighter';
+    P.sp = P.sp.filter(q => q.l > 0);
+    for (const q of P.sp) { q.x += q.vx; q.y += q.vy; q.vy += .05*u; q.vx *= .985; q.l -= .014; ctx.globalAlpha = Math.max(0, q.l); ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, 2.4*u, 0, 7); ctx.fill(); }
+  }
+  if (fx === 'lightning') {
+    if (t > P.next) { P.flash = 1; P.next = t + 2 + Math.random() * 3; P.bolt = (() => { const pts = [[W*(.2 + Math.random()*.6), 0]]; while (pts[pts.length-1][1] < H*.7) { const l = pts[pts.length-1]; pts.push([l[0] + (Math.random()-.5)*W*.12, l[1] + H*(.05 + Math.random()*.07)]); } return pts; })(); }
+    if (P.flash > 0) { ctx.globalAlpha = P.flash * .6; ctx.fillStyle = '#e8f0ff'; ctx.fillRect(0, 0, W, H);
+      if (P.bolt) { ctx.globalAlpha = P.flash; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4*u; ctx.shadowColor = '#9cf'; ctx.shadowBlur = 20*u; ctx.beginPath(); P.bolt.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.shadowBlur = 0; }
+      P.flash -= .06; }
+    else { ctx.globalAlpha = .25; ctx.fillStyle = '#000814'; ctx.fillRect(0, 0, W, H); }
+  }
   for (const p of P) {
+    if (em) { const dir = em[2] === 'up' ? -1 : 1; p.y += dir * (.8 + p.v) * 1.6 * u; p.x += Math.sin(t*1.3 + p.ph) * 1.2;
+      if (dir < 0 && p.y < -60) { p.y = H + 40; p.x = Math.random()*W; } if (dir > 0 && p.y > H + 60) { p.y = -40; p.x = Math.random()*W; }
+      ctx.globalAlpha = .92; ctx.font = `${Math.round(34*u*p.s)}px system-ui, "Noto Color Emoji", sans-serif`; ctx.textAlign = 'center';
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(t + p.ph) * .3); ctx.fillText(p.ch, 0, 0); ctx.restore(); continue; }
     if (fx === 'sparkle') { p.y -= p.v; if (p.y < -5) { p.y = H + 5; p.x = Math.random()*W; }
       ctx.globalAlpha = .35 + .65*Math.abs(Math.sin(t*2 + p.ph)); ctx.fillStyle = p.r > 2.4 ? '#27c4ff' : '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r*u*1.3, 0, 7); ctx.fill(); }
     else if (fx === 'hearts') { p.y -= p.v*1.4*u; p.x += Math.sin(t*1.5 + p.ph)*.6; if (p.y < -40) { p.y = H + 30; p.x = Math.random()*W; }
@@ -1647,21 +1767,81 @@ function drawParts(ctx, fx, P, t, W, H){
       ctx.beginPath(); ctx.arc(p.x, p.y, (2 + p.r*.8)*u, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
     else if (fx === 'bokeh') { p.y -= p.v*.4; p.x += Math.sin(t*.3 + p.ph)*.3; if (p.y < -60) { p.y = H + 60; p.x = Math.random()*W; }
       ctx.globalAlpha = .12 + .1*Math.sin(t + p.ph); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, (25 + p.r*12)*u, 0, 7); ctx.fill(); }
+    else if (fx === 'stars') { const tw = Math.abs(Math.sin(t*1.8 + p.ph)); ctx.globalAlpha = .25 + .75*tw; ctx.fillStyle = '#fff'; const r = (1 + p.r*.9)*u*(.6 + tw*.6);
+      ctx.beginPath(); ctx.moveTo(p.x, p.y - r*3); ctx.lineTo(p.x + r*.6, p.y - r*.6); ctx.lineTo(p.x + r*3, p.y); ctx.lineTo(p.x + r*.6, p.y + r*.6); ctx.lineTo(p.x, p.y + r*3); ctx.lineTo(p.x - r*.6, p.y + r*.6); ctx.lineTo(p.x - r*3, p.y); ctx.lineTo(p.x - r*.6, p.y - r*.6); ctx.closePath(); ctx.fill(); }
+    else if (fx === 'bubbles') { p.y -= (.7 + p.v)*u; p.x += Math.sin(t*1.4 + p.ph)*.8; if (p.y < -40) { p.y = H + 40; p.x = Math.random()*W; }
+      const r = (10 + p.r*7)*u; ctx.globalAlpha = .55; ctx.strokeStyle = '#e0f7ff'; ctx.lineWidth = 1.5*u; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.stroke();
+      ctx.globalAlpha = .6; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x - r*.35, p.y - r*.35, r*.18, 0, 7); ctx.fill(); }
+    else if (fx === 'gold') { p.y -= p.v*.5; p.x += Math.sin(t + p.ph)*.4; if (p.y < -5) { p.y = H + 5; p.x = Math.random()*W; }
+      ctx.globalAlpha = .4 + .6*Math.abs(Math.sin(t*3 + p.ph)); ctx.fillStyle = p.ph > 3 ? '#ffd700' : '#ffec8b'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r*.8*u, 0, 7); ctx.fill(); }
+    else if (fx === 'fog') { p.x += (.3 + p.v*.3)*u; if (p.x > W + 300*u) p.x = -300*u;
+      const r = (180 + p.r*60)*u, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(p.x - r, p.y - r, r*2, r*2); }
+    else if (fx === 'rays') { const ang = -0.9 + p.ph*.12 + Math.sin(t*.4 + p.ph)*.05; ctx.globalAlpha = .07 + .05*Math.sin(t + p.ph);
+      ctx.fillStyle = '#fff6d5'; ctx.beginPath(); ctx.moveTo(-W*.05, -H*.05); ctx.lineTo(Math.cos(ang)*W*2, Math.sin(ang + 1.6)*H*2); ctx.lineTo(Math.cos(ang + .08)*W*2, Math.sin(ang + 1.68)*H*2); ctx.closePath(); ctx.fill(); }
+    else if (fx === 'scratches') { if (Math.random() < .5) { ctx.globalAlpha = .35; ctx.strokeStyle = Math.random() < .5 ? '#fff' : '#000'; ctx.lineWidth = 1.2*u; const x = Math.random()*W; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + (Math.random()-.5)*10, H); ctx.stroke(); }
+      ctx.globalAlpha = .5; ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(Math.random()*W, Math.random()*H, Math.random()*2.5*u, 0, 7); ctx.fill(); }
+    else if (fx === 'lightleak') { const x = W*(.5 + .5*Math.sin(t*.35 + p.ph)), y = H*(.5 + .45*Math.cos(t*.27 + p.a)), r = Math.max(W, H)*.55;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, ['rgba(255,140,60,.45)','rgba(255,60,120,.4)','rgba(255,210,90,.4)'][Math.floor(p.ph) % 3]); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   }
   ctx.restore();
 }
+// Transitions (next photo coming in)
+const TRANS_L = {mix:'✨ Mix (બધા)', fade:'Fade', slide:'⬅ Slide', slideUp:'⬆ Slide Up', slideDown:'⬇ Slide Down', push:'👉 Push', zoom:'🔍 Zoom In', zoomOut:'🔎 Zoom Out',
+  flash:'⚡ Flash', burn:'🔥 Burn (આગ જેવો પ્રકાશ)', blur:'💨 Blur', spin:'🌀 Spin', wipe:'🧹 Wipe', wipeDown:'🧹 Wipe Down', circle:'⭕ ગોળ', heart:'❤️ દિલ આકાર',
+  diamond:'💎 Diamond', blinds:'🪟 Blinds (પટ્ટા)', split:'🚪 દરવાજો (Split)', glitch:'📺 Glitch'};
+const TRANS_MIX = ['fade','slide','zoom','circle','blur','heart','push','glitch','spin','diamond','wipe','burn','blinds','split','flash','slideUp'];
+function drawTrans(ctx, tr, a, cur, nxt, fc, fn, W, H, flt){
+  const clip = path => { ctx.save(); ctx.beginPath(); path(ctx); ctx.clip(); cover(ctx, nxt, W, H, fn.s, 0, 0, 0, 1); ctx.restore(); };
+  switch (tr) {
+    case 'slide': cover(ctx, nxt, W, H, fn.s, (1-a)*W, 0, 0, 1); break;
+    case 'slideUp': cover(ctx, nxt, W, H, fn.s, 0, (1-a)*H, 0, 1); break;
+    case 'slideDown': cover(ctx, nxt, W, H, fn.s, 0, -(1-a)*H, 0, 1); break;
+    case 'push': ctx.save(); ctx.filter = 'none'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); cover(ctx, cur, W, H, fc.s, fc.dx - a*W, fc.dy, fc.r, 1); cover(ctx, nxt, W, H, fn.s, (1-a)*W, 0, 0, 1); break;
+    case 'zoom': cover(ctx, nxt, W, H, 1.6 - .6*a, 0, 0, 0, a); break;
+    case 'zoomOut': cover(ctx, nxt, W, H, .45 + .55*a + (fn.s - 1), 0, 0, 0, Math.min(1, a*1.5)); break;
+    case 'flash': cover(ctx, nxt, W, H, fn.s, 0, 0, 0, a); ctx.save(); ctx.filter = 'none'; ctx.fillStyle = `rgba(255,255,255,${Math.sin(a*Math.PI)*.75})`; ctx.fillRect(0, 0, W, H); ctx.restore(); break;
+    case 'burn': { cover(ctx, nxt, W, H, fn.s, 0, 0, 0, a); const g = Math.sin(a*Math.PI); ctx.save(); ctx.filter = 'none'; ctx.globalCompositeOperation = 'screen';
+      const gr = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W, H)*.7); gr.addColorStop(0, `rgba(255,220,120,${g})`); gr.addColorStop(1, `rgba(255,80,0,${g*.6})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.restore(); break; }
+    case 'blur': ctx.save(); ctx.filter = (flt === 'none' ? '' : flt + ' ') + `blur(${((1-a)*14).toFixed(1)}px)`; cover(ctx, nxt, W, H, fn.s, 0, 0, 0, a); ctx.restore(); break;
+    case 'spin': cover(ctx, nxt, W, H, .5 + .5*a + (fn.s - 1), 0, 0, (1-a)*1.4, a); break;
+    case 'wipe': clip(x => x.rect(0, 0, W*a, H)); break;
+    case 'wipeDown': clip(x => x.rect(0, 0, W, H*a)); break;
+    case 'circle': clip(x => x.arc(W/2, H/2, Math.hypot(W, H)/2*a, 0, Math.PI*2)); break;
+    case 'heart': { const s = Math.hypot(W, H)*1.7*a; clip(x => heartPath(x, W/2, H/2 - s*.45, s)); break; }
+    case 'diamond': { const r = Math.hypot(W, H)*a*.75; clip(x => { x.moveTo(W/2, H/2 - r); x.lineTo(W/2 + r, H/2); x.lineTo(W/2, H/2 + r); x.lineTo(W/2 - r, H/2); x.closePath(); }); break; }
+    case 'blinds': { const n = 8, h = H/n; clip(x => { for (let k = 0; k < n; k++) x.rect(0, k*h, W, h*a); }); break; }
+    case 'split': clip(x => x.rect(W/2 - W/2*a, 0, W*a, H)); break;
+    case 'glitch': cover(ctx, nxt, W, H, fn.s, 0, 0, 0, a);
+      if (a < .9) { ctx.save(); ctx.filter = 'none'; for (let k = 0; k < 6; k++) { const y = Math.random()*H, h = H*(.02 + Math.random()*.06), dx = (Math.random()-.5)*W*.14*(1-a); try { ctx.drawImage(ctx.canvas, 0, y, W, h, dx, y, W, h); } catch(e) {} }
+        ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .25*(1-a); ctx.fillStyle = k2(); ctx.fillRect(0, 0, W, H); ctx.restore(); }
+      break;
+    default: cover(ctx, nxt, W, H, fn.s, fn.dx, fn.dy, fn.r, a);
+  }
+  function k2(){ return Math.random() < .5 ? '#f0f' : '#0ff'; }
+}
 // title / caption text with style
+const TEXT_L = {glow:'💡 Glow', neon:'🟣 Neon', typewriter:'⌨️ Typewriter', bounce:'🏀 Bounce', pop:'💥 Pop', slideup:'⬆ Slide Up', gold:'🥇 Gold',
+  fire:'🔥 Fire', rainbow:'🌈 Rainbow', shadow3d:'🧱 3D', outline:'✏️ Outline'};
 function styledText(ctx, text, x, y, size, maxW, style, color, a, prog){
   if (!text || a <= 0) return;
-  ctx.save(); ctx.globalAlpha = Math.min(1, a);
+  ctx.save(); ctx.filter = 'none'; ctx.globalAlpha = Math.min(1, a);
   ctx.font = `800 ${size}px system-ui, "Noto Sans Gujarati", sans-serif`; ctx.textAlign = 'center';
-  let tx = text, yy = y;
+  let tx = text, yy = y; const lh = size * 1.2;
   if (style === 'typewriter') { const ch = Array.from(text); tx = ch.slice(0, Math.max(1, Math.ceil(ch.length * Math.min(1, prog * 1.8)))).join(''); }
   if (style === 'bounce') yy = y - Math.abs(Math.sin(Math.min(1, prog * 1.5) * Math.PI * 2.5)) * size * .5 * (1 - Math.min(1, prog * 1.5));
-  if (style === 'neon') { ctx.shadowColor = color; ctx.shadowBlur = 30 + 10*Math.sin(prog*40); ctx.lineWidth = Math.max(2, size*.06); ctx.strokeStyle = color; ctx.fillStyle = '#fff'; }
-  else { ctx.shadowColor = color; ctx.shadowBlur = 25; ctx.fillStyle = '#fff'; }
-  if (style === 'neon') { ctx.save(); ctx.globalAlpha *= .9; wrapStroke(ctx, tx, x, yy, maxW, size * 1.2); ctx.restore(); }
-  wrap(ctx, tx, x, yy, maxW, size * 1.2);
+  if (style === 'slideup') { const e = Math.min(1, prog * 3); yy = y + (1 - e*(2 - e)) * size * 1.6; }
+  if (style === 'pop') { const e = Math.min(1, prog * 3.5), sc = e < 1 ? 1 + Math.sin(e * Math.PI) * .35 - (1 - e) : 1; ctx.translate(x, yy); ctx.scale(Math.max(.01, sc), Math.max(.01, sc)); ctx.translate(-x, -yy); }
+  const grad = cs => { const g = ctx.createLinearGradient(x - maxW/2, 0, x + maxW/2, 0); cs.forEach((c, i) => g.addColorStop(i / (cs.length - 1), c)); return g; };
+  ctx.fillStyle = '#fff'; ctx.shadowColor = color; ctx.shadowBlur = 25;
+  if (style === 'neon') { ctx.shadowBlur = 30 + 10*Math.sin(prog*40); ctx.lineWidth = Math.max(2, size*.06); ctx.strokeStyle = color; wrapStroke(ctx, tx, x, yy, maxW, lh); }
+  if (style === 'gold') { ctx.fillStyle = grad(['#b8860b','#ffd700','#fff3b0','#ffd700','#b8860b']); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 12; }
+  if (style === 'fire') { const g = ctx.createLinearGradient(0, yy - size, 0, yy + size*.2); g.addColorStop(0, '#ffef9a'); g.addColorStop(.5, '#ff9f1c'); g.addColorStop(1, '#e63946'); ctx.fillStyle = g; ctx.shadowColor = '#ff6b00'; ctx.shadowBlur = 25 + 12*Math.abs(Math.sin(prog*30)); }
+  if (style === 'rainbow') { const o = (prog * 360) % 360; ctx.fillStyle = grad([0, 60, 120, 180, 240, 300].map(h => `hsl(${(h + o) % 360},90%,62%)`)); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 10; }
+  if (style === 'shadow3d') { ctx.shadowBlur = 0; ctx.fillStyle = color; for (let k = 6; k > 0; k--) wrap(ctx, tx, x + k*size*.025, yy + k*size*.025, maxW, lh); ctx.fillStyle = '#fff'; }
+  if (style === 'outline') { ctx.shadowBlur = 0; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, size*.14); ctx.strokeStyle = '#000'; wrapStroke(ctx, tx, x, yy, maxW, lh); ctx.fillStyle = '#ffe600'; }
+  wrap(ctx, tx, x, yy, maxW, lh);
   ctx.restore();
 }
 function wrapStroke(ctx, text, x, y, maxW, lh){
@@ -1678,7 +1858,6 @@ function captionPill(ctx, text, W, H, a){
   ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(text, W / 2, H * .88, W * .86);
   ctx.restore();
 }
-const TRANS = ['fade','slide','zoom','fade','flash'];
 
 function pickMime(){
   const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
@@ -2097,6 +2276,7 @@ function showPy(box, r){
   if (!box.children.length) box.innerHTML = '<div class="pyout">✅ કોડ ચાલી ગયો (કોઈ output નથી — print() વાપરો)</div>';
 }
 function addRunBtns(b){
+  addActBar(b);
   b.querySelectorAll('pre').forEach(pre => {
     const lang = pre.dataset.lang || '', code = pre.innerText;
     const isPy = /^(python|py|python3)$/.test(lang) || (!lang && /^\s*(import |from |print\(|def )/m.test(code));
@@ -2269,6 +2449,57 @@ async function localEdit(bub, im, ep, region, rc){
   ox.drawImage(lay, 0, 0);
   window.lastEngine = 'સ્માર્ટ એડિટ · ફક્ત ' + REG_GU[region] + ' બદલ્યું · ચહેરો અને બેકગ્રાઉન્ડ અસલી';
   return orig.toDataURL('image/jpeg', .93);
+}
+
+// ================= More features: Deep thinking, Memory, PDF, answer tools, HTML preview =================
+let deepOn = store.get('naiqora_deep') === '1';
+function drawDeep(){ const b = $('#deepBtn'); b.style.borderColor = deepOn ? 'var(--cyan)' : ''; b.style.color = deepOn ? '#fff' : ''; b.textContent = deepOn ? '🧠 Deep ✓' : '🧠 Deep'; }
+$('#deepBtn').onclick = () => { deepOn = !deepOn; store.set('naiqora_deep', deepOn ? '1' : '0'); drawDeep();
+  add('bot', deepOn ? '🧠 <b>Deep mode ચાલુ:</b> હવે AI વધુ ઊંડું વિચારીને જવાબ આપશે (થોડો વધુ સમય લાગે). બંધ કરવા ફરી દબાવો.' : '⚡ Deep mode બંધ: ઝડપી જવાબ.'); };
+drawDeep();
+function userMem(){
+  const m = (store.get('naiqora_mem') || '').trim(), i = (store.get('naiqora_ins') || '').trim();
+  return (m ? `\nWHAT THE USER TOLD YOU TO REMEMBER ABOUT THEM (use it when relevant): ${m}` : '') + (i ? `\nUSER'S STANDING INSTRUCTIONS (always follow): ${i}` : '');
+}
+{ const sd = $('#dlg'); const fill = () => { $('#memTxt').value = store.get('naiqora_mem') || ''; $('#insTxt').value = store.get('naiqora_ins') || ''; };
+  fill(); new MutationObserver(fill).observe(sd, {attributes:true, attributeFilter:['open']});
+  $('#saveKey').addEventListener('click', () => { store.set('naiqora_mem', $('#memTxt').value.trim()); store.set('naiqora_ins', $('#insTxt').value.trim()); }); }
+// PDF reader (pdf.js)
+let pdfP = null;
+function loadPdfJs(){
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return pdfP || (pdfP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(pdfjsLib); };
+    sc.onerror = () => { pdfP = null; rej(new Error('pdfjs')); }; document.head.appendChild(sc); }));
+}
+async function readPdf(f){
+  const L = await loadPdfJs(), doc = await L.getDocument({data: await f.arrayBuffer()}).promise; let out = '';
+  for (let i = 1; i <= Math.min(doc.numPages, 60); i++) { const pg = await doc.getPage(i), c = await pg.getTextContent(); out += `\n[પાનું ${i}]\n` + c.items.map(x => x.str).join(' '); if (out.length > 40000) break; }
+  if (out.replace(/\[પાનું \d+\]|\s/g, '').length < 20) throw new Error('empty');
+  return out.trim();
+}
+// Under every answer: copy / download / speak ; HTML code -> live preview
+function dlText(name, text){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'text/plain;charset=utf-8'})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+function addActBar(b){
+  const txt = b.innerText.trim();
+  if (txt.length > 60 && !b.querySelector('.actbar') && !b.querySelector('video,canvas')) {
+    const bar = document.createElement('div'); bar.className = 'runbar actbar';
+    bar.innerHTML = '<button>📋 કોપી</button><button>📄 ફાઇલ</button><button>🔊 સાંભળો</button>';
+    bar.children[0].onclick = async e => { try { await navigator.clipboard.writeText(txt); e.target.textContent = '✅ થઈ ગયું'; } catch (_) { e.target.textContent = '⚠️'; } };
+    bar.children[1].onclick = () => dlText('NAIQORA-' + Date.now() + '.txt', txt);
+    bar.children[2].onclick = e => { const ss = window.speechSynthesis; if (!ss) return; if (ss.speaking) { ss.cancel(); e.target.textContent = '🔊 સાંભળો'; return; }
+      const u = new SpeechSynthesisUtterance(txt.slice(0, 3000)); u.lang = /[઀-૿]/.test(txt) ? 'gu-IN' : /[ऀ-ॿ]/.test(txt) ? 'hi-IN' : 'en-IN'; u.onend = () => { e.target.textContent = '🔊 સાંભળો'; }; e.target.textContent = '⏹ બંધ'; ss.speak(u); };
+    b.appendChild(bar);
+  }
+  b.querySelectorAll('pre').forEach(pre => {
+    const code = pre.innerText, lang = pre.dataset.lang || '';
+    if (!(/^(html|htm)$/i.test(lang) || /^\s*<!doctype html|^\s*<html/i.test(code)) || pre.dataset.pv) return; pre.dataset.pv = 1;
+    const bar = document.createElement('div'); bar.className = 'runbar'; bar.innerHTML = '<button>▶ પ્રિવ્યૂ જુઓ</button><button>⬇ HTML ફાઇલ</button>';
+    const box = document.createElement('div');
+    bar.children[0].onclick = () => { box.innerHTML = '<iframe sandbox="allow-scripts" style="width:100%;height:60vh;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px"></iframe>'; box.firstChild.srcdoc = code; };
+    bar.children[1].onclick = () => dlText('NAIQORA-page.html', code);
+    pre.after(bar, box);
+  });
 }
 
 // ================= ✨ Pro engine (Puter: Nano Banana photos + Seedance / Kling videos) =================
