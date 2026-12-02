@@ -59,7 +59,11 @@ main{flex:1;overflow-y:auto;padding:16px}
 .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
 @keyframes b{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
 footer{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(5,11,31,.9)}
-.modes{display:flex;gap:6px;max-width:820px;margin:0 auto 8px}
+.modes{display:none;flex-wrap:wrap;gap:6px;max-width:820px;margin:0 auto 8px}
+footer.mopen .modes{display:flex}
+.mode{flex:0 0 auto!important;padding:8px 12px!important}
+.mbar{max-width:820px;margin:0 auto 6px;display:flex;align-items:center;gap:8px}
+.mchip{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer}
 .mode{flex:1;min-width:0;white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px;cursor:pointer;font-size:14px}
 .mode.on{color:#fff;border-color:var(--cyan);background:var(--panel2);box-shadow:0 0 12px rgba(39,196,255,.3)}
 .inp{display:flex;gap:6px;max-width:820px;margin:0 auto}
@@ -217,11 +221,13 @@ input[type=range]{width:100%}
 </div></main>
 
 <footer>
-  <div class="modes">
+  <div class="mbar"><button id="modeChip" class="mchip">💬 Chat ▾</button><span id="mhint"></span></div>
+  <div class="modes" id="modesBox">
     <button class="mode on" data-mode="chat">💬 Chat</button>
     <button class="mode" data-mode="image">🎨 Image</button>
     <button class="mode" data-mode="expert">🎓 Expert</button>
     <button class="mode" data-mode="video">🎬 Video</button>
+    <button class="mode" id="camBtn" type="button">📸 કેમેરા</button>
     <button class="mode" style="border-style:dashed" id="deepBtn" title="ઊંડું વિચારીને જવાબ">🧠 Deep</button>
   </div>
   <div class="sizes" id="sizes" hidden>📐 સાઇઝ:
@@ -233,7 +239,7 @@ input[type=range]{width:100%}
   <div id="prev" class="prev" hidden></div>
   <div id="ideas" class="ideas" hidden></div>
   <div class="inp">
-    <label class="att" title="Camera">📸<input type="file" id="cam" accept="image/*" capture="environment" hidden></label>
+    <input type="file" id="cam" accept="image/*" capture="environment" hidden>
     <label class="att" title="Photo / File">📎<input type="file" id="file" multiple accept="image/*,.pdf,.txt,.md,.csv,.json,.html,.css,.js,.py,.java,.c,.cpp,.xml" hidden></label>
     <textarea id="q" rows="1" placeholder="NAIQORA ને પૂછો..."></textarea>
     <button class="att" id="mic" title="બોલીને લખો / Voice">🎤</button>
@@ -269,6 +275,8 @@ input[type=range]{width:100%}
   <p><small>બધું key વગર ફ્રી ચાલે છે. વધુ ઝડપી અને સારા ફોટા, તથા લખાણથી AI વિડિઓ માટે <b>enter.pollinations.ai</b> પરથી key લઈને અહીં નાખી શકો.</small></p>
   <label class="l">🎤 બોલવાની ભાષા / Voice language</label>
   <select id="vlang"><option value="gu-IN">ગુજરાતી</option><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select>
+  <label class="l">🔊 ખોટા બોલાતા શબ્દો સુધારો (દર લીટીમાં એક: ખોટો=સાચો ઉચ્ચાર)</label>
+  <textarea id="fixTxt" rows="2" placeholder="કરોડ=કરો ડ"></textarea>
   <label class="l">🧠 મારા વિશે યાદ રાખ (Memory)</label>
   <textarea id="memTxt" rows="3" maxlength="800" placeholder="જેમ કે: હું સુરતમાં રહું છું, ધોરણ 12 માં ભણું છું, મને ક્રિકેટ ગમે છે"></textarea>
   <label class="l">📌 હંમેશાં આ રીતે જવાબ આપ (Custom instructions)</label>
@@ -591,7 +599,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'greet') return openGS();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
 });
-document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+document.querySelectorAll('.mode[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
   if (c.dataset.act === 'cam') return $('#cam').click();
   if (c.dataset.act === 'video') return openVM();
@@ -1534,11 +1542,32 @@ $('#mic').onclick = () => {
   rec.onerror = () => { rec = null; $('#mic').classList.remove('rec'); };
   $('#mic').classList.add('rec'); rec.start();
 };
+// Make text easy for the phone's voice: no symbols/emoji, numbers as words, fix words it says wrongly
+const GU_ONES = ['શૂન્ય','એક','બે','ત્રણ','ચાર','પાંચ','છ','સાત','આઠ','નવ','દસ','અગિયાર','બાર','તેર','ચૌદ','પંદર','સોળ','સત્તર','અઢાર','ઓગણીસ','વીસ'];
+const GU_N = ["એક", "બે", "ત્રણ", "ચાર", "પાંચ", "છ", "સાત", "આઠ", "નવ", "દસ", "અગિયાર", "બાર", "તેર", "ચૌદ", "પંદર", "સોળ", "સત્તર", "અઢાર", "ઓગણીસ", "વીસ", "એકવીસ", "બાવીસ", "ત્રેવીસ", "ચોવીસ", "પચ્ચીસ", "છવ્વીસ", "સત્તાવીસ", "અઠ્ઠાવીસ", "ઓગણત્રીસ", "ત્રીસ", "એકત્રીસ", "બત્રીસ", "તેત્રીસ", "ચોત્રીસ", "પાંત્રીસ", "છત્રીસ", "સાડત્રીસ", "આડત્રીસ", "ઓગણચાલીસ", "ચાલીસ", "એકતાલીસ", "બેતાલીસ", "ત્રેતાલીસ", "ચુંમાલીસ", "પિસ્તાલીસ", "છેતાલીસ", "સુડતાલીસ", "અડતાલીસ", "ઓગણપચાસ", "પચાસ", "એકાવન", "બાવન", "ત્રેપન", "ચોપન", "પંચાવન", "છપ્પન", "સત્તાવન", "અઠ્ઠાવન", "ઓગણસાઠ", "સાઠ", "એકસઠ", "બાસઠ", "ત્રેસઠ", "ચોસઠ", "પાંસઠ", "છાસઠ", "સડસઠ", "અડસઠ", "ઓગણોતેર", "સિત્તેર", "એકોતેર", "બોતેર", "તોતેર", "ચુંમોતેર", "પંચોતેર", "છોતેર", "સિત્યોતેર", "ઇઠ્યોતેર", "ઓગણએંશી", "એંશી", "એક્યાસી", "બ્યાસી", "ત્યાસી", "ચોર્યાસી", "પંચ્યાસી", "છ્યાસી", "સિત્યાસી", "અઠ્યાસી", "નેવ્યાસી", "નેવું", "એકાણું", "બાણું", "ત્રાણું", "ચોરાણું", "પંચાણું", "છન્નું", "સત્તાણું", "અઠ્ઠાણું", "નવ્વાણું"];
+function numWords(n){
+  if (n <= 20) return GU_ONES[n];
+  if (n < 100) return GU_N[n - 1];
+  if (n < 1000) return GU_ONES[Math.floor(n / 100)] + ' સો' + (n % 100 ? ' ' + numWords(n % 100) : '');
+  if (n < 100000) return numWords(Math.floor(n / 1000)) + ' હજાર' + (n % 1000 ? ' ' + numWords(n % 1000) : '');
+  if (n < 10000000) return numWords(Math.floor(n / 100000)) + ' લાખ' + (n % 100000 ? ' ' + numWords(n % 100000) : '');
+  return numWords(Math.floor(n / 10000000)) + ' કરોડ' + (n % 10000000 ? ' ' + numWords(n % 10000000) : '');
+}
+const SAY_FIX = {'કરોડ':'કરો ડ','કરોડો':'કરો ડો','ક્રિકેટ':'ક્રિકેટ','પ્રશ્ન':'પ્રશ્ન'};
+function speakFixes(){ const o = Object.assign({}, SAY_FIX); String(store.get('naiqora_sayfix') || '').split('\n').forEach(l => { const m = l.split('='); if (m.length === 2 && m[0].trim()) o[m[0].trim()] = m[1].trim(); }); return o; }
+function speakPrep(t){
+  let c = noCJK(String(t)).replace(/```[\s\S]*?```/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\|/g, ' ').replace(/[*_`#>~\-]{1,}/g, ' ')
+    .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]/gu, ' ').replace(/₹\s?([\d,]+)/g, '$1 રૂપિયા').replace(/%/g, ' ટકા');
+  const gu = /[\u0A80-\u0AFF]/.test(c);
+  if (gu) c = c.replace(/\d[\d,]*/g, m => { const n = parseInt(m.replace(/,/g, ''), 10); return n < 1e10 ? numWords(n) : m; });
+  if (gu) { const fx = speakFixes(); for (const k of Object.keys(fx)) c = c.split(k).join(fx[k]); }
+  return c.replace(/\s{2,}/g, ' ').trim().slice(0, 3000);
+}
 function speak(text, onEnd){
   if (!window.speechSynthesis) { onEnd && onEnd(); return; }
   speechSynthesis.cancel();
-  const clean = text.replace(/```[\s\S]*?```/g, ' ').replace(/[*_`#>]/g, '').slice(0, 3000);
-  const u = new SpeechSynthesisUtterance(clean);
+  const clean = speakPrep(text);
+  const u = new SpeechSynthesisUtterance(clean); u.rate = 0.92;
   u.lang = /[\u0A80-\u0AFF]/.test(clean) ? 'gu-IN' : /[\u0900-\u097F]/.test(clean) ? 'hi-IN' : 'en-IN';
   const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith(u.lang.slice(0, 2)));
   if (v) u.voice = v;
@@ -2565,19 +2594,28 @@ $('#gsMake').onclick = async () => {
 $('#gsDl').onclick = () => { if (!gsBlob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(gsBlob); a.download = 'NAIQORA-card-' + Date.now() + '.png'; document.body.appendChild(a); a.click(); a.remove(); };
 $('#gsSh').onclick = async () => { if (!gsBlob) return; try { const f = new File([gsBlob], 'NAIQORA-card.png', {type:'image/png'}); if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'શુભેચ્છા'}); else $('#gsNote').textContent = 'ℹ️ શેર ન ચાલ્યું, ડાઉનલોડ કરીને શેર કરો'; } catch (e) {} };
 
+
 // ================= More features: Deep thinking, Memory, PDF, answer tools, HTML preview =================
 let deepOn = store.get('naiqora_deep') === '1';
 function drawDeep(){ const b = $('#deepBtn'); b.style.borderColor = deepOn ? 'var(--cyan)' : ''; b.style.color = deepOn ? '#fff' : ''; b.textContent = deepOn ? '🧠 Deep ✓' : '🧠 Deep'; }
 $('#deepBtn').onclick = () => { deepOn = !deepOn; store.set('naiqora_deep', deepOn ? '1' : '0'); drawDeep();
   add('bot', deepOn ? '🧠 <b>Deep mode ચાલુ:</b> હવે AI વધુ ઊંડું વિચારીને જવાબ આપશે (થોડો વધુ સમય લાગે). બંધ કરવા ફરી દબાવો.' : '⚡ Deep mode બંધ: ઝડપી જવાબ.'); };
 drawDeep();
+// simple composer: one chip shows the mode, tap it to open the menu (like Claude)
+{ const ft = document.querySelector('footer'), chip = $('#modeChip');
+  const NAMES = {chat:'💬 Chat', image:'🎨 Image', expert:'🎓 Expert'};
+  const upd = () => { chip.textContent = (NAMES[mode] || '💬 Chat') + (deepOn ? ' · 🧠 Deep' : '') + (ft.classList.contains('mopen') ? ' ▴' : ' ▾'); };
+  chip.onclick = () => { ft.classList.toggle('mopen'); upd(); };
+  document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => { if (b.id === 'camBtn') $('#cam').click(); if (b.id !== 'deepBtn') ft.classList.remove('mopen'); setTimeout(upd, 0); }));
+  q.addEventListener('focus', () => { ft.classList.remove('mopen'); upd(); }); upd(); }
 function userMem(){
   const m = (store.get('naiqora_mem') || '').trim(), i = (store.get('naiqora_ins') || '').trim();
   return (m ? `\nWHAT THE USER TOLD YOU TO REMEMBER ABOUT THEM (use it when relevant): ${m}` : '') + (i ? `\nUSER'S STANDING INSTRUCTIONS (always follow): ${i}` : '');
 }
-{ const sd = $('#dlg'); const fill = () => { $('#memTxt').value = store.get('naiqora_mem') || ''; $('#insTxt').value = store.get('naiqora_ins') || ''; };
-  fill(); new MutationObserver(fill).observe(sd, {attributes:true, attributeFilter:['open']});
-  $('#saveKey').addEventListener('click', () => { store.set('naiqora_mem', $('#memTxt').value.trim()); store.set('naiqora_ins', $('#insTxt').value.trim()); }); }
+{ const sd = $('#dlg'); let fill = () => { $('#memTxt').value = store.get('naiqora_mem') || ''; $('#insTxt').value = store.get('naiqora_ins') || ''; };
+  const fill0 = fill; fill = () => { fill0(); $('#fixTxt').value = store.get('naiqora_sayfix') || ''; }; fill();
+  new MutationObserver(fill).observe(sd, {attributes:true, attributeFilter:['open']});
+  $('#saveKey').addEventListener('click', () => { store.set('naiqora_mem', $('#memTxt').value.trim()); store.set('naiqora_ins', $('#insTxt').value.trim()); store.set('naiqora_sayfix', $('#fixTxt').value.trim()); }); }
 // PDF reader (pdf.js)
 let pdfP = null;
 function loadPdfJs(){
@@ -2602,7 +2640,7 @@ function addActBar(b){
     bar.children[0].onclick = async e => { try { await navigator.clipboard.writeText(txt); e.target.textContent = '✅ થઈ ગયું'; } catch (_) { e.target.textContent = '⚠️'; } };
     bar.children[1].onclick = () => dlText('NAIQORA-' + Date.now() + '.txt', txt);
     bar.children[2].onclick = e => { const ss = window.speechSynthesis; if (!ss) return; if (ss.speaking) { ss.cancel(); e.target.textContent = '🔊 સાંભળો'; return; }
-      const u = new SpeechSynthesisUtterance(txt.slice(0, 3000)); u.lang = /[઀-૿]/.test(txt) ? 'gu-IN' : /[ऀ-ॿ]/.test(txt) ? 'hi-IN' : 'en-IN'; u.onend = () => { e.target.textContent = '🔊 સાંભળો'; }; e.target.textContent = '⏹ બંધ'; ss.speak(u); };
+      e.target.textContent = '⏹ બંધ'; speak(txt, () => { e.target.textContent = '🔊 સાંભળો'; }); };
     b.appendChild(bar);
   }
   b.querySelectorAll('pre').forEach(pre => {
