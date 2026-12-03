@@ -351,6 +351,7 @@ input[type=range]{width:100%}
         <option value="zoom">🔍 Zoom</option>
         <option value="pan">↔ Slide / Pan</option>
         <option value="spin">🌀 Spin</option>
+        <option value="depth">🧊 3D Depth (ફિલ્મી)</option>
         <option value="pulse">💓 Beat / Pulse</option>
         <option value="drama">🎬 Drama (ફિલ્મી)</option>
       </select></div>
@@ -1696,7 +1697,7 @@ const FX = {
 };
 const ANIM_L = {mix:'✨ Mix (બધા)', kenburns:'🎞 Ken Burns (ફિલ્મી ધીમું)', zoom:'🔍 Zoom', pan:'↔ Slide / Pan', spin:'🌀 Spin', pulse:'💓 Beat / Pulse',
   heartbeat:'❤️ Heartbeat', drama:'🎬 Drama (ફિલ્મી)', swing:'🎐 ઝૂલો (Swing)', shake:'📳 Shake', bounce:'🏀 Bounce', zoomRot:'🌪 Zoom + Rotate', orbit:'🪐 Orbit (ગોળ ફરે)', calm:'🧘 Calm (શાંત)', party:'🥳 Party (બધું ઝડપી)'};
-const STYLE = {mix:['zoomIn','panL','spin','zoomOut','panU','diag','orbit','swing'], kenburns:['zoomIn','panL','zoomOut','panR','diag','panD'], zoom:['zoomIn','zoomOut'],
+const STYLE = {depth:['depth'], mix:['depth','zoomIn','depth','panL','depth','zoomOut','depth','diag'], kenburns:['zoomIn','panL','zoomOut','panR','diag','panD'], zoom:['zoomIn','zoomOut'],
   pan:['panL','panU','panR','panD','diag'], spin:['spin'], pulse:['pulse'], heartbeat:['heartbeat'], drama:['drama','zoomOut','diag'], swing:['swing'], shake:['shake'],
   bounce:['bounce'], zoomRot:['zoomRot'], orbit:['orbit'], calm:['calm'], party:['heartbeat','shake','zoomRot','bounce','pulse']};
 // Colour looks: [label, css filter, overlay {g:[c1,c2] gradient, m: blend mode, a: alpha, dir:'d' diagonal, vig: vignette, grain}]
@@ -1939,6 +1940,26 @@ async function vmMake(){
   const endText = $('#vmEnd').value.trim(), caps = $('#vmCaps').value.split('|').map(x => x.trim());
   const glow = (window.vmPlan && /^#[0-9a-f]{3,8}$/i.test(window.vmPlan.color || '')) ? window.vmPlan.color : '#1e7bff';
   const cinema = $('#vmFilter').value === 'cinematic';
+  const LAY = [];
+  if (style.includes('depth')) {
+    for (let k = 0; k < vmImgs.length; k++) {
+      $('#vmNote').textContent = `🧊 3D ઊંડાઈ તૈયાર થઈ રહી છે... ફોટો ${k + 1}/${vmImgs.length}`;
+      try {
+        const src = vmImgs[k], sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, sc = Math.min(1, 1100 / Math.max(sw, sh)), w = Math.round(sw * sc), h = Math.round(sh * sc);
+        const base = mkC(w, h); base.getContext('2d').drawImage(src, 0, 0, w, h);
+        const bi = new Image(); bi.src = base.toDataURL('image/jpeg', .9); await bi.decode();
+        const mk = await personMaskOf(bi);
+        if (!mk) { LAY.push(null); continue; }
+        const t = mkC(48, Math.max(1, Math.round(48 * h / w))), tx = t.getContext('2d'); tx.drawImage(mk, 0, 0, t.width, t.height);
+        const d = tx.getImageData(0, 0, t.width, t.height).data; let a = 0; for (let q = 3; q < d.length; q += 4) a += d[q];
+        const cov = a / (d.length / 4) / 255;
+        if (cov < .04 || cov > .92) { LAY.push(null); continue; }
+        const fg = mkC(w, h), fx = fg.getContext('2d'); fx.drawImage(base, 0, 0); fx.globalCompositeOperation = 'destination-in'; fx.drawImage(mk, 0, 0, w, h);
+        const bg = mkC(w, h), bx = bg.getContext('2d'); bx.filter = `blur(${Math.max(6, Math.round(w / 45))}px) brightness(.82) saturate(1.15)`; bx.drawImage(base, -12, -12, w + 24, h + 24);
+        LAY.push({fg, bg});
+      } catch (e) { LAY.push(null); }
+    }
+  }
   const cv = $('#vmCanvas'); cv.width = W; cv.height = H; cv.style.display = 'block';
   const ctx = cv.getContext('2d');
   const bar = $('#vmBar'), barI = bar.querySelector('i'); bar.hidden = false;
@@ -1985,13 +2006,19 @@ async function vmMake(){
       if (typeof an !== 'undefined' && an && anBuf) { an.getByteFrequencyData(anBuf); let lo = 0; for (let k = 0; k < 12; k++) lo += anBuf[k]; lo /= 12 * 255; beat = Math.max(beat * .85, lo > .55 ? (lo - .55) * 2.2 : 0); }
       const kick = 1 + Math.min(.06, beat * .06);
       ctx.filter = flt;
-      let f = FX[style[i % style.length]](p, W, H);
-      cover(ctx, vmImgs[i], W, H, f.s * kick, f.dx, f.dy, f.r, 1);
+      const sk = style[i % style.length], Ly = sk === 'depth' ? LAY[i] : null;
+      let f = FX[sk === 'depth' ? 'zoomIn' : sk](p, W, H);
+      if (Ly) {
+        cover(ctx, Ly.bg, W, H, 1.16 + .05 * p, (.5 - p) * .05 * W, -(p - .5) * .02 * H, 0, 1);
+        ctx.save(); ctx.shadowColor = 'rgba(255,255,255,.35)'; ctx.shadowBlur = 26;
+        cover(ctx, Ly.fg, W, H, (1.03 + .12 * p) * kick, (p - .5) * .035 * W, (.5 - p) * .012 * H, 0, 1);
+        ctx.restore();
+      } else cover(ctx, vmImgs[i], W, H, f.s * kick, f.dx, f.dy, f.r, 1);
       // transition to next photo
       const left = (i+1)*seg - t;
       if (i < N - 1 && left < T) {
         const a = 1 - left / T, tr = transSel === 'mix' ? ['fade','slide','zoom','blur','flash','spin'][i % 6] : transSel;
-        f = FX[style[(i+1) % style.length]](0, W, H);
+        f = FX[style[(i+1) % style.length] === 'depth' ? 'zoomIn' : style[(i+1) % style.length]](0, W, H);
         if (tr === 'slide') cover(ctx, vmImgs[i+1], W, H, f.s, (1-a)*W, 0, 0, 1);
         else if (tr === 'zoom') cover(ctx, vmImgs[i+1], W, H, 1.6 - .6*a, 0, 0, 0, a);
         else if (tr === 'flash') { cover(ctx, vmImgs[i+1], W, H, f.s, 0, 0, 0, a); ctx.filter = 'none'; ctx.fillStyle = `rgba(255,255,255,${Math.sin(a*Math.PI)*.7})`; ctx.fillRect(0, 0, W, H); }
