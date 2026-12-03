@@ -689,6 +689,9 @@ function detect(t){
   if (W_IMAGE.test(s) && W_MAKE.test(s)) return 'image';
   return null;
 }
+const W_ASK = /(દવા|ગોળી|ટેબ્લેટ|કેપ્સ્યુલ|સિરપ|medicine|tablet|capsule|syrup|drug|dose|ડોઝ|આડઅસર|side effect|identify|ઓળખ|જાણવા|જાણવું|જાણકારી|શું છે|શેના માટે|શેની છે|શું લખ્યું|વાંચ|read|what is|what's|kya hai|क्या है|ingredient|સામગ્રી|expiry|એક્સપાયર|કિંમત|price|સમજાવ|explain|બતાવ.*શું|કઈ છે|કયો છે|કયું છે)/i;
+const W_DOEDIT = /(એડિટ|edit|બદલ|change|remove|કાઢ|હટાવ|background|બેકગ્રાઉન્ડ|બનાવ|make|convert|ફેરવ|style|anime|cartoon|filter|ફિલ્ટર|સુધાર|enhance|ક્લિયર|HD)/i;
+function wantsAsk(t){ return !!t && W_ASK.test(t) && !W_DOEDIT.test(t); }
 function wantsEdit(t){ const s = t.toLowerCase(); return (W_MAKE.test(s) || /(style|anime|cartoon|look|જેવો|જેવી|જેવું|જેવા|आवो|આવો|આવી|जैसा|जैसी)/.test(s)) && !/(solve|answer|જવાબ|સોલ્યુશન|ઉકેલ|हल|जवाब|શું છે|क्या है|what is)/.test(s); }
 
 // ---------- Own server (Cloudflare Worker + Google Gemini) ----------
@@ -986,6 +989,7 @@ async function go(){
   if (at && at.type === 'image') {
     const d = detect(t);
     if (window.PAPER_NOW) m = 'image';
+    else if (wantsAsk(t) && d !== 'video') m = 'image';
     else if (d === 'video') m = 'video';
     else if (mode === 'image' || d === 'image' || (t && wantsEdit(t)) || (at.extra && at.extra.length)) m = 'edit';
     else m = 'image';            // a question about the photo
@@ -1013,7 +1017,8 @@ async function run(b, m, t, at){
       let viaG = null;
       if (WORKER) {
         b.innerHTML = '📸 ફોટો જોઈ રહ્યો છું... ' + typing;
-        history.push({role:'user', content: t || 'If this photo contains a question or problem, solve it step by step. Otherwise describe the photo. Reply in Gujarati.'});
+        const medQ = /(દવા|ગોળી|ટેબ્લેટ|કેપ્સ્યુલ|સિરપ|medicine|tablet|capsule|syrup|drug|ડોઝ|dose)/i.test(t || '') ? '\n\n[Medicine photo: read the exact name, composition/salts and strength printed on the strip/box. Explain in simple Gujarati: what it is used for, general adult usage, common side effects, precautions (pregnancy, other medicines, alcohol). Never guess unreadable text - say it is unclear. End with: dose only as prescribed by a doctor/pharmacist.]' : '';
+        history.push({role:'user', content: (t || 'If this photo contains a question or problem, solve it step by step. Otherwise describe the photo. Reply in Gujarati.') + medQ});
         viaG = await gemini(at.data).catch(() => { history.pop(); return null; });
       }
       if (viaG) {
