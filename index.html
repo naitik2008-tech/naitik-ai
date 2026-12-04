@@ -1746,9 +1746,18 @@ const LOOKS = {
   duoblue:['🔵 Duotone Blue','grayscale(1) contrast(1.2)',{g:['#00c6ff','#0072ff'],m:'color',a:.6}],
   duopink:['🩷 Duotone Pink','grayscale(1) contrast(1.2)',{g:['#f953c6','#b91d73'],m:'color',a:.6}],
   film:['🎞 Old Film','sepia(.5) contrast(1.2) brightness(.95)',{grain:1,vig:.6}],
+  anime:['🎌 Anime Glow','saturate(1.8) contrast(1.22) brightness(1.1)',{g:['#ff9ad5','#6ee7ff'],m:'screen',a:.2,dir:'d',lines:1}],
+  cutpaper:['✂️ Cut Paper','saturate(1.6) contrast(1.35) brightness(1.06)',{paper:1,frame:'#fff8ec'}],
+  comic:['💥 Comic Book','saturate(1.9) contrast(1.5) brightness(1.05)',{dots:1,frame:'#111'}],
+  neon:['🟣 Neon Night','saturate(1.9) contrast(1.4) brightness(.78)',{g:['#ff00cc','#00e5ff'],m:'overlay',a:.55,dir:'d',vig:.5}],
+  vhs:['📼 VHS 90s','saturate(1.5) contrast(1.1) brightness(1.03) hue-rotate(-6deg)',{scan:1,grain:1,vig:.35}],
+  polaroid:['📸 Polaroid','sepia(.3) saturate(1.25) contrast(.95) brightness(1.05)',{frame:'#fdfdfb',grain:1,vig:.25,pol:1}],
+  matrix:['🟢 Matrix','grayscale(1) contrast(1.3) brightness(.9)',{g:['#00ff66','#003311'],m:'color',a:.7,scan:1}],
   glow:['🌟 Soft Glow','brightness(1.12) contrast(.95) saturate(1.15)',{g:['#ffffff','#ffe6f0'],m:'screen',a:.15}],
 };
 const FILTERS = Object.fromEntries(Object.entries(LOOKS).map(([k, v]) => [k, v[1]]));
+(function(){ const sel = document.getElementById('vmFilter'); if (!sel) return; const cur = sel.value;
+  sel.innerHTML = Object.entries(LOOKS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join(''); sel.value = cur || 'none'; })();
 let noiseC = null;
 function noiseTile(){
   if (noiseC) return noiseC;
@@ -1766,11 +1775,23 @@ function lookOverlay(ctx, W, H, key, t){
     ctx.globalCompositeOperation = o.m || 'soft-light'; ctx.globalAlpha = o.a || .3; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   }
+  const u = Math.min(W, H) / 720;
+  if (o.dots) { ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .22; ctx.fillStyle = '#000'; const g = 14 * u;
+    for (let y = 0; y < H; y += g) for (let x = ((y / g) % 2) * g / 2; x < W; x += g) { const r = g * .22 * (.4 + .6 * (y / H)); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+  if (o.scan) { ctx.globalAlpha = .13; ctx.fillStyle = '#000'; const off = (t * 40 * u) % (4 * u); for (let y = off; y < H; y += 4 * u) ctx.fillRect(0, y, W, 1.6 * u); ctx.globalAlpha = 1;
+    const by = ((t * .25) % 1.2 - .1) * H; ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(0, by, W, 46 * u); }
+  if (o.lines) { ctx.globalAlpha = .1 + .06 * Math.sin(t * 9); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * u; const cx = W / 2, cy = H / 2, n = 26;
+    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + t * .15, r0 = Math.max(W, H) * (.46 + .06 * ((k * 7) % 5) / 5); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r0 * 1.5, cy + Math.sin(a) * r0 * 1.5); ctx.stroke(); } ctx.globalAlpha = 1; }
+  if (o.paper) { ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .28; ctx.fillStyle = ctx.createPattern(noiseTile(), 'repeat'); ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = .18; ctx.fillStyle = '#000'; const k = 6 * u; ctx.fillRect(0, 0, W, k); ctx.fillRect(0, H - k, W, k); ctx.globalAlpha = 1; }
   if (o.vig) { const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W, H) * .3, W/2, H/2, Math.max(W, H) * .72);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${.75 * o.vig})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
   if (o.grain) { ctx.globalAlpha = .12; ctx.globalCompositeOperation = 'overlay'; const ox = (t * 997 % 256) | 0, oy = (t * 577 % 256) | 0;
     ctx.translate(-ox, -oy); ctx.fillStyle = ctx.createPattern(noiseTile(), 'repeat'); ctx.fillRect(0, 0, W + 256, H + 256); }
   ctx.restore();
+  if (o.frame) { ctx.save(); ctx.filter = 'none'; ctx.strokeStyle = o.frame; const b = (o.pol ? 26 : 14) * u; ctx.lineWidth = b * 2; ctx.strokeRect(0, 0, W, H);
+    if (o.pol) { ctx.fillStyle = o.frame; ctx.fillRect(0, H - 90 * u, W, 90 * u); } ctx.restore(); }
 }
 function heartPath(ctx, x, y, s){
   ctx.moveTo(x, y + s*.3);
@@ -2037,6 +2058,7 @@ async function vmMake(){
       const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*.35, W/2, H/2, Math.max(W,H)*.75);
       vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,40,.55)');
       ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      lookOverlay(ctx, W, H, $('#vmFilter').value, t);
       // effect
       drawParts(ctx, fxName, P, t, W, H);
       ctx.globalAlpha = 1;
