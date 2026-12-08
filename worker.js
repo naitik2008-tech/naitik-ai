@@ -412,6 +412,7 @@ async function handle(request, env) {
     system += "\nSTYLE: Talk like a friendly person face to face - direct, to the point, short by default (2-6 lines for normal questions). No tables unless asked. Never write Chinese, Japanese or Korean characters or words.";
     var langName = /[\u0A80-\u0AFF]/.test(question) ? "Gujarati" : /[\u0900-\u097F]/.test(question) ? "Hindi (Devanagari)" : /[a-z]/i.test(question) ? "English (if it is Gujarati/Hindi written in English letters, reply the same way in English letters)" : "";
     if (langName) system += "\nIMPORTANT: The user's latest message is written in " + langName + ". Reply in that language, even if earlier messages used another language.";
+    if (langName == "Gujarati") system += "\nSCRIPT RULE: write ONLY in the Gujarati script (ગુજરાતી). Never mix in Gurmukhi/Punjabi, Bengali, Tamil, Hindi-only or any other script characters inside Gujarati words. Use Gujarati words and digits (૦-૯) correctly. If a fact is uncertain (years, amendment numbers, figures), say so instead of guessing.";
     if (body.deep) system += "\nDEEP MODE: think carefully step by step, double-check facts and calculations before answering, and give a thorough, accurate, well-organised answer.";
     var expert = body.expert && EXPERTS[body.expert] ? body.expert : "";
     if (expert) {

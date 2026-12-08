@@ -619,6 +619,9 @@ document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function noCJK(s){
   s = String(s).replace(/｜/g, '|').replace(/[\u200b\u200c\u2060\ufeff]/g, m => m === '\u200c' ? m : '');
+  // stray Indian scripts (Gurmukhi, Bengali, Tamil...) inside Gujarati text
+  const gu = (s.match(/[\u0a80-\u0aff]/g) || []).length, OTH = /[\u0980-\u09ff\u0a00-\u0a7f\u0b00-\u0b7f\u0b80-\u0bff\u0c00-\u0c7f\u0c80-\u0cff\u0d00-\u0d7f\u0d80-\u0dff]/g, ot = (s.match(OTH) || []).length;
+  if (ot && gu > ot * 6) s = s.replace(OTH, '');
   const cj = (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length;
   return cj && cj < s.length * 0.2 ? s.replace(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u3000-\u303f\uff01-\uff0f]+/g, '').replace(/ {2,}/g, ' ') : s;
 }
@@ -2701,7 +2704,7 @@ $('#paperFile').onchange = async e => {
 let deepOn = store.get('naiqora_deep') === '1';
 function drawDeep(){ const b = $('#deepBtn'); b.style.borderColor = deepOn ? 'var(--cyan)' : ''; b.style.color = deepOn ? '#fff' : ''; b.textContent = deepOn ? '🧠 Deep ✓' : '🧠 Deep'; }
 $('#deepBtn').onclick = () => { deepOn = !deepOn; store.set('naiqora_deep', deepOn ? '1' : '0'); drawDeep();
-  add('bot', deepOn ? '🧠 <b>Deep mode ચાલુ:</b> હવે AI વધુ ઊંડું વિચારીને જવાબ આપશે (થોડો વધુ સમય લાગે). બંધ કરવા ફરી દબાવો.' : '⚡ Deep mode બંધ: ઝડપી જવાબ.'); };
+  add('bot', deepOn ? '🧠 <b>Deep mode ચાલુ:</b> હવે AI વધુ ઊંડું વિચારીને જવાબ આપશે (થોડો વધુ સમય લાગે). બંધ કરવા ફરી દબાવો.<br><small>🔒 આ મોડમાં અંગત માહિતી (પાસવર્ડ, આધાર, બેંક વિગત) ન લખશો. મહત્ત્વની હકીકતો (તારીખ, આંકડા) પુસ્તકમાંથી ચકાસી લેજો.</small>' : '⚡ Deep mode બંધ: ઝડપી જવાબ.'); };
 drawDeep();
 // simple composer: one chip shows the mode, tap it to open the menu (like Claude)
 { const ft = document.querySelector('footer'), chip = $('#modeChip');
