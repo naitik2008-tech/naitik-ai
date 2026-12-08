@@ -979,9 +979,17 @@ $('#file').onchange = onPick;
 
 // ---------- Main send ----------
 async function go(){
-  const t = q.value.trim();
+  let t = q.value.trim();
   if ((!t && !attach) || busy) return;
-  const at = attach; clearAttach();
+  let at = attach; clearAttach();
+  // 🔁 follow-up on the last edited photo ("again", "do it properly", "also change X"): same photo, not a brand-new picture
+  let follow = false;
+  const FOLLOW = /(ફરી|ફરીથી|બીજી વાર|બરાબર|સુધાર|નથી થયું|નથી થયુ|એવું નહ|એવું નથી|ખોટ|એડિટ|ચહેરો|મોઢું|વાળ|કપડા|કપડાં|બેકગ્રાઉન્ડ|રંગ|again|retry|redo|fix|properly|same photo|same pic|change|also|ઉમેર|કાઢ|હટાવ)/i;
+  const NEWGEN = /(નવો ફોટો|નવું ચિત્ર|નવી ઈમેજ|new image|new photo|new picture|generate a|બનાવ.*(ફોટો|ચિત્ર|ઇમેજ|image|photo))/i;
+  if (!at && t && window.lastPhoto && Date.now() - window.lastPhoto.t < 20 * 60 * 1000 && FOLLOW.test(t) && !NEWGEN.test(t) && detect(t) !== 'video') {
+    at = { type: 'image', data: window.lastPhoto.data, extra: window.lastPhoto.extra };
+    follow = true;
+  }
   store.set('naiqora_msgs', String((+store.get('naiqora_msgs') || 0) + 1));
   q.value = ''; q.style.height = 'auto';
   const ub = add('user', esc(t));
@@ -989,12 +997,13 @@ async function go(){
   if (at && at.type === 'image') [at.data].concat(at.extra || []).forEach(d => { const im = new Image(); im.src = d; ub.appendChild(im); });
   if (at && at.type === 'text') ub.insertAdjacentHTML('beforeend', `<div class="fchip">📄 ${esc(at.name)}</div>`);
   let m;
+  if (follow) add('bot', '🔁 પાછલા ફોટા પર જ ફરી કામ કરું છું (નવું ચિત્ર નહીં બનાવું).');
   if (at && at.type === 'image') {
     const d = detect(t);
     if (window.PAPER_NOW) m = 'image';
     else if (wantsAsk(t) && d !== 'video') m = 'image';
     else if (d === 'video') m = 'video';
-    else if (mode === 'image' || d === 'image' || (t && wantsEdit(t)) || (at.extra && at.extra.length)) m = 'edit';
+    else if (follow || mode === 'image' || d === 'image' || (t && wantsEdit(t)) || (at.extra && at.extra.length)) m = 'edit';
     else m = 'image';            // a question about the photo
   } else m = at ? at.type : (mode === 'chat' ? (detect(t) || 'chat') : mode);
   if (m === 'video') {
@@ -1002,6 +1011,11 @@ async function go(){
     if (t) { $('#vmTitle').value = ''; $('#vmIdea').value = t; vmPlanned = ''; }
     add('bot', '🎬 વિડિઓ મેકર ખુલી રહ્યું છે! ફોટા ઉમેરો, ગીત પસંદ કરો અને "વિડિઓ બનાવો" દબાવો.');
     openVM(); return;
+  }
+  if (m === 'edit' && at && at.type === 'image') {
+    const prev = follow && window.lastPhoto ? window.lastPhoto.prompt : '';
+    if (follow && prev) t = prev + '. ' + t;
+    window.lastPhoto = { data: at.data, extra: at.extra, prompt: t, t: Date.now() };
   }
   const b = add('bot', typing);
   await run(b, m, t, at);
