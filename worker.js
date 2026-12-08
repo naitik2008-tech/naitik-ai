@@ -185,6 +185,17 @@ async function groqCall(model, msgs, key, stream, effort) {
   return r;
 }
 
+// NVIDIA Nemotron 3 Ultra (free) through OpenRouter - used only for Deep mode
+var NEMO = "nvidia/nemotron-3-ultra-550b-a55b:free";
+async function orCall(msgs, key, stream) {
+  return fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://naitik2008-tech.github.io/naitik-ai/", "X-Title": "NAIQORA" },
+    body: JSON.stringify({ model: NEMO, messages: msgs, temperature: 0.6, max_tokens: 4096, stream: !!stream }),
+    signal: AbortSignal.timeout(stream ? 45000 : 60000)
+  });
+}
+
 // ----- Reports to NAITIK on Telegram -----
 async function tg(env, text) {
   if (!env.TG_TOKEN || !env.TG_CHAT) return false;
@@ -433,17 +444,20 @@ async function handle(request, env) {
     }
 
     // FAST PATH: Groq for normal text questions (photos still go to Gemini)
-    if (env.GROQ_KEY && !body.image) {
+    var cands = [];
+    if (body.deep && env.OPENROUTER_KEY && !body.image) cands.push({ m: NEMO, or: 1 });
+    if (env.GROQ_KEY) GROQ_MODELS.forEach(function (gmn) { cands.push({ m: gmn }); });
+    if (cands.length && !body.image) {
       var gm = [{ role: "system", content: system }];
       for (var gi = 0; gi < contents.length; gi++) gm.push({ role: contents[gi].role == "model" ? "assistant" : "user", content: contents[gi].parts.map(function (x) { return x.text || ""; }).join("\n") });
-      for (var gk = 0; gk < GROQ_MODELS.length; gk++) {
+      for (var gk = 0; gk < cands.length; gk++) {
         var gr;
-        try { gr = await groqCall(GROQ_MODELS[gk], gm, env.GROQ_KEY, body.stream, body.deep ? "high" : expert ? "medium" : "low"); } catch (e) { continue; }
+        try { gr = cands[gk].or ? await orCall(gm, env.OPENROUTER_KEY, body.stream) : await groqCall(cands[gk].m, gm, env.GROQ_KEY, body.stream, body.deep ? "high" : expert ? "medium" : "low"); } catch (e) { continue; }
         if (!gr.ok) continue;
         if (!body.stream) {
           var gj = await gr.json().catch(function () { return {}; });
           var gt = (((gj.choices || [])[0] || {}).message || {}).content || "";
-          if (gt.trim()) return reply({ text: gt.trim(), model: GROQ_MODELS[gk], sources: sources, expert: expert });
+          if (gt.trim()) return reply({ text: gt.trim(), model: cands[gk].m, sources: sources, expert: expert });
           continue;
         }
         var gts = new TransformStream(), gw = gts.writable.getWriter(), genc = new TextEncoder();
@@ -465,7 +479,7 @@ async function handle(request, env) {
           } catch (e) {}
           await gw.write(genc.encode("data: " + JSON.stringify({ done: 1, model: model, sources: sources, empty: !any }) + "\n\n"));
           await gw.close();
-        })(gr, GROQ_MODELS[gk]);
+        })(gr, cands[gk].m);
         var gh = headers(); gh["Content-Type"] = "text/event-stream; charset=utf-8"; gh["Cache-Control"] = "no-cache";
         return new Response(gts.readable, { headers: gh });
       }
