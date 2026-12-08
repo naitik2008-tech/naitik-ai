@@ -1152,6 +1152,8 @@ async function run(b, m, t, at){
         || await hordeImage(ep + keep, (pos, ws) => {
         b.innerHTML = `🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ${typing}<div class="note">લાઇનમાં નંબર: ${pos ?? '-'} · અંદાજે ${ws ?? '?'} સેકન્ડ</div>`;
       }, src, w, h, strength);
+      // 🔒 Face Lock: the AI may redraw the face - put the person's REAL face back (feathered), keep the rest of the edit
+      if (u && !art && !multi) { b.innerHTML = '🔒 અસલી ચહેરો પાછો મૂકી રહ્યો છું... ' + typing; const fl = await Promise.race([faceLock(im, u), new Promise(r => setTimeout(() => r(null), 25000))]).catch(() => null); if (fl && fl !== u) { u = fl; window.lastEngine = (window.lastEngine ? window.lastEngine + ' · ' : '') + 'ચહેરો અસલી (Face Lock)'; } }
       }
       await new Promise((res, rej) => {
         const out = new Image();
@@ -1282,6 +1284,25 @@ async function faceInfo(im){
   const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
   const kp = (d[0].keypoints || []).map(k => ({x: k.x * W, y: k.y * H}));
   return {b: d[0].boundingBox, kp};
+}
+async function faceLock(origIm, uUrl){
+  try {
+    const oi = await faceInfo(origIm); if (!oi) return uUrl;
+    const gi = await loadImg(uUrl); const go = await faceInfo(gi); if (!go) return uUrl;
+    const W = gi.naturalWidth || gi.width, H = gi.naturalHeight || gi.height, ob = oi.b, gb = go.b, pad = .14;
+    // the generated face must be about the same place/size, otherwise the layout changed too much: leave it alone
+    const sc = gb.width / ob.width * (origIm.naturalWidth || origIm.width) / W;
+    if (sc < .5 || sc > 2) return uUrl;
+    const sx = Math.max(0, ob.originX - ob.width * pad), sy = Math.max(0, ob.originY - ob.height * pad), sw = ob.width * (1 + 2 * pad), sh = ob.height * (1 + 2 * pad);
+    const dx = gb.originX - gb.width * pad, dy = gb.originY - gb.height * pad, dw = gb.width * (1 + 2 * pad), dh = gb.height * (1 + 2 * pad);
+    const piece = mkC(Math.max(2, Math.round(dw)), Math.max(2, Math.round(dh))), px = piece.getContext('2d');
+    px.drawImage(origIm, sx, sy, sw, sh, 0, 0, piece.width, piece.height);
+    const g = px.createRadialGradient(piece.width / 2, piece.height / 2, Math.min(piece.width, piece.height) * .28, piece.width / 2, piece.height / 2, Math.min(piece.width, piece.height) * .5);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    px.globalCompositeOperation = 'destination-in'; px.fillStyle = g; px.fillRect(0, 0, piece.width, piece.height);
+    const out = mkC(W, H), ox = out.getContext('2d'); ox.drawImage(gi, 0, 0, W, H); ox.drawImage(piece, dx, dy);
+    return out.toDataURL('image/jpeg', .93);
+  } catch (e) { return uUrl; }
 }
 async function faceCrop(im){
   await initFace();
