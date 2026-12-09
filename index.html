@@ -907,6 +907,9 @@ function shrink(file, max = 1280){
 // Ready-made ideas shown above the input when photos are attached
 const IDEAS1 = [
   ['🌅 બેકગ્રાઉન્ડ બદલો', 'બેકગ્રાઉન્ડમાં સુંદર પહાડ અને સૂર્યાસ્ત મૂકો'],
+  ['🧹 વસ્તુ હટાવો', 'આ ફોટામાંથી ______ હટાવી દો, બાકી બધું તેમનું તેમ રહેવા દો'],
+  ['🧥 સ્વેટર પહેરાવો', 'મને શિયાળાનું સ્વેટર પહેરાવો, ચહેરો અને બેકગ્રાઉન્ડ એ જ રહે'],
+  ['🕶 ચશ્મા ઉમેરો', 'મને સરસ ચશ્મા પહેરાવો'],
   ['🎨 કાર્ટૂન', 'આ ફોટાને 3D કાર્ટૂન (Pixar style) બનાવો'],
   ['🖌 પેઇન્ટિંગ', 'આ ફોટાને સુંદર ઓઇલ પેઇન્ટિંગ બનાવો'],
   ['👑 રાજા/રાણી', 'મને રાજસી પોશાક અને મુગટમાં રાજા/રાણી જેવો બતાવો'],
@@ -931,6 +934,7 @@ function showIdeas(){
   const list = (attach.extra && attach.extra.length) ? IDEAS2 : IDEAS1;
   box.innerHTML = '';
   list.forEach(([l, v]) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { q.value = v; q.focus(); q.dispatchEvent(new Event('input')); }; box.appendChild(b); });
+  const nt = document.createElement('span'); nt.className = 'note'; nt.style.cssText = 'display:block;width:100%;font-size:11px;opacity:.7;margin-top:4px'; nt.textContent = 'ℹ️ ફ્રી AI છે: કેટલીક વાર પરિણામ જુદું આવે તો "ફરી બનાવો" દબાવો.'; box.appendChild(nt);
   box.hidden = false;
 }
 function clearAttach(){ attach = null; $('#prev').hidden = true; $('#ideas').hidden = true; }
@@ -1087,7 +1091,14 @@ async function run(b, m, t, at){
       const ko = 1024 / Math.max(im.width, im.height);
       const ow = Math.max(256, Math.round(im.width * ko / 16) * 16), oh = Math.max(256, Math.round(im.height * ko / 16) * 16);
       // Background change: AI makes only the new background, the real person is cut out and pasted on top (face stays 100% same)
-      const bgWant = /(background|backdrop|બેકગ્રાઉન્ડ|બેક ગ્રાઉન્ડ|પાછળ|પાછળનું|બેકગ્રાઉંડ|पीछे|बैकग्राउंड)/i.test(t + ' ' + ep);
+      const both = t + ' ' + ep;
+      const bgWord = /(background|backdrop|બેકગ્રાઉન્ડ|બેક ગ્રાઉન્ડ|પાછળ|પાછળનું|બેકગ્રાઉંડ|पीछे|बैकग्राउंड)/i.test(both);
+      const rmWord = /(હટાવ|કાઢી|કાઢો|કાઢ\b|દૂર કર|\bremove|\berase|\bdelete|\bget rid|hatav|kadh|हटा|निकाल)/i.test(both);
+      const keepBgWord = /(રહેવા દો|તેમનું તેમ|તેમ ?ના ?તેમ|જેમ છે|જેમ ને તેમ|રાખો|as it is|as is|unchanged|keep (the )?(rest|background|everything)|same|remains?)/i.test(both);
+      const changeBgWord = /(બદલ|\bchange|\breplace|નવું|\bnew\b|મૂકો|\bput\b|\bset\b|બનાવ)/i.test(both);
+      // "remove the bottle, keep the background" is NOT a background change
+      const objRemove = rmWord && !art && !(at.extra && at.extra.length) && (keepBgWord || (!changeBgWord && !/(background|backdrop|બેકગ્રાઉન્ડ|બેક ગ્રાઉન્ડ|બેકગ્રાઉંડ|बैकग्राउंड)/i.test(both)));
+      const bgWant = bgWord && !objRemove;
       let u = null, face = null;
       const multi = at.extra && at.extra.length;
       window.lastEngine = '';
@@ -1131,22 +1142,27 @@ async function run(b, m, t, at){
           }
           if (bg) {
             const bi = new Image(); bi.src = bg; await bi.decode();
-            u = blendPerson(im, pmask, bi);
-            window.lastEngine = 'બેકગ્રાઉન્ડ બદલ્યું · ચહેરો 100% અસલી';
+            u = pmask ? blendPerson(im, pmask, bi) : null;
+            if (u) {
+              const hasFace = await Promise.race([faceInfo(im), new Promise(r => setTimeout(() => r(null), 8000))]).catch(() => null);
+              window.lastEngine = 'બેકગ્રાઉન્ડ બદલ્યું' + (hasFace ? ' · ચહેરો 100% અસલી' : '');
+            }
           }
         } catch (e) { peImg = keepImg; peMask = keepMask; }
       }
       // Smart local edit: change ONLY the asked part (glasses, beard, cap, hair, clothes...), keep the real face + background
-      const region = (!art && !multi && !bgWant) ? editRegion(t + ' ' + ep) : 'none';
+      const region = (!art && !multi && !bgWant && !objRemove) ? editRegion(t + ' ' + ep) : 'none';
       if (!u && region !== 'none') {
         try { u = await Promise.race([localEdit(b, im, ep, region, rc), new Promise(r => setTimeout(() => r(null), 120000))]); } catch (e) { u = null; }
       }
       if (!u) {
       b.innerHTML = '🙂 ચહેરો ઓળખી રહ્યો છું... ' + typing;
-      face = await Promise.race([faceCrop(im), new Promise(r => setTimeout(() => r(null), 20000))]).catch(() => null);
+      face = objRemove ? null : await Promise.race([faceCrop(im), new Promise(r => setTimeout(() => r(null), 20000))]).catch(() => null);
+      if (objRemove) window.lastEngine = 'વસ્તુ હટાવવાનો પ્રયત્ન (ફ્રી AI): ન હટે તો "ફરી બનાવો" દબાવો';
       b.innerHTML = '🪄 તમારો ફોટો એડિટ થઈ રહ્યો છે... ' + typing;
-      const instruction = `Edit image 1: ${ep}. Make this change clearly and visibly. Keep the exact same person from image 1: identical face, facial features, eyes, nose, lips, skin tone, hairstyle, body shape, age and identity, fully recognizable as the same real person.` +
-        (face ? ' Image 2 is a close-up of this same person\'s face: copy the face exactly from image 2, do not change it, do not beautify or slim it.' : '') +
+      const instruction = objRemove ? `Edit image 1: ${ep}. Completely remove the named object and fill the empty area with the surrounding background (wall, table, floor, pattern) so it looks like the object was never there. Do NOT change anything else: keep every other object, the text, the colours, the lighting, the framing and the camera angle exactly the same. Do not zoom, crop or shift the picture. Photorealistic.` :
+        `Edit image 1: ${ep}. Make this change clearly and visibly. Keep the exact same person from image 1: identical face, facial features, eyes, nose, lips, skin tone, hairstyle, body shape, age and identity, fully recognizable as the same real person.` +
+        (face && !objRemove ? ' Image 2 is a close-up of this same person\'s face: copy the face exactly from image 2, do not change it, do not beautify or slim it.' : '') +
         ` ${art ? 'Apply the style while keeping the face clearly recognizable.' : 'Photorealistic photo, natural lighting, sharp focus, high detail, realistic skin texture.'}`;
       u = await workerImage({mode:'edit', instruction, ref: rc.toDataURL('image/jpeg', 0.92), face, w: ow, h: oh, prompt: ep + keep, image: c.toDataURL('image/jpeg', 0.9), strength})
         || await hordeImage(ep + keep, (pos, ws) => {
@@ -1157,7 +1173,7 @@ async function run(b, m, t, at){
       }
       await new Promise((res, rej) => {
         const out = new Image();
-        out.onload = () => { b.innerHTML = '🪄 તમારો એડિટ કરેલો ફોટો તૈયાર છે!'; b.appendChild(out); if (window.lastEngine) b.insertAdjacentHTML('beforeend', `<div class="note">⚙️ ${window.lastEngine}${face ? ' · 🙂 ચહેરો મળ્યો' : ''}</div>`); b.insertAdjacentHTML('beforeend', `<div class="note">👆 ફોટા પર દબાવો: મોટો જુઓ / ડાઉનલોડ / શેર</div>`); again(b, m, t, at); main.scrollTop = main.scrollHeight; res(); };
+        out.onload = () => { b.innerHTML = '🪄 તમારો એડિટ કરેલો ફોટો'; b.appendChild(out); window.lastEditInfo = {t: t, engine: window.lastEngine || '', rm: objRemove, bg: bgWant}; if (window.lastEngine) b.insertAdjacentHTML('beforeend', `<div class="note">⚙️ ${window.lastEngine}${face ? ' · 🙂 ચહેરો મળ્યો' : ''}</div>`); b.insertAdjacentHTML('beforeend', `<div class="note">👆 ફોટા પર દબાવો: મોટો જુઓ / ડાઉનલોડ / શેર</div>`); again(b, m, t, at); rateBox(b, window.lastEditInfo); main.scrollTop = main.scrollHeight; res(); };
         out.onerror = () => rej(new Error('BUSY'));
         out.src = u;
       });
@@ -1219,6 +1235,10 @@ function blendPerson(im, mask, bi){
   const P = (() => { const c = mk(W, H), x = c.getContext('2d'); x.drawImage(im, 0, 0, W, H); return x.getImageData(0, 0, W, H); })();
   const B = bx.getImageData(0, 0, W, H), Wd = wx.getImageData(0, 0, W, H).data;
   const p = P.data, bg = B.data, al = new Float32Array(W * H);
+  { // no real person in the picture (mask covers almost nothing or almost everything) -> not a cut-out job
+    let cov = 0, tot = 0; for (let k = 3; k < A.length; k += 64) { tot++; if (A[k] > 128) cov++; }
+    const fr = cov / (tot || 1); if (fr < 0.03 || fr > 0.85) return null;
+  }
   let pr = 0, pg = 0, pb = 0, pn = 0, br = 0, bgg = 0, bb = 0, bn = 0;
   for (let i = 0, j = 0; j < al.length; i += 4, j++) {
     let a = A[i + 3] / 255; a = Math.min(1, Math.max(0, (a - 0.45) / 0.45)); a = a * a * (3 - 2 * a); al[j] = a;
@@ -1425,6 +1445,16 @@ $('#peSave').onclick = () => {
 };
 
 // "Make again" button under a generated / edited photo
+// 👍/👎 under an edited photo: tells us which requests go wrong (only the typed request text is sent, never the photo)
+function rateBox(b, info){
+  const d = document.createElement('div'); d.className = 'note'; d.style.marginTop = '6px';
+  d.innerHTML = 'આ પરિણામ કેવું લાગ્યું? ';
+  const mk = (lab, good) => { const x = document.createElement('button'); x.className = 'dl'; x.textContent = lab; x.style.cssText = 'padding:4px 12px;margin:0 4px';
+    x.onclick = () => { d.textContent = good ? '🙏 આભાર!' : '🙏 આભાર, અમે સુધારીશું. "ફરી બનાવો" દબાવી જુઓ.';
+      try { track('feedback', {stars: good ? 5 : 1, text: (good ? '👍' : '👎') + ' ફોટો એડિટ: "' + String((info && info.t) || '').slice(0, 200) + '" | ' + ((info && info.engine) || '') + (info && info.rm ? ' | વસ્તુ-હટાવો' : '') + (info && info.bg ? ' | બેકગ્રાઉન્ડ' : '')}); } catch (e) {} };
+    return x; };
+  d.appendChild(mk('👍', true)); d.appendChild(mk('👎', false)); b.appendChild(d);
+}
 function again(b, m, t, at){
   const btn = document.createElement('button');
   btn.className = 'dl again'; btn.textContent = '🔄 ફરી બનાવો';
