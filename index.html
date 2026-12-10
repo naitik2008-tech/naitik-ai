@@ -543,7 +543,7 @@ input[type=range]{width:100%}
 </dialog>
 
 <script>
-const SYSTEM = `You are NAIQORA, the AI assistant of the "NAITIK AI" system. You were created by NAITIK.
+let SYSTEM = `You are NAIQORA, the AI assistant of the "NAITIK AI" system. You were created by NAITIK.
 Never say you are ChatGPT, OpenAI, GPT, Claude, Gemini or any other model; if asked who made you, say you were created by NAITIK.
 Be friendly, smart and helpful. ALWAYS reply in the same language and script the user writes in (Gujarati, Hindi, English, Marathi, Tamil, etc.).
 When the user shares a question from a photo or file (homework, maths, science, documents, code), solve it step by step clearly and give the final answer.
@@ -700,7 +700,27 @@ function wantsEdit(t){ const s = t.toLowerCase(); return (W_MAKE.test(s) || /(st
 // ---------- Own server (Cloudflare Worker + Google Gemini) ----------
 // The Worker URL lives in config.json in the GitHub repo, so the API key never sits inside the app.
 let WORKER = '';
-fetch('config.json', {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.worker) WORKER = j.worker.replace(/\/$/, ''); }).catch(() => {});
+// ---- White-label: a buyer edits ONLY config.json ("brand") to rename the whole app ----
+const BRAND = {name:'NAIQORA', ai:'NAITIK AI', creator:'NAITIK', url:'https://naitik2008-tech.github.io/naitik-ai/', logo:'', accent:'', accent2:''};
+const brandIt = s => (BRAND.name === 'NAIQORA' && BRAND.ai === 'NAITIK AI' && BRAND.creator === 'NAITIK') ? s : String(s).replace(/NAITIK AI/g, BRAND.ai).replace(/NAIQORA/g, BRAND.name).replace(/NAITIK(?![-\w])/g, BRAND.creator);
+function applyBrand(){
+  if (BRAND.accent) document.documentElement.style.setProperty('--blue', BRAND.accent);
+  if (BRAND.accent2) document.documentElement.style.setProperty('--cyan', BRAND.accent2);
+  if (BRAND.logo) document.querySelectorAll('img[src="logo.png"]').forEach(i => { i.src = BRAND.logo; });
+  if (brandIt('NAITIK AI NAIQORA NAITIK') === 'NAITIK AI NAIQORA NAITIK') return;
+  SYSTEM = brandIt(SYSTEM);
+  const fix = root => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const L = []; while (w.nextNode()) L.push(w.currentNode);
+    L.forEach(n => { const v = n.nodeValue; if (/NAIQORA|NAITIK/.test(v)) { const nv = brandIt(v); if (nv !== v) n.nodeValue = nv; } });
+    if (root.querySelectorAll) root.querySelectorAll('[placeholder],[title],[alt]').forEach(e => ['placeholder', 'title', 'alt'].forEach(a => { const v = e.getAttribute(a); if (v && /NAIQORA|NAITIK/.test(v)) e.setAttribute(a, brandIt(v)); }));
+  };
+  document.title = brandIt(document.title);
+  fix(document.body);
+  new MutationObserver(ms => { ms.forEach(m => { if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.nodeType === 1) fix(n); else if (n.nodeType === 3 && /NAIQORA|NAITIK/.test(n.nodeValue)) n.nodeValue = brandIt(n.nodeValue); }); else if (m.type === 'characterData') { const v = m.target.nodeValue; if (/NAIQORA|NAITIK/.test(v)) m.target.nodeValue = brandIt(v); } else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); if (v && /NAIQORA|NAITIK/.test(v)) m.target.setAttribute(m.attributeName, brandIt(v)); } }); })
+    .observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['placeholder', 'title', 'alt']});
+}
+fetch('config.json', {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.worker) WORKER = j.worker.replace(/\/$/, ''); if (j && j.brand && typeof j.brand === 'object') { for (const k of Object.keys(BRAND)) if (typeof j.brand[k] === 'string' && j.brand[k].trim()) BRAND[k] = j.brand[k].trim(); try { applyBrand(); } catch (e) {} } }).catch(() => {});
 // Photos from our own server (Cloudflare Workers AI). Returns a data URL or null.
 // Remote picture -> data URL (so edit, download and share always work)
 async function toData(u){
@@ -2140,7 +2160,7 @@ async function vmMake(){
       ctx.globalAlpha = .9;
       if (logoImg.complete) ctx.drawImage(logoImg, W - ls - 18, 18, ls, ls);
       ctx.font = `700 ${Math.round(ls*.32)}px system-ui`; ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
-      ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillText('NAITIK AI', W - 18, 18 + ls + ls*.4); ctx.shadowBlur = 0;
+      ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillText(BRAND.ai, W - 18, 18 + ls + ls*.4); ctx.shadowBlur = 0;
       ctx.globalAlpha = 1;
       // fade in / out
       const fa = t < .5 ? 1 - t/.5 : (t > D - .8 ? (t - (D - .8)) / .8 : 0);
@@ -2381,7 +2401,7 @@ async function veMake(){
         const ls = Math.round(Math.min(W, H) * .08); ctx.globalAlpha = .85;
         ctx.drawImage(logoImg, W - ls - 14, 14, ls, ls);
         ctx.font = `700 ${Math.round(ls * .3)}px system-ui`; ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
-        ctx.fillText('NAITIK AI', W - 14, 14 + ls + ls * .38); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+        ctx.fillText(BRAND.ai, W - 14, 14 + ls + ls * .38); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
       }
       barI.style.width = Math.min(100, (vv.currentTime - a) / (b - a) * 100) + '%';
       requestAnimationFrame(frame);
@@ -2724,7 +2744,7 @@ $('#gsMake').onclick = async () => {
   if (name) { x.font = '800 74px system-ui, "Noto Sans Gujarati", sans-serif'; py = gsWrap(x, name, W/2, py + 30, W - 160, 88); }
   x.font = '600 44px system-ui, "Noto Sans Gujarati", sans-serif'; x.fillStyle = '#fff'; py = gsWrap(x, wish, W/2, py + 30, W - 200, 66);
   x.shadowBlur = 0; if (from) { x.fillStyle = th[2]; x.font = '700 40px system-ui, "Noto Sans Gujarati", sans-serif'; x.fillText('— ' + from, W/2, H - 130); }
-  x.globalAlpha = .7; x.fillStyle = '#fff'; x.font = '600 28px system-ui'; x.fillText('Made with NAIQORA ✨', W/2, H - 80); x.globalAlpha = 1;
+  x.globalAlpha = .7; x.fillStyle = '#fff'; x.font = '600 28px system-ui'; x.fillText('Made with ' + BRAND.name + ' ✨', W/2, H - 80); x.globalAlpha = 1;
   cv.toBlob(b => { gsBlob = b; $('#gsDl').hidden = $('#gsSh').hidden = !b; }, 'image/png');
   note.textContent = '✅ કાર્ડ તૈયાર! ⬇ ડાઉનલોડ કરો અથવા 📤 WhatsApp પર શેર કરો. ફરી દબાવશો તો નવી શુભેચ્છા બનશે.'; btn.disabled = false; btn.textContent = '🔄 નવું બનાવો';
 };
@@ -2760,7 +2780,7 @@ $('#paperFile').onchange = async e => {
   $('#instX').onclick = () => { store.set('naiqora_inst_later', String(Date.now())); hide(); };
   setTimeout(() => { if (!ev && !standalone() && /Android/i.test(navigator.userAgent)) show(); }, 4000);
   $('#shareApp').onclick = async () => {
-    const url = 'https://naitik2008-tech.github.io/naitik-ai/', text = '🤖 NAIQORA: ગુજરાતી AI એપ. ચેટ, ફોટો એડિટ, વિડીયો, શુભેચ્છા કાર્ડ, કાગળ સમજાવ, બધું મફત. આ લિંક Chrome માં ખોલીને ⋮ → "Install app" દબાવો (કોઈ ચેતવણી નહીં): ' + url;
+    const url = BRAND.url, text = '🤖 ' + BRAND.name + ': ગુજરાતી AI એપ. ચેટ, ફોટો એડિટ, વિડીયો, શુભેચ્છા કાર્ડ, કાગળ સમજાવ, બધું મફત. આ લિંક Chrome માં ખોલીને ⋮ → "Install app" દબાવો (કોઈ ચેતવણી નહીં): ' + url;
     try { if (navigator.share) await navigator.share({title:'NAIQORA', text}); else { await navigator.clipboard.writeText(text); alert('લિંક કોપી થઈ ગઈ ✅ હવે WhatsApp માં પેસ્ટ કરો'); } } catch (e) {}
   };
 }
