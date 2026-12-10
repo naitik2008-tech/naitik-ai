@@ -215,6 +215,7 @@ input[type=range]{width:100%}
       <button class="card c7" data-act="vedit"><span class="ic">✂️</span><b>Video Editor</b><small>વિડિઓ કાપો, ગીત અને લખાણ ઉમેરો</small></button>
       <button class="card c8" data-act="expert"><span class="ic">🎓</span><b>Expert</b><small>ડૉક્ટર, વકીલ, શિક્ષક જેવો જવાબ</small></button>
       <button class="card c9 wide" data-act="study"><span class="ic">📚</span><b>અભ્યાસ ✨ નવું</b><small>ધોરણ 9–12 · પાઠ સમજાવો · પ્રશ્નોત્તરી · મહત્વના પ્રશ્નો · દાખલા</small></button>
+      <button class="card c12 wide" data-act="biz"><span class="ic">🏪</span><b>દુકાન પેક ✨ નવું</b><small>તમારી દુકાન માટે ઓફર પોસ્ટર · ભાવપત્રક · વોટ્સએપ સંદેશ</small></button>
       <button class="card c9 wide" data-act="python"><span class="ic">🐍</span><b>Python Lab</b><small>Python કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા</small></button>
       <button class="card c12 wide" data-act="paper"><span class="ic">📖</span><b>કાગળ સમજાવ ✨ નવું</b><small>કોઈ પણ કાગળ, બિલ, દવાની ચિઠ્ઠી, સરકારી નોટિસનો ફોટો પાડો: AI વાંચીને સરળ ગુજરાતીમાં બોલીને સમજાવે</small></button>
       <button class="card c11 wide" data-act="greet"><span class="ic">🎉</span><b>શુભેચ્છા કાર્ડ ✨ નવું</b><small>તમારા ફોટા સાથે જન્મદિવસ · તહેવાર · લગ્નનું કાર્ડ, AI ગુજરાતીમાં લખે, WhatsApp પર શેર</small></button>
@@ -412,6 +413,32 @@ input[type=range]{width:100%}
   </div>
 </dialog>
 
+<dialog id="bz">
+  <h3>🏪 દુકાન પેક</h3>
+  <label class="l">1. દુકાન/ધંધાનું નામ</label>
+  <input type="text" id="bzName" maxlength="40" placeholder="જેમ કે: શ્રી રામ કિરાણા સ્ટોર">
+  <label class="l">2. ધંધો</label>
+  <select id="bzKind"><option>કિરાણા</option><option>કપડાં</option><option>મોબાઇલ</option><option>રેસ્ટોરન્ટ/નાસ્તા</option><option>મીઠાઈ</option><option>બ્યુટી પાર્લર</option><option>કોચિંગ ક્લાસ</option><option>ફોટો સ્ટુડિયો</option><option>દવાની દુકાન</option><option>બીજું</option></select>
+  <label class="l">3. ઓફર / લખાણ (વૈકલ્પિક)</label>
+  <input type="text" id="bzOffer" maxlength="80" placeholder="જેમ કે: દિવાળી સેલ: 20% છૂટ">
+  <label class="l">4. ફોન / સરનામું</label>
+  <input type="text" id="bzPhone" maxlength="80" placeholder="જેમ કે: 98xxxxxx00 · સુરત">
+  <label class="l">5. ભાવપત્રક (વૈકલ્પિક, દરેક લીટીમાં એક: નામ - ભાવ)</label>
+  <textarea id="bzItems" rows="4" maxlength="500" placeholder="ચા - 10&#10;સમોસા - 15&#10;કચોરી - 20" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px"></textarea>
+  <label class="l">6. લોગો/ફોટો (વૈકલ્પિક)</label>
+  <label class="pick">📷 <span id="bzPn">ફોટો પસંદ કરો</span><input type="file" id="bzFile" accept="image/*" hidden></label>
+  <label class="l">7. રંગ</label>
+  <select id="bzTheme"><option value="0">🟧 ગોલ્ડ</option><option value="1">🟪 પર્પલ</option><option value="2">🟦 બ્લૂ</option><option value="3">🟥 રેડ</option><option value="4">🟩 ગ્રીન</option><option value="5">⬛ બ્લેક-ગોલ્ડ</option></select>
+  <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px">
+    <button class="ib pri" id="bzPoster">📢 ઓફર પોસ્ટર બનાવો</button>
+    <button class="ib" id="bzList">📋 ભાવપત્રક બનાવો</button>
+    <button class="ib" id="bzMsg">💬 વોટ્સએપ સંદેશ લખો</button>
+  </div>
+  <p class="note" id="bzNote">બધું ફોનમાં જ બને છે. ફોટો કોઈને મોકલાતો નથી.</p>
+  <canvas id="bzCv" style="width:100%;border-radius:12px;display:none;margin-top:8px"></canvas>
+  <textarea id="bzOut" rows="6" style="display:none;width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px"></textarea>
+  <div class="acts"><button class="ib" id="bzClose">Close</button><button class="ib" id="bzCopy" hidden>📋 કોપી</button><button class="ib" id="bzDl" hidden>⬇ ડાઉનલોડ</button><button class="ib" id="bzSh" hidden>📤 શેર</button></div>
+</dialog>
 <dialog id="st">
   <h3>📚 અભ્યાસ (ગુજરાતી માધ્યમ)</h3>
   <label class="l">1. ધોરણ</label>
@@ -627,6 +654,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'aivideo') return openAV();
   if (a === 'greet') return openGS();
   if (a === 'study') return openST();
+  if (a === 'biz') return openBZ();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
 });
 document.querySelectorAll('.mode[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -2746,6 +2774,53 @@ document.querySelectorAll('#st [data-st]').forEach(bt => bt.onclick = () => {
   if (k === 'doubt') { setMode('chat'); q.placeholder = 'દાખલાનો ફોટો પાડો અને ' + (top || sub) + ' સમજાવવાનું કહો'; return $('#cam').click(); }
   setMode('chat'); q.value = P[k]; q.dispatchEvent(new Event('input')); go();
 });
+// ---------- 🏪 Business pack: poster, price list, WhatsApp message (all made in the phone) ----------
+const BZ = $('#bz'); let bzPhoto = null, bzBlob = null;
+function openBZ(){ if (!BZ.open) BZ.showModal(); }
+$('#bzClose').onclick = () => BZ.close();
+$('#bzFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const d = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+  bzPhoto = await proImg(d, 900).catch(() => null); $('#bzPn').textContent = bzPhoto ? '✅ ફોટો મુકાયો' : 'ફોટો ન ખુલ્યો'; };
+function bzBase(){ const W = 1080, H = 1350, th = GS_TH[+$('#bzTheme').value], cv = $('#bzCv'); cv.width = W; cv.height = H; cv.style.display = 'block'; $('#bzOut').style.display = 'none'; const x = cv.getContext('2d');
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, th[0]); g.addColorStop(.55, th[1]); g.addColorStop(1, th[0]); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const rg = x.createRadialGradient(W/2, 420, 50, W/2, 420, 760); rg.addColorStop(0, 'rgba(255,255,255,.25)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = rg; x.fillRect(0, 0, W, H);
+  x.textAlign = 'center'; x.strokeStyle = th[2]; x.lineWidth = 8; x.strokeRect(34, 34, W - 68, H - 68); x.lineWidth = 2; x.strokeRect(54, 54, W - 108, H - 108); return {W, H, th, cv, x}; }
+function bzFinish(x, W, H, th){
+  const ph = $('#bzPhone').value.trim(); x.shadowBlur = 0;
+  if (ph) { x.fillStyle = th[2]; x.font = '700 46px system-ui, "Noto Sans Gujarati", sans-serif'; gsWrap(x, '📞 ' + ph, W/2, H - 140, W - 200, 56); }
+  x.globalAlpha = .6; x.fillStyle = '#fff'; x.font = '600 24px system-ui'; x.fillText('Made with ' + BRAND.name, W/2, H - 76); x.globalAlpha = 1;
+  $('#bzCv').toBlob(b => { bzBlob = b; $('#bzDl').hidden = $('#bzSh').hidden = !b; $('#bzCopy').hidden = true; }, 'image/png');
+  $('#bzNote').textContent = '✅ તૈયાર! ⬇ ડાઉનલોડ કરો અથવા 📤 વોટ્સએપ પર શેર કરો.';
+}
+async function bzLogo(x, W, th, y){ if (!bzPhoto) return y; const im = await loadImg(bzPhoto), R = 170, cy = y + R; x.save(); x.shadowColor = th[2]; x.shadowBlur = 40; x.beginPath(); x.arc(W/2, cy, R + 12, 0, 7); x.fillStyle = th[2]; x.fill(); x.restore();
+  x.save(); x.beginPath(); x.arc(W/2, cy, R, 0, 7); x.clip(); const k = Math.max(2*R / im.width, 2*R / im.height); x.drawImage(im, W/2 - im.width*k/2, cy - im.height*k/2, im.width*k, im.height*k); x.restore(); return cy + R + 40; }
+$('#bzPoster').onclick = async () => {
+  const name = $('#bzName').value.trim() || 'તમારી દુકાન', offer = $('#bzOffer').value.trim() || 'આપનું સ્વાગત છે', {W, H, th, x} = bzBase();
+  x.fillStyle = th[2]; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 16; x.font = '800 84px system-ui, "Noto Sans Gujarati", sans-serif';
+  let y = gsWrap(x, name, W/2, 190, W - 160, 100); y = await bzLogo(x, W, th, y + 20);
+  const bx = 90, bw = W - 180, by = bzPhoto ? Math.max(y + 30, 560) : 400; x.shadowBlur = 0; x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.roundRect(bx, by, bw, 380, 36); x.fill();
+  x.strokeStyle = th[2]; x.lineWidth = 4; x.stroke(); x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 12; x.font = '800 74px system-ui, "Noto Sans Gujarati", sans-serif'; gsWrap(x, offer, W/2, by + 130, bw - 80, 92);
+  x.fillStyle = th[2]; x.font = '700 40px system-ui, "Noto Sans Gujarati", sans-serif'; x.fillText($('#bzKind').value + ' · ' + 'અમારી મુલાકાત લો 🙏', W/2, by + 440);
+  bzFinish(x, W, H, th); };
+$('#bzList').onclick = async () => {
+  const rows = $('#bzItems').value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 12).map(l => { const m = l.match(/^(.*?)[\s]*[-–:=][\s]*(.+)$/); return m ? [m[1], m[2]] : [l, '']; });
+  if (!rows.length) { $('#bzNote').textContent = '⚠️ ભાવપત્રકમાં દરેક લીટીમાં "નામ - ભાવ" લખો (જેમ કે: ચા - 10).'; return; }
+  const name = $('#bzName').value.trim() || 'ભાવપત્રક', {W, H, th, x} = bzBase();
+  x.fillStyle = th[2]; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 16; x.font = '800 78px system-ui, "Noto Sans Gujarati", sans-serif'; let y = gsWrap(x, name, W/2, 170, W - 160, 92);
+  x.font = '600 44px system-ui, "Noto Sans Gujarati", sans-serif'; x.fillText('ભાવપત્રક', W/2, y + 20); y = await bzLogo(x, W, th, y + 50) - 10; x.shadowBlur = 0;
+  const rh = Math.min(86, Math.floor((H - 260 - y) / rows.length)); rows.forEach((r, i) => { const ry = y + i * rh; x.fillStyle = i % 2 ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,.42)'; x.fillRect(90, ry, W - 180, rh - 6);
+    x.fillStyle = '#fff'; x.font = '600 ' + Math.min(44, rh - 28) + 'px system-ui, "Noto Sans Gujarati", sans-serif'; x.textAlign = 'left'; x.fillText(r[0].slice(0, 26), 120, ry + rh * .62);
+    x.textAlign = 'right'; x.fillStyle = th[2]; x.fillText(r[1] ? (/^[\d.]+$/.test(r[1]) ? '₹' + r[1] : r[1]) : '', W - 120, ry + rh * .62); x.textAlign = 'center'; });
+  bzFinish(x, W, H, th); };
+$('#bzMsg').onclick = async () => {
+  const name = $('#bzName').value.trim() || 'અમારી દુકાન', kind = $('#bzKind').value, offer = $('#bzOffer').value.trim(), ph = $('#bzPhone').value.trim(), out = $('#bzOut'), note = $('#bzNote');
+  note.textContent = '✍️ AI સંદેશ લખી રહ્યું છે...';
+  let t = `🙏 નમસ્તે!\n${name} (${kind}) તરફથી આપનું સ્વાગત છે.\n` + (offer ? `🎉 ${offer}\n` : '') + (ph ? `📞 ${ph}\n` : '') + 'આપની મુલાકાતની રાહ જોઈશું. આભાર! 🙏';
+  try { if (await waitWorker()) { const r = await Promise.race([fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({system:'You write short, polite WhatsApp promotion messages for small shops in simple natural Gujarati with a few emojis. Output ONLY the message, max 60 words, no quotes, no other language. Never invent prices, discounts or facts that the owner did not give.', messages:[{role:'user', content:`દુકાન: ${name}\nધંધો: ${kind}\nઓફર: ${offer || '(કોઈ નહીં)'}\nફોન/સરનામું: ${ph || '(નથી)'}\nગ્રાહકોને વોટ્સએપ પર મોકલવાનો સંદેશ લખો.`}]})}), new Promise((_, rj) => setTimeout(() => rj(0), 25000))]);
+    if (r.ok) { const j = await r.json(); const a = noCJK(String(j.text || '')).replace(/["“”]/g, '').trim(); if (a.length > 20) t = a.slice(0, 700); } } } catch (e) {}
+  out.value = t; out.style.display = 'block'; $('#bzCv').style.display = 'none'; $('#bzCopy').hidden = false; $('#bzDl').hidden = $('#bzSh').hidden = true; note.textContent = '✅ સંદેશ તૈયાર. જોઈએ તેમ ફેરફાર કરો, પછી 📋 કોપી કરીને વોટ્સએપમાં મોકલો.'; };
+$('#bzCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#bzOut').value); $('#bzNote').textContent = '✅ કોપી થઈ ગયું!'; } catch (e) { $('#bzOut').select(); $('#bzNote').textContent = 'લખાણ પસંદ થયું છે, કોપી કરો.'; } };
+$('#bzDl').onclick = () => { if (!bzBlob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bzBlob); a.download = 'NAIQORA-shop-' + Date.now() + '.png'; document.body.appendChild(a); a.click(); a.remove(); };
+$('#bzSh').onclick = async () => { if (!bzBlob) return; try { const f = new File([bzBlob], 'shop.png', {type:'image/png'}); if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title: $('#bzName').value || 'દુકાન'}); else $('#bzNote').textContent = 'ℹ️ શેર ન ચાલ્યું, ડાઉનલોડ કરીને મોકલો'; } catch (e) {} };
 const GS = $('#gs'); let gsPhoto = null, gsBlob = null;
 const GS_TH = [['#7c2d12','#f59e0b','#fde68a'],['#3b0764','#c026d3','#f5d0fe'],['#082f49','#0ea5e9','#bae6fd'],['#4c0519','#f43f5e','#fecdd3'],['#052e16','#22c55e','#bbf7d0'],['#0a0a0a','#d4a017','#fde68a']];
 const GS_EM = {'જન્મદિવસ':'🎂🎈🎉','લગ્ન':'💍💐❤️','વર્ષગાંઠ':'💑🌹✨','દિવાળી':'🪔🎆✨','નવું વર્ષ':'🎆🥳✨','નવરાત્રી':'🪔💃🙏','ઉત્તરાયણ':'🪁☀️🎉','હોળી':'🎨🌈💦','રક્ષાબંધન':'🧿❤️🎁','ગણેશ ચતુર્થી':'🙏🌺🐘','ઈદ મુબારક':'🌙⭐🤝','ક્રિસમસ':'🎄🎅⭐','પરીક્ષામાં સફળતા':'🏆📚⭐','સવારની શુભકામના':'🌅🌼☀️','ભક્તિ / જય માતાજી':'🙏🪔🌺'};
