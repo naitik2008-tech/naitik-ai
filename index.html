@@ -214,6 +214,7 @@ input[type=range]{width:100%}
       <button class="card c6" data-act="voice"><span class="ic">🗣</span><b>Voice Chat</b><small>NAIQORA સાથે બોલીને વાત કરો</small></button>
       <button class="card c7" data-act="vedit"><span class="ic">✂️</span><b>Video Editor</b><small>વિડિઓ કાપો, ગીત અને લખાણ ઉમેરો</small></button>
       <button class="card c8" data-act="expert"><span class="ic">🎓</span><b>Expert</b><small>ડૉક્ટર, વકીલ, શિક્ષક જેવો જવાબ</small></button>
+      <button class="card c9 wide" data-act="study"><span class="ic">📚</span><b>અભ્યાસ ✨ નવું</b><small>ધોરણ 9–12 · પાઠ સમજાવો · પ્રશ્નોત્તરી · મહત્વના પ્રશ્નો · દાખલા</small></button>
       <button class="card c9 wide" data-act="python"><span class="ic">🐍</span><b>Python Lab</b><small>Python કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા</small></button>
       <button class="card c12 wide" data-act="paper"><span class="ic">📖</span><b>કાગળ સમજાવ ✨ નવું</b><small>કોઈ પણ કાગળ, બિલ, દવાની ચિઠ્ઠી, સરકારી નોટિસનો ફોટો પાડો: AI વાંચીને સરળ ગુજરાતીમાં બોલીને સમજાવે</small></button>
       <button class="card c11 wide" data-act="greet"><span class="ic">🎉</span><b>શુભેચ્છા કાર્ડ ✨ નવું</b><small>તમારા ફોટા સાથે જન્મદિવસ · તહેવાર · લગ્નનું કાર્ડ, AI ગુજરાતીમાં લખે, WhatsApp પર શેર</small></button>
@@ -411,6 +412,25 @@ input[type=range]{width:100%}
   </div>
 </dialog>
 
+<dialog id="st">
+  <h3>📚 અભ્યાસ (ગુજરાતી માધ્યમ)</h3>
+  <label class="l">1. ધોરણ</label>
+  <select id="stStd"><option>9</option><option>10</option><option selected>12</option><option>11</option></select>
+  <label class="l">2. વિષય</label>
+  <select id="stSub"><option>ગણિત</option><option>ભૌતિકવિજ્ઞાન</option><option>રસાયણવિજ્ઞાન</option><option>જીવવિજ્ઞાન</option><option>વિજ્ઞાન</option><option>સામાજિક વિજ્ઞાન</option><option>ગુજરાતી</option><option>અંગ્રેજી</option><option>હિન્દી</option><option>સંસ્કૃત</option><option>અર્થશાસ્ત્ર</option><option>હિસાબી પદ્ધતિ (Accounts)</option><option>વાણિજ્ય વ્યવસ્થા (BA)</option><option>કમ્પ્યુટર</option></select>
+  <label class="l">3. પ્રકરણ / મુદ્દો (વૈકલ્પિક)</label>
+  <input type="text" id="stTopic" maxlength="80" placeholder="જેમ કે: ત્રિકોણમિતિ, વિદ્યુતપ્રવાહ, બંધારણ">
+  <div class="stgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+    <button class="ib" data-st="explain">📖 સરળ સમજાવો</button>
+    <button class="ib" data-st="quiz">❓ 5 પ્રશ્નોની કસોટી</button>
+    <button class="ib" data-st="imp">⭐ મહત્વના પ્રશ્નો</button>
+    <button class="ib" data-st="notes">📝 ઝડપી નોંધ/સૂત્રો</button>
+    <button class="ib" data-st="plan">🗓 વાંચન આયોજન</button>
+    <button class="ib" data-st="doubt">📷 દાખલાનો ફોટો</button>
+  </div>
+  <p class="note" style="margin-top:10px">ℹ️ AI ક્યારેક ભૂલ કરે. મહત્વની વિગત, સૂત્ર અને તારીખ પાઠ્યપુસ્તક સાથે ચકાસી લેજો.</p>
+  <div class="acts"><button class="ib" id="stClose">Close</button></div>
+</dialog>
 <dialog id="gs">
   <h3>🎉 શુભેચ્છા કાર્ડ સ્ટુડિયો</h3>
   <label class="l">1. પ્રસંગ</label>
@@ -606,6 +626,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'paper') return $('#paperFile').click();
   if (a === 'aivideo') return openAV();
   if (a === 'greet') return openGS();
+  if (a === 'study') return openST();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
 });
 document.querySelectorAll('.mode[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -1517,7 +1538,7 @@ $('#ivEd').onclick = () => {
 $('#ivSh').onclick = async () => {
   try {
     const bl = await ivBlob(), f = new File([bl], 'NAIQORA.' + ((bl.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')), {type: bl.type || 'image/jpeg'});
-    if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'NAIQORA', text:'NAIQORA AI થી બનાવેલો ફોટો ✨'});
+    if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'NAIQORA', text: brandIt('NAIQORA AI થી બનાવેલો ફોટો ✨ તમે પણ બનાવો (મફત): ') + BRAND.url});
     else ivNote('ℹ️ આ ફોનમાં શેર ચાલતું નથી, ડાઉનલોડ કરીને શેર કરો');
   } catch(e) { if (e.name !== 'AbortError') ivNote('⚠️ શેર ન થયું'); }
 };
@@ -2201,7 +2222,7 @@ function showVideo(blob, ext, label){
   const file = new File([blob], name, {type: blob.type});
   if (navigator.canShare && navigator.canShare({files:[file]})) {
     const s = document.createElement('button'); s.className = 'dl'; s.textContent = '📤 Share (WhatsApp)';
-    s.onclick = () => navigator.share({files:[file], title:'NAITIK AI'}).catch(() => {});
+    s.onclick = () => navigator.share({files:[file], title:'NAITIK AI', text: brandIt('🎬 NAIQORA થી બનાવેલો વિડિઓ ✨ તમે પણ બનાવો (મફત): ') + BRAND.url}).catch(() => {});
     b.appendChild(s);
   }
 }
@@ -2706,6 +2727,25 @@ async function autoVideo(t, at){
 }
 
 // ================= 🎉 Greeting card studio =================
+// ---------- Study helper (GSEB class 9-12): ready-made, safe prompts ----------
+const ST = $('#st');
+function openST(){ if (!ST.open) ST.showModal(); }
+$('#stClose').onclick = () => ST.close();
+document.querySelectorAll('#st [data-st]').forEach(bt => bt.onclick = () => {
+  const std = $('#stStd').value, sub = $('#stSub').value, top = $('#stTopic').value.trim(), k = bt.dataset.st;
+  const base = `ગુજરાત બોર્ડ (GSEB) ધોરણ ${std}, વિષય: ${sub}` + (top ? `, મુદ્દો: ${top}` : '');
+  const tail = ' સાવ સરળ ગુજરાતી ભાષામાં, વિદ્યાર્થી સમજી શકે તેવી રીતે લખો. જો ખાતરી ન હોય તો "પાઠ્યપુસ્તક સાથે ચકાસો" લખો, ખોટી વિગત ન બનાવો.';
+  const P = {
+    explain: `${base}. ${top ? 'આ મુદ્દો' : 'આ વિષયનો મહત્વનો મુદ્દો'} પગલાં-દર-પગલાં ઉદાહરણ સાથે સમજાવો, અંતે 3 યાદ રાખવાના મુદ્દા આપો.${tail}`,
+    quiz: `${base}. મને 5 બહુવિકલ્પી પ્રશ્નો (A, B, C, D) પૂછો, પણ જવાબો અંતે અલગ "જવાબો" વિભાગમાં ટૂંકી સમજ સાથે આપો.${tail}`,
+    imp: `${base}. બોર્ડ પરીક્ષામાં પુછાય તેવા 8 મહત્વના પ્રશ્નો લખો અને દરેકના ટૂંકા નમૂના-જવાબ આપો.${tail}`,
+    notes: `${base}. પરીક્ષા પહેલાંની ઝડપી પુનરાવર્તન નોંધ બનાવો: મુખ્ય વ્યાખ્યાઓ, સૂત્રો અને યાદ રાખવાની યુક્તિઓ, બુલેટ પોઈન્ટમાં.${tail}`,
+    plan: `${base}. પરીક્ષા માટે 7 દિવસનું વાંચન આયોજન બનાવો (દરરોજ 3 કલાક, વિરામ સાથે), શું ક્યારે વાંચવું તે સ્પષ્ટ લખો.${tail}`
+  };
+  ST.close();
+  if (k === 'doubt') { setMode('chat'); q.placeholder = 'દાખલાનો ફોટો પાડો અને ' + (top || sub) + ' સમજાવવાનું કહો'; return $('#cam').click(); }
+  setMode('chat'); q.value = P[k]; q.dispatchEvent(new Event('input')); go();
+});
 const GS = $('#gs'); let gsPhoto = null, gsBlob = null;
 const GS_TH = [['#7c2d12','#f59e0b','#fde68a'],['#3b0764','#c026d3','#f5d0fe'],['#082f49','#0ea5e9','#bae6fd'],['#4c0519','#f43f5e','#fecdd3'],['#052e16','#22c55e','#bbf7d0'],['#0a0a0a','#d4a017','#fde68a']];
 const GS_EM = {'જન્મદિવસ':'🎂🎈🎉','લગ્ન':'💍💐❤️','વર્ષગાંઠ':'💑🌹✨','દિવાળી':'🪔🎆✨','નવું વર્ષ':'🎆🥳✨','નવરાત્રી':'🪔💃🙏','ઉત્તરાયણ':'🪁☀️🎉','હોળી':'🎨🌈💦','રક્ષાબંધન':'🧿❤️🎁','ગણેશ ચતુર્થી':'🙏🌺🐘','ઈદ મુબારક':'🌙⭐🤝','ક્રિસમસ':'🎄🎅⭐','પરીક્ષામાં સફળતા':'🏆📚⭐','સવારની શુભકામના':'🌅🌼☀️','ભક્તિ / જય માતાજી':'🙏🪔🌺'};
@@ -2749,7 +2789,7 @@ $('#gsMake').onclick = async () => {
   note.textContent = '✅ કાર્ડ તૈયાર! ⬇ ડાઉનલોડ કરો અથવા 📤 WhatsApp પર શેર કરો. ફરી દબાવશો તો નવી શુભેચ્છા બનશે.'; btn.disabled = false; btn.textContent = '🔄 નવું બનાવો';
 };
 $('#gsDl').onclick = () => { if (!gsBlob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(gsBlob); a.download = 'NAIQORA-card-' + Date.now() + '.png'; document.body.appendChild(a); a.click(); a.remove(); };
-$('#gsSh').onclick = async () => { if (!gsBlob) return; try { const f = new File([gsBlob], 'NAIQORA-card.png', {type:'image/png'}); if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'શુભેચ્છા'}); else $('#gsNote').textContent = 'ℹ️ શેર ન ચાલ્યું, ડાઉનલોડ કરીને શેર કરો'; } catch (e) {} };
+$('#gsSh').onclick = async () => { if (!gsBlob) return; try { const f = new File([gsBlob], 'NAIQORA-card.png', {type:'image/png'}); if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'શુભેચ્છા', text: brandIt('🎉 NAIQORA થી બનાવ્યું, તમે પણ બનાવો (મફત): ') + BRAND.url}); else $('#gsNote').textContent = 'ℹ️ શેર ન ચાલ્યું, ડાઉનલોડ કરીને શેર કરો'; } catch (e) {} };
 
 
 // ================= 📖 કાગળ સમજાવ: photo of any paper -> read + explain aloud in simple Gujarati =================
@@ -3015,7 +3055,7 @@ $('#avMake').onclick = async () => {
       `<a class="dl" href="${local}" download="${name}" target="_blank" rel="noopener">⬇ ડાઉનલોડ</a>` +
       (blob ? '<button class="dl" id="avShare">📤 શેર</button>' : '');
     if (blob) $('#avShare').onclick = async () => {
-      try { const f = new File([blob], name, {type: blob.type || 'video/mp4'}); if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'NAIQORA AI Video'}); else note.textContent = 'ℹ️ શેર ન ચાલ્યું, ડાઉનલોડ કરીને શેર કરો'; } catch (e) {}
+      try { const f = new File([blob], name, {type: blob.type || 'video/mp4'}); if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:'NAIQORA AI Video', text: brandIt('🎥 NAIQORA AI થી બનાવ્યું, તમે પણ બનાવો (મફત): ') + BRAND.url}); else note.textContent = 'ℹ️ શેર ન ચાલ્યું, ડાઉનલોડ કરીને શેર કરો'; } catch (e) {}
     };
     note.textContent = '✅ તમારો AI વિડીયો તૈયાર! (' + used + ' · ' + Math.round((Date.now() - t0) / 1000) + ' સેકન્ડ) · ⬇ દબાવીને સેવ કરો, લિંક થોડા સમયમાં બંધ થાય છે';
     // also keep it in the chat
