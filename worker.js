@@ -413,6 +413,7 @@ async function handle(request, env) {
     var langName = /[\u0A80-\u0AFF]/.test(question) ? "Gujarati" : /[\u0900-\u097F]/.test(question) ? "Hindi (Devanagari)" : /[a-z]/i.test(question) ? "English (if it is Gujarati/Hindi written in English letters, reply the same way in English letters)" : "";
     if (langName) system += "\nIMPORTANT: The user's latest message is written in " + langName + ". Reply in that language, even if earlier messages used another language.";
     if (langName == "Gujarati") system += "\nSCRIPT RULE: write ONLY in the Gujarati script (ગુજરાતી). Never mix in Gurmukhi/Punjabi, Bengali, Tamil, Hindi-only or any other script characters inside Gujarati words. Use Gujarati words and digits (૦-૯) correctly. If a fact is uncertain (years, amendment numbers, figures), say so instead of guessing.";
+    if (langName == "Gujarati") system += "\nGUJARATI QUALITY: write correct, natural, standard Gujarati the way a well-educated Gujarati newspaper writer would. Use common everyday words and short clear sentences. Check spelling, matras, and verb endings (gender/number) before answering. NEVER invent words or translate English words literally; if you do not know the exact Gujarati word, use the common English word in Gujarati script (for example કમ્પ્યુટર, સ્કૂલ) or give it in brackets. Do not use Hindi words with Gujarati endings. Keep technical terms from the user's own textbooks as they are.";
     if (body.deep) system += "\nDEEP MODE: think carefully step by step, double-check facts and calculations before answering, and give a thorough, accurate, well-organised answer.";
     var expert = body.expert && EXPERTS[body.expert] ? body.expert : "";
     if (expert) {
@@ -444,6 +445,54 @@ async function handle(request, env) {
       system += "\nNever say you are searching the internet.";
     }
 
+    var lastGemErr = "all models busy";
+    var payload = {
+      contents: contents,
+      systemInstruction: { parts: [{ text: system }] },
+      generationConfig: { temperature: expert ? 0.3 : 0.7, maxOutputTokens: expert ? 8192 : 4096,
+        thinkingConfig: { thinkingLevel: expert || body.image || body.deep ? "high" : "low" } }
+    };
+    var runGemini = async function () {
+    // Streaming: send the answer word by word as it is written (like ChatGPT)
+    if (body.stream) {
+      for (var sm = 0; sm < list.length; sm++) {
+        var sr;
+        try { sr = await ask(list[sm], payload, env.GEMINI_KEY, true); } catch (e) { continue; }
+        if (!sr.ok || !sr.body) continue;
+        var ts = new TransformStream(), wr = ts.writable.getWriter(), enc = new TextEncoder();
+        (async function (resp, model) {
+          var rd = resp.body.getReader(), dec = new TextDecoder(), buf = "", any = false;
+          try {
+            while (true) {
+              var ch = await rd.read(); if (ch.done) break;
+              buf += dec.decode(ch.value, { stream: true });
+              var lines = buf.split("\n"); buf = lines.pop();
+              for (var li = 0; li < lines.length; li++) {
+                var ln = lines[li].trim(); if (ln.indexOf("data:") != 0) continue;
+                try {
+                  var jj = JSON.parse(ln.slice(5));
+                  var pp = ((((jj.candidates || [])[0] || {}).content) || {}).parts || [], tx = "";
+                  for (var q = 0; q < pp.length; q++) if (!pp[q].thought) tx += pp[q].text || "";
+                  if (tx) { any = true; await wr.write(enc.encode("data: " + JSON.stringify({ t: tx }) + "\n\n")); }
+                } catch (e) {}
+              }
+            }
+          } catch (e) {}
+          await wr.write(enc.encode("data: " + JSON.stringify({ done: 1, model: model, sources: sources, empty: !any }) + "\n\n"));
+          await wr.close();
+        })(sr, list[sm]);
+        var hh = headers(); hh["Content-Type"] = "text/event-stream; charset=utf-8"; hh["Cache-Control"] = "no-cache";
+        return new Response(ts.readable, { headers: hh });
+      }
+      return null;
+    }
+    var res = await generate(list, payload, env.GEMINI_KEY);
+    if (res.text) return reply({ text: res.text, model: res.model, sources: sources, expert: expert });
+    lastGemErr = res.error;
+    return null;
+    };
+    // Gujarati questions: Gemini writes the best Gujarati, so it goes first (Groq is the backup)
+    if (langName == "Gujarati" && !body.deep && !body.image && env.GEMINI_KEY) { var g0 = await runGemini(); if (g0) return g0; }
     // FAST PATH: Groq for normal text questions (photos still go to Gemini)
     var cands = [];
     if (body.deep && env.OPENROUTER_KEY && !body.image) cands.push({ m: NEMO, or: 1 });
@@ -487,47 +536,7 @@ async function handle(request, env) {
       // all Groq models busy -> continue with Gemini below
     }
 
-    var payload = {
-      contents: contents,
-      systemInstruction: { parts: [{ text: system }] },
-      generationConfig: { temperature: expert ? 0.3 : 0.7, maxOutputTokens: expert ? 8192 : 4096,
-        thinkingConfig: { thinkingLevel: expert || body.image || body.deep ? "high" : "low" } }
-    };
-    // Streaming: send the answer word by word as it is written (like ChatGPT)
-    if (body.stream) {
-      for (var sm = 0; sm < list.length; sm++) {
-        var sr;
-        try { sr = await ask(list[sm], payload, env.GEMINI_KEY, true); } catch (e) { continue; }
-        if (!sr.ok || !sr.body) continue;
-        var ts = new TransformStream(), wr = ts.writable.getWriter(), enc = new TextEncoder();
-        (async function (resp, model) {
-          var rd = resp.body.getReader(), dec = new TextDecoder(), buf = "", any = false;
-          try {
-            while (true) {
-              var ch = await rd.read(); if (ch.done) break;
-              buf += dec.decode(ch.value, { stream: true });
-              var lines = buf.split("\n"); buf = lines.pop();
-              for (var li = 0; li < lines.length; li++) {
-                var ln = lines[li].trim(); if (ln.indexOf("data:") != 0) continue;
-                try {
-                  var jj = JSON.parse(ln.slice(5));
-                  var pp = ((((jj.candidates || [])[0] || {}).content) || {}).parts || [], tx = "";
-                  for (var q = 0; q < pp.length; q++) if (!pp[q].thought) tx += pp[q].text || "";
-                  if (tx) { any = true; await wr.write(enc.encode("data: " + JSON.stringify({ t: tx }) + "\n\n")); }
-                } catch (e) {}
-              }
-            }
-          } catch (e) {}
-          await wr.write(enc.encode("data: " + JSON.stringify({ done: 1, model: model, sources: sources, empty: !any }) + "\n\n"));
-          await wr.close();
-        })(sr, list[sm]);
-        var hh = headers(); hh["Content-Type"] = "text/event-stream; charset=utf-8"; hh["Cache-Control"] = "no-cache";
-        return new Response(ts.readable, { headers: hh });
-      }
-      return reply({ error: "all models busy" }, 503);
-    }
-    var res = await generate(list, payload, env.GEMINI_KEY);
-    if (res.text) return reply({ text: res.text, model: res.model, sources: sources, expert: expert });
-    return reply({ error: res.error }, 503);
+    var gemTail = true;
+    if (gemTail) return (await runGemini()) || reply({ error: lastGemErr }, 503);
   }
 
