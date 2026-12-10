@@ -177,6 +177,25 @@ input[type=range]{width:100%}
 .sizes button{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
 .sizes button.on{color:#fff;border-color:var(--cyan);background:var(--panel2)}
 .again{background:var(--panel2)!important;border:1px solid var(--cyan)!important;color:#fff!important;border-radius:8px!important;padding:6px 12px!important;text-decoration:none!important;margin-right:8px}
+
+#swPlay{position:fixed;inset:0;z-index:99999;background:#000;display:none;flex-direction:column;color:#fff}
+#swPlay.on{display:flex}
+#swImgBox{flex:1;position:relative;overflow:hidden;background:#111}
+#swImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s}
+#swImg.show{opacity:1}
+@keyframes swKB1{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.22) translate(-3%,-2%)}}
+@keyframes swKB2{from{transform:scale(1.2) translate(3%,2%)}to{transform:scale(1.02) translate(0,0)}}
+#swEmoji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;background:linear-gradient(160deg,#3b0764,#0ea5e9)}
+#swTitle{position:absolute;top:0;left:0;right:0;padding:14px 56px 28px 16px;background:linear-gradient(#000c,#0000);font-weight:800;font-size:18px}
+#swX{position:absolute;top:8px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:#0008;color:#fff;font-size:20px}
+#swCap{padding:16px 16px 8px;font-size:21px;line-height:1.55;font-weight:600;background:#000;min-height:110px;text-align:center}
+#swCap .w{opacity:.55;transition:opacity .2s}
+#swCap .w.on{opacity:1;color:#fde68a}
+#swCtl{display:flex;gap:10px;justify-content:center;padding:6px 12px 16px;background:#000}
+#swCtl button{flex:1;max-width:120px;padding:12px 6px;border:0;border-radius:12px;background:#1f2937;color:#fff;font-size:18px}
+#swDots{display:flex;gap:6px;justify-content:center;padding:4px;background:#000}
+#swDots i{width:8px;height:8px;border-radius:50%;background:#444}
+#swDots i.on{background:#fde68a}
 </style>
 </head>
 <body>
@@ -216,6 +235,7 @@ input[type=range]{width:100%}
       <button class="card c8" data-act="expert"><span class="ic">🎓</span><b>Expert</b><small>ડૉક્ટર, વકીલ, શિક્ષક જેવો જવાબ</small></button>
       <button class="card c9 wide" data-act="study"><span class="ic">📚</span><b>અભ્યાસ ✨ નવું</b><small>ધોરણ 9–12 · પાઠ સમજાવો · પ્રશ્નોત્તરી · મહત્વના પ્રશ્નો · દાખલા</small></button>
       <button class="card c12 wide" data-act="biz"><span class="ic">🏪</span><b>દુકાન પેક ✨ નવું</b><small>તમારી દુકાન માટે ઓફર પોસ્ટર · ભાવપત્રક · વોટ્સએપ સંદેશ</small></button>
+      <button class="card c3 wide" data-act="story"><span class="ic">📖</span><b>વાર્તા શો ✨ નવું</b><small>ચિત્રો સાથે, ગુજરાતી અવાજમાં વાર્તા સંભળાવે · ગમે તે વિષય કે પાઠ પરથી</small></button>
       <button class="card c9 wide" data-act="python"><span class="ic">🐍</span><b>Python Lab</b><small>Python કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા</small></button>
       <button class="card c12 wide" data-act="paper"><span class="ic">📖</span><b>કાગળ સમજાવ ✨ નવું</b><small>કોઈ પણ કાગળ, બિલ, દવાની ચિઠ્ઠી, સરકારી નોટિસનો ફોટો પાડો: AI વાંચીને સરળ ગુજરાતીમાં બોલીને સમજાવે</small></button>
       <button class="card c11 wide" data-act="greet"><span class="ic">🎉</span><b>શુભેચ્છા કાર્ડ ✨ નવું</b><small>તમારા ફોટા સાથે જન્મદિવસ · તહેવાર · લગ્નનું કાર્ડ, AI ગુજરાતીમાં લખે, WhatsApp પર શેર</small></button>
@@ -413,6 +433,18 @@ input[type=range]{width:100%}
   </div>
 </dialog>
 
+<dialog id="sw">
+  <h3>📖 વાર્તા શો</h3>
+  <label class="l">1. શેની વાર્તા? (કોઈ પણ વિષય કે પાઠ)</label>
+  <input type="text" id="swTopic" maxlength="120" placeholder="જેમ કે: સસલું અને કાચબો · પ્રામાણિકતા · પ્રકાશસંશ્લેષણ">
+  <label class="l">2. પ્રકાર</label>
+  <select id="swKind"><option value="granny">👵 દાદીમાની વાર્તા</option><option value="kids">🧒 બાળવાર્તા</option><option value="moral">🌟 પ્રેરક વાર્તા</option><option value="study">📚 પાઠ સમજાવતી વાર્તા (અભ્યાસ)</option><option value="story">🎭 મજેદાર નવી કથા</option></select>
+  <label class="l">3. લંબાઈ</label>
+  <select id="swLen"><option value="4">ટૂંકી (4 દૃશ્ય)</option><option value="5" selected>મધ્યમ (5 દૃશ્ય)</option><option value="6">લાંબી (6 દૃશ્ય)</option></select>
+  <p class="note" id="swNote">AI વાર્તા લખશે, દરેક દૃશ્ય માટે ચિત્ર બનાવશે અને ગુજરાતીમાં વાંચી સંભળાવશે. 1-2 મિનિટ લાગે. ફોનમાં ગુજરાતી Text-to-speech અવાજ ચાલુ હોવો જોઈએ.</p>
+  <div class="acts"><button class="ib" id="swClose">Close</button><button class="ib pri" id="swGo">🎬 શરૂ કરો</button></div>
+</dialog>
+<div id="swPlay"><div id="swImgBox"><div id="swEmoji">📖</div><img id="swImg" alt=""><div id="swTitle"></div><button id="swX" aria-label="બંધ">✕</button></div><div id="swDots"></div><div id="swCap"></div><div id="swCtl"><button id="swPrev">⏮</button><button id="swPP">⏸</button><button id="swNext">⏭</button><button id="swShare">📤</button></div></div>
 <dialog id="bz">
   <h3>🏪 દુકાન પેક</h3>
   <label class="l">1. દુકાન/ધંધાનું નામ</label>
@@ -655,6 +687,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'greet') return openGS();
   if (a === 'study') return openST();
   if (a === 'biz') return openBZ();
+  if (a === 'story') return openSW();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
 });
 document.querySelectorAll('.mode[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -2774,6 +2807,68 @@ document.querySelectorAll('#st [data-st]').forEach(bt => bt.onclick = () => {
   if (k === 'doubt') { setMode('chat'); q.placeholder = 'દાખલાનો ફોટો પાડો અને ' + (top || sub) + ' સમજાવવાનું કહો'; return $('#cam').click(); }
   setMode('chat'); q.value = P[k]; q.dispatchEvent(new Event('input')); go();
 });
+// ---------- 📖 વાર્તા શો: AI writes a story, draws a picture per scene and tells it aloud in Gujarati ----------
+const SW = $('#sw'); let swData = null, swIdx = 0, swPaused = false, swTok = 0, swImgs = [];
+function openSW(){ if (!SW.open) SW.showModal(); }
+$('#swClose').onclick = () => SW.close();
+const SW_KIND = {
+  granny: 'જાણે પ્રેમાળ દાદીમા પૌત્ર-પૌત્રીને સાંજે વાર્તા કહેતા હોય તેવી હૂંફાળી ભાષામાં ("બેટા", "સાંભળો તો…") ',
+  kids: 'નાના બાળકો માટે સરળ, મજાની, પ્રાણીઓ/પાત્રો સાથેની વાર્તા',
+  moral: 'જીવનમાં કામ આવે તેવો સાચો બોધ આપતી પ્રેરક વાર્તા',
+  study: 'ગુજરાત બોર્ડના વિદ્યાર્થી માટે આ વિષયનો પાઠ વાર્તા રૂપે, સાચા તથ્યો સાથે, સરળ રીતે સમજાવતી વાર્તા (ખાતરી ન હોય તેવી વિગત ન લખવી)',
+  story: 'રસપ્રદ વળાંકવાળી, મજેદાર નવી કથા'
+};
+function swWords(el, text){ el.innerHTML = ''; const ws = String(text).split(/(\s+)/); const spans = []; ws.forEach(w => { if (/^\s+$/.test(w) || !w) { el.appendChild(document.createTextNode(w)); } else { const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = w; el.appendChild(sp); spans.push({sp, w}); } }); return spans; }
+async function swMake(){
+  const topic = $('#swTopic').value.trim(); if (!topic) { $('#swNote').textContent = '⚠️ પહેલા વિષય લખો.'; return; }
+  const n = +$('#swLen').value, kind = $('#swKind').value, note = $('#swNote'), btn = $('#swGo'); btn.disabled = true;
+  note.textContent = '✍️ AI વાર્તા લખી રહ્યું છે...';
+  if (!(await waitWorker())) { note.textContent = '⚠️ સર્વર જોડાયેલું નથી, થોડી વારે ફરી પ્રયત્ન કરો.'; btn.disabled = false; return; }
+  const sys = `You are a gifted Gujarati storyteller. Write correct, natural, simple standard Gujarati (માત્રા અને જોડણી ચોક્કસ, કોઈ શબ્દ બનાવશો નહીં, ફક્ત ગુજરાતી લિપિ). Return ONLY valid JSON, nothing else, in this exact shape: {"title":"short Gujarati title","scenes":[{"t":"2 short Gujarati sentences, max 35 words, easy to read aloud","i":"English prompt for a children's storybook illustration of this scene, describe characters and place, no text or letters in the picture"}],"moral":"one Gujarati sentence moral or summary"}. Exactly ${n} scenes. Keep the same characters and look in every scene description. Never write violent or adult content.`;
+  let d = null;
+  try {
+    const r = await Promise.race([fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({system: sys, messages:[{role:'user', content: `વિષય: ${topic}\nશૈલી: ${SW_KIND[kind]}\nઆ વિષય પર ${n} દૃશ્યની વાર્તા લખો.`}]})}), new Promise((_, rj) => setTimeout(() => rj(0), 45000))]);
+    if (r.ok) { const j = await r.json(); const m = String(j.text || '').match(/\{[\s\S]*\}/); if (m) d = JSON.parse(m[0]); }
+  } catch (e) {}
+  if (!d || !Array.isArray(d.scenes) || d.scenes.length < 2) { note.textContent = '⚠️ વાર્તા બની નહીં. ફરી પ્રયત્ન કરો (કે બીજો વિષય લખો).'; btn.disabled = false; return; }
+  d.scenes = d.scenes.slice(0, 8).map(s => ({t: noCJK(String(s.t || '')).trim(), i: String(s.i || '').slice(0, 300)})).filter(s => s.t);
+  d.title = noCJK(String(d.title || topic)).trim(); d.moral = noCJK(String(d.moral || '')).trim();
+  swData = d; swIdx = 0; swImgs = new Array(d.scenes.length).fill(null); btn.disabled = false; SW.close();
+  $('#swPlay').classList.add('on'); $('#swTitle').textContent = '📖 ' + d.title; swPaused = false; $('#swPP').textContent = '⏸';
+  $('#swDots').innerHTML = d.scenes.map(() => '<i></i>').join('') + '<i></i>';
+  swShow(0);
+  // draw pictures in the background (2 at a time); the story starts right away
+  const style = ', colorful children storybook illustration, warm soft watercolor style, consistent characters, beautiful, no text, no letters';
+  let next = 0; const worker = async () => { while (next < d.scenes.length) { const k = next++; const u = await workerImage({mode:'image', prompt: d.scenes[k].i + style, w: 768, h: 768}); swImgs[k] = u || 'x'; if (swData === d && swIdx === k) swPic(k); } };
+  worker(); worker();
+}
+function swPic(k){ const im = $('#swImg'), em = $('#swEmoji'); const u = swImgs[k];
+  if (u && u !== 'x') { im.classList.remove('show'); im.style.animation = 'none'; im.onload = () => { im.style.animation = `${k % 2 ? 'swKB2' : 'swKB1'} 14s ease-in-out forwards`; im.classList.add('show'); em.style.display = 'none'; }; im.src = u; }
+  else { im.classList.remove('show'); em.style.display = 'flex'; em.textContent = u === 'x' ? '🖼️' : '🎨'; } }
+function swSay(text, spans, onEnd){
+  if (!window.speechSynthesis) { setTimeout(onEnd, Math.max(3500, text.length * 90)); return; }
+  speechSynthesis.cancel(); const clean = speakPrep(text); const u = new SpeechSynthesisUtterance(clean); u.rate = 0.9; u.lang = 'gu-IN';
+  const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith('gu')); if (v) u.voice = v;
+  let pos = 0; const marks = spans.map(o => { const p = pos; pos += o.w.length + 1; return p; });
+  u.onboundary = e => { if (e.charIndex == null) return; let k = 0; for (let q = 0; q < marks.length; q++) if (marks[q] <= e.charIndex) k = q; spans.forEach((o, q) => o.sp.classList.toggle('on', q <= k)); };
+  const t0 = Date.now(), minMs = Math.max(2500, clean.length * 55); let fin = false;
+  const done = () => { if (fin) return; fin = true; const w = minMs - (Date.now() - t0); if (w > 0) setTimeout(onEnd, w); else onEnd(); };
+  u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+}
+function swShow(k){
+  if (!swData) return; const tok = ++swTok; swIdx = k; const cap = $('#swCap'); const dots = $('#swDots').children; for (let q = 0; q < dots.length; q++) dots[q].classList.toggle('on', q === k);
+  if (k >= swData.scenes.length) { cap.innerHTML = ''; const p = document.createElement('div'); p.textContent = '🌟 ' + (swData.moral || 'સમાપ્ત'); cap.appendChild(p); const m = $('#swImg'); swPic(swData.scenes.length - 1); if (!swPaused) swSay(swData.moral || '', [{sp: p, w: swData.moral || ''}], () => {}); return; }
+  swPic(k); const sc = swData.scenes[k]; const spans = swWords(cap, sc.t); spans.forEach(o => o.sp.classList.add('on'));
+  spans.forEach(o => o.sp.classList.remove('on'));
+  if (swPaused) { spans.forEach(o => o.sp.classList.add('on')); return; }
+  swSay(sc.t, spans, () => { if (tok === swTok && !swPaused) { spans.forEach(o => o.sp.classList.add('on')); setTimeout(() => { if (tok === swTok && !swPaused) swShow(k + 1); }, 900); } });
+}
+$('#swPP').onclick = () => { swPaused = !swPaused; $('#swPP').textContent = swPaused ? '▶️' : '⏸'; if (swPaused) { swTok++; try { speechSynthesis.cancel(); } catch (e) {} } else swShow(swIdx); };
+$('#swNext').onclick = () => { if (swData && swIdx < swData.scenes.length) swShow(swIdx + 1); };
+$('#swPrev').onclick = () => { if (swData && swIdx > 0) swShow(swIdx - 1); };
+$('#swX').onclick = () => { swTok++; swData = null; try { speechSynthesis.cancel(); } catch (e) {} $('#swPlay').classList.remove('on'); };
+$('#swShare').onclick = async () => { if (!swData) return; const t = '📖 ' + swData.title + '\n\n' + swData.scenes.map(s => s.t).join('\n\n') + '\n\n🌟 ' + swData.moral + '\n\n' + brandIt('NAIQORA વાર્તા શો થી બનાવેલ, તમે પણ બનાવો (મફત): ') + BRAND.url; try { if (navigator.share) await navigator.share({title: swData.title, text: t}); else { await navigator.clipboard.writeText(t); alert('વાર્તા કોપી થઈ ગઈ!'); } } catch (e) {} };
+$('#swGo').onclick = swMake;
 // ---------- 🏪 Business pack: poster, price list, WhatsApp message (all made in the phone) ----------
 const BZ = $('#bz'); let bzPhoto = null, bzBlob = null;
 function openBZ(){ if (!BZ.open) BZ.showModal(); }
