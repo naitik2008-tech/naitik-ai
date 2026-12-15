@@ -302,6 +302,7 @@ input[type=range]{width:100%}
   <h3>⚙ Settings</h3>
   <label class="l">🌍 Language / ભાષા</label>
   <select id="uilang" data-notr="1"></select>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="ib" id="acOpen">👤 Account</button><button class="ib" id="thBtn">☀ Light / 🌙 Dark</button></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="ib" id="pvOpen">🔒 Privacy &amp; Terms</button><button class="ib" id="pvDel">🗑 Delete my data</button></div>
   <label class="l">Pollinations API Key (વૈકલ્પિક / optional)</label>
   <input id="key" type="password" placeholder="sk_...">
@@ -3441,6 +3442,102 @@ const NQ_LANGS = [["en","English","English"],["gu","ગુજરાતી","Guja
     try { if (window.indexedDB && indexedDB.databases) indexedDB.databases().then(l => l.forEach(d => indexedDB.deleteDatabase(d.name))); } catch (e) {}
     setTimeout(() => location.reload(), 400);
   };
+})();
+</script>
+<style id="nqTheme">
+html[data-theme=light]{--bg:#f3f6ff;--panel:#ffffff;--panel2:#e8eefc;--line:#c3d0f2;--text:#10183a;--muted:#4a5a8c}
+html[data-theme=light] body{background:var(--bg);color:var(--text)}
+html[data-theme=light] dialog{background:var(--panel);color:var(--text)}
+html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=light] select{background:#fff;color:#10183a;border-color:var(--line)}
+#ac input{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px}
+#ac .tabs{display:flex;gap:6px;margin-bottom:8px}#ac .tabs button{flex:1}
+#ac .note{font-size:12px;color:var(--muted);margin:6px 0}
+#ac .err{color:#ff6b6b;font-size:13px;min-height:18px}
+</style>
+<dialog id="ac"><h3>👤 Account</h3><div id="acBody"></div><button class="ib" id="acClose" style="width:100%;margin-top:8px">Close</button></dialog>
+<script>try{if(localStorage.getItem('nq_theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id), ac=$('ac'), body=$('acBody');
+  const g=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, st=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+  let avail=null, mode='login', msg='', rec='', forced=false;
+  async function api(o){
+    const w=(typeof WORKER!=='undefined'&&WORKER)?WORKER:'';
+    if(!w) return {error:'server not ready, try again'};
+    try{const r=await fetch(w,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});const j=await r.json().catch(()=>({}));return r.ok?j:{error:j.error||('error '+r.status)};}
+    catch(e){return {error:'no internet'};}
+  }
+  async function checkAvail(){ if(avail!==null) return avail; const j=await api({mode:'auth_status'}); avail=!!j.auth; return avail; }
+  // theme
+  $('thBtn').onclick=()=>{const l=document.documentElement.getAttribute('data-theme')!=='light';if(l)document.documentElement.setAttribute('data-theme','light');else document.documentElement.removeAttribute('data-theme');st('nq_theme',l?'light':'dark');};
+  // error log (no chat content, only the error text)
+  let sentE=0;
+  function logErr(m){ if(sentE++>=3) return; api({mode:'errlog',msg:String(m).slice(0,300)}); }
+  window.addEventListener('error',e=>logErr((e.message||'error')+' @'+(e.lineno||'')));
+  window.addEventListener('unhandledrejection',e=>logErr('promise: '+((e.reason&&e.reason.message)||e.reason)));
+  function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  async function render(){
+    const tok=g('nq_tok');
+    if(avail===null){body.innerHTML='<p class="note">Checking…</p>';await checkAvail();}
+    if(!avail){body.innerHTML='<p class="note">Accounts are not turned on for this server yet. Your chats stay safe on this phone.</p>';return;}
+    if(tok){
+      body.innerHTML=(rec?'<div class="note" style="border:1px solid var(--line);padding:8px;border-radius:10px">🔑 <b>Your recovery code: '+esc(rec)+'</b><br>Write it down now. It is the only way to reset your password.</div>':'')+'<p>✅ Logged in: <b>'+esc(g('nq_user')||'')+'</b><br><span class="note">'+esc(g('nq_mail')||'')+'</span></p>'+
+       '<div class="err">'+esc(msg)+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="ib" id="acBk">☁ Backup chats</button><button class="ib" id="acRs">⬇ Restore chats</button><button class="ib" id="acOut">🚪 Log out</button><button class="ib" id="acDel">🗑 Delete account</button></div><p class="note">Backup saves your chat list to your account. Passwords are stored only as a salted hash.</p>';
+      $('acBk').onclick=backup;$('acRs').onclick=restore;$('acOut').onclick=logout;$('acDel').onclick=delAcc;return;
+    }
+    const f=mode==='signup'?'<input id="acN" placeholder="Name" maxlength="40">':'';
+    const f2=mode==='reset'?'<input id="acR" placeholder="Recovery code" maxlength="12" autocapitalize="characters">':'';
+    body.innerHTML=(rec?'<div class="note" style="border:1px solid var(--line);padding:8px;border-radius:10px">🔑 <b>Your recovery code: '+esc(rec)+'</b><br>Write it down. It is the only way to reset your password.</div>':'')+
+     '<div class="tabs"><button class="ib" data-m="login">Log in</button><button class="ib" data-m="signup">Sign up</button><button class="ib" data-m="reset">Forgot</button></div>'+f+
+     '<input id="acE" type="email" placeholder="Email" autocomplete="email" maxlength="254">'+f2+'<input id="acP" type="password" placeholder="'+(mode==='reset'?'New password (8+)':'Password (8+)')+'" autocomplete="'+(mode==='login'?'current-password':'new-password')+'" maxlength="100">'+
+     '<div class="err">'+esc(msg)+'</div><button class="ib" id="acGo" style="width:100%">'+(mode==='login'?'Log in':mode==='signup'?'Create account':'Reset password')+'</button>'+
+     '<p class="note">By continuing you accept the Terms &amp; Privacy (Settings → Privacy &amp; Terms).'+(forced?'':' Account is optional.')+'</p>';
+    body.querySelectorAll('[data-m]').forEach(b=>{b.style.opacity=b.dataset.m===mode?1:.6;b.onclick=()=>{mode=b.dataset.m;msg='';render();};});
+    $('acGo').onclick=submit;
+  }
+  async function submit(){
+    const o={mode:'auth_'+mode,email:$('acE').value,password:$('acP').value};
+    if(mode==='signup')o.name=$('acN').value; if(mode==='reset')o.recovery=$('acR').value;
+    $('acGo').disabled=true; msg='';
+    const j=await api(o);
+    if(j.error){msg=j.error;render();return;}
+    st('nq_tok',j.token);st('nq_user',j.name);st('nq_mail',j.email);
+    if(j.name&&!g('naiqora_name'))st('naiqora_name',j.name);
+    rec=j.recovery||''; msg=rec?'Account ready!':'Welcome back!'; forced=false;
+    if(ac.dataset.force){ac.dataset.force='';}
+    render();
+  }
+  async function backup(){
+    const j=await api({mode:'sync_put',token:g('nq_tok'),data:g('naiqora_chats')||'[]'});
+    if(j.error&&/not logged/.test(j.error)){st('nq_tok',null);}
+    msg=j.error?j.error:'☁ Backup saved ✔'; render();
+  }
+  async function restore(){
+    const j=await api({mode:'sync_get',token:g('nq_tok')});
+    if(j.error){msg=j.error;render();return;}
+    if(!j.data){msg='No backup found yet.';render();return;}
+    if(!confirm('Replace chats on this phone with your backup?'))return;
+    st('naiqora_chats',j.data); location.reload();
+  }
+  async function logout(){ rec=''; await api({mode:'auth_logout',token:g('nq_tok')}); ['nq_tok','nq_user','nq_mail'].forEach(k=>st(k,null)); msg='Logged out'; render(); }
+  async function delAcc(){
+    if(!confirm('Delete your account and cloud backup permanently?'))return;
+    const j=await api({mode:'auth_delete',token:g('nq_tok')});
+    if(j.error){msg=j.error;render();return;}
+    ['nq_tok','nq_user','nq_mail'].forEach(k=>st(k,null)); msg='Account deleted'; render();
+  }
+  $('acOpen').onclick=()=>{ if(!ac.open)ac.showModal(); msg=''; render(); };
+  $('acClose').onclick=()=>{ if(forced&&!g('nq_tok'))return; ac.close(); };
+  ac.addEventListener('cancel',e=>{ if(forced&&!g('nq_tok'))e.preventDefault(); });
+  // auto-backup when leaving the app (only if logged in)
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&g('nq_tok')&&g('naiqora_chats')) api({mode:'sync_put',token:g('nq_tok'),data:g('naiqora_chats')}); });
+  // optional: owner can force login via config.json {"requireLogin": true}
+  fetch('config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{
+    if(j&&j.requireLogin===true&&!g('nq_tok')){
+      for(let i=0;i<20&&!(typeof WORKER!=='undefined'&&WORKER);i++)await new Promise(r=>setTimeout(r,500));
+      if(await checkAvail()){forced=true;ac.dataset.force='1';mode='login';if(!ac.open)ac.showModal();render();}
+    }
+  }).catch(()=>{});
 })();
 </script>
 <script src="patch.js" onerror="void 0"></script>

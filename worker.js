@@ -231,6 +231,95 @@ function limited(request, kind, max, perMs) {
   return h.n > max;
 }
 
+
+// ================= Accounts + chat backup (needs a free Cloudflare D1 database bound as "DB") =================
+var enc = new TextEncoder();
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join(""); }
+function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return hex(a); }
+async function sha(t) { return hex(await crypto.subtle.digest("SHA-256", enc.encode(t))); }
+async function pbk(pw, salt) {
+  var k = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 100000 }, k, 256));
+}
+var SCHEMA = false;
+async function schema(db) {
+  if (SCHEMA) return;
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT, salt TEXT, hash TEXT, rcode TEXT, created INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS sessions (tok TEXT PRIMARY KEY, uid TEXT, exp INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS sync (uid TEXT PRIMARY KEY, data TEXT, upd INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS errlog (ts INTEGER, msg TEXT)")
+  ]);
+  SCHEMA = true;
+}
+function cleanEmail(e) { e = String(e || "").trim().toLowerCase(); return /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e) && e.length <= 254 ? e : ""; }
+function cleanText(t, n) { return String(t || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, n); }
+async function newSession(db, uid) {
+  var tok = rnd(32);
+  await db.prepare("INSERT INTO sessions (tok, uid, exp) VALUES (?,?,?)").bind(await sha(tok), uid, Date.now() + 30 * 864e5).run();
+  return tok;
+}
+async function whoIs(db, tok) {
+  if (!tok || typeof tok != "string" || tok.length != 64) return null;
+  var r = await db.prepare("SELECT s.uid, s.exp, u.name, u.email FROM sessions s JOIN users u ON u.id = s.uid WHERE s.tok = ?").bind(await sha(tok)).first();
+  if (!r || r.exp < Date.now()) return null;
+  return r;
+}
+async function authMode(body, request, env) {
+  var m = body.mode, db = env.DB;
+  if (m == "auth_status") return reply({ ok: true, auth: Boolean(db) });
+  if (!db) return reply({ error: "accounts not set up on this server" }, 503);
+  await schema(db);
+  if (limited(request, "auth", 30, 600e3)) return reply({ error: "too many attempts, try later" }, 429);
+  if (m == "auth_signup") {
+    var email = cleanEmail(body.email), pw = String(body.password || ""), nm = cleanText(body.name, 40);
+    if (!email) return reply({ error: "invalid email" }, 400);
+    if (pw.length < 8 || pw.length > 100) return reply({ error: "password must be 8-100 characters" }, 400);
+    if (await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first()) return reply({ error: "email already registered" }, 409);
+    var uid = rnd(12), salt = rnd(16), rcode = rnd(5).toUpperCase();
+    await db.prepare("INSERT INTO users (id, email, name, salt, hash, rcode, created) VALUES (?,?,?,?,?,?,?)")
+      .bind(uid, email, nm || email.split("@")[0], salt, await pbk(pw, salt), await sha(rcode), Date.now()).run();
+    return reply({ ok: true, token: await newSession(db, uid), name: nm || email.split("@")[0], email: email, recovery: rcode });
+  }
+  if (m == "auth_login") {
+    var e2 = cleanEmail(body.email), u = e2 && await db.prepare("SELECT * FROM users WHERE email = ?").bind(e2).first();
+    if (!u || (await pbk(String(body.password || "").slice(0, 100), u.salt)) != u.hash) return reply({ error: "wrong email or password" }, 401);
+    return reply({ ok: true, token: await newSession(db, u.id), name: u.name, email: u.email });
+  }
+  if (m == "auth_reset") {
+    var e3 = cleanEmail(body.email), u3 = e3 && await db.prepare("SELECT * FROM users WHERE email = ?").bind(e3).first();
+    var np = String(body.password || "");
+    if (np.length < 8 || np.length > 100) return reply({ error: "password must be 8-100 characters" }, 400);
+    if (!u3 || (await sha(String(body.recovery || "").trim().toUpperCase())) != u3.rcode) return reply({ error: "wrong email or recovery code" }, 401);
+    var s3 = rnd(16), rc3 = rnd(5).toUpperCase();
+    await db.batch([
+      db.prepare("UPDATE users SET salt=?, hash=?, rcode=? WHERE id=?").bind(s3, await pbk(np, s3), await sha(rc3), u3.id),
+      db.prepare("DELETE FROM sessions WHERE uid=?").bind(u3.id)
+    ]);
+    return reply({ ok: true, token: await newSession(db, u3.id), name: u3.name, email: u3.email, recovery: rc3 });
+  }
+  var me = await whoIs(db, body.token);
+  if (!me) return reply({ error: "not logged in" }, 401);
+  if (m == "auth_me") return reply({ ok: true, name: me.name, email: me.email });
+  if (m == "auth_logout") { await db.prepare("DELETE FROM sessions WHERE tok = ?").bind(await sha(body.token)).run(); return reply({ ok: true }); }
+  if (m == "auth_delete") {
+    await db.batch([db.prepare("DELETE FROM sync WHERE uid=?").bind(me.uid), db.prepare("DELETE FROM sessions WHERE uid=?").bind(me.uid), db.prepare("DELETE FROM users WHERE id=?").bind(me.uid)]);
+    return reply({ ok: true });
+  }
+  if (m == "sync_put") {
+    var d = typeof body.data == "string" ? body.data : "";
+    if (d.length > 900000) return reply({ error: "too big" }, 413);
+    try { JSON.parse(d); } catch (x) { return reply({ error: "bad data" }, 400); }
+    await db.prepare("INSERT INTO sync (uid, data, upd) VALUES (?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data, upd=excluded.upd").bind(me.uid, d, Date.now()).run();
+    return reply({ ok: true, at: Date.now() });
+  }
+  if (m == "sync_get") {
+    var r = await db.prepare("SELECT data, upd FROM sync WHERE uid=?").bind(me.uid).first();
+    return reply({ ok: true, data: r ? r.data : null, at: r ? r.upd : 0 });
+  }
+  return reply({ error: "unknown" }, 400);
+}
+
 async function handle(request, env) {
     if (request.method == "OPTIONS") return new Response(null, { headers: headers() });
     if (request.method != "POST") {
@@ -270,14 +359,20 @@ async function handle(request, env) {
         rep.photos = env.AI ? "Workers AI connected" : "Workers AI NOT connected";
         return reply(rep);
       }
-      return reply({ ok: true, name: "NAIQORA server", key: Boolean(env.GEMINI_KEY), search: 3, photos: Boolean(env.AI) });
+      return reply({ ok: true, name: "NAIQORA server", key: Boolean(env.GEMINI_KEY), search: 3, photos: Boolean(env.AI), accounts: Boolean(env.DB), time: Date.now() });
     }
     if (request.headers.get("Origin") != ALLOWED) return reply({ error: "forbidden" }, 403);
-    if (!env.GEMINI_KEY) return reply({ error: "GEMINI_KEY missing" }, 500);
-
     var body;
     try { body = await request.json(); } catch (e) { return reply({ error: "bad json" }, 400); }
     if (!body || typeof body != "object" || Array.isArray(body)) return reply({ error: "bad request" }, 400);
+    if (typeof body.mode == "string" && (body.mode.indexOf("auth_") == 0 || body.mode.indexOf("sync_") == 0)) return await authMode(body, request, env);
+    if (body.mode == "errlog") {
+      if (limited(request, "errlog", 20, 3600e3)) return reply({ ok: false });
+      console.log("CLIENT ERROR", String(body.msg || "").slice(0, 300));
+      if (env.DB) { try { await schema(env.DB); await env.DB.prepare("INSERT INTO errlog (ts,msg) VALUES (?,?)").bind(Date.now(), String(body.msg || "").slice(0, 300)).run(); } catch (e) {} }
+      return reply({ ok: true });
+    }
+    if (!env.GEMINI_KEY) return reply({ error: "GEMINI_KEY missing" }, 500);
     var kind = body.mode == "track" ? "track" : body.mode == "image" || body.mode == "edit" ? "photo" : "chat";
     var LIM = { track: [6, 3600e3], photo: [40, 3600e3], chat: [120, 3600e3] }[kind];
     if (limited(request, kind, LIM[0], LIM[1])) return reply({ error: "too many requests, try later" }, 429);
