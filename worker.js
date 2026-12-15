@@ -187,11 +187,12 @@ async function groqCall(model, msgs, key, stream, effort) {
 
 // NVIDIA Nemotron 3 Ultra (free) through OpenRouter - used only for Deep mode
 var NEMO = "nvidia/nemotron-3-ultra-550b-a55b:free";
-async function orCall(msgs, key, stream) {
+var KIMI = "moonshotai/kimi-k2.6:free"; // second free OpenRouter model for Deep mode (backup if Nemotron is busy)
+async function orCall(msgs, key, stream, model) {
   return fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://naitik2008-tech.github.io/naitik-ai/", "X-Title": "NAIQORA" },
-    body: JSON.stringify({ model: NEMO, messages: msgs, temperature: 0.6, max_tokens: 4096, stream: !!stream }),
+    body: JSON.stringify({ model: model || NEMO, messages: msgs, temperature: 0.6, max_tokens: 4096, stream: !!stream }),
     signal: AbortSignal.timeout(stream ? 45000 : 60000)
   });
 }
@@ -495,14 +496,14 @@ async function handle(request, env) {
     if (langName == "Gujarati" && !body.deep && !body.image && env.GEMINI_KEY) { var g0 = await runGemini(); if (g0) return g0; }
     // FAST PATH: Groq for normal text questions (photos still go to Gemini)
     var cands = [];
-    if (body.deep && env.OPENROUTER_KEY && !body.image) cands.push({ m: NEMO, or: 1 });
+    if (body.deep && env.OPENROUTER_KEY && !body.image) { cands.push({ m: NEMO, or: 1 }); cands.push({ m: KIMI, or: 1 }); }
     if (env.GROQ_KEY) GROQ_MODELS.forEach(function (gmn) { cands.push({ m: gmn }); });
     if (cands.length && !body.image) {
       var gm = [{ role: "system", content: system }];
       for (var gi = 0; gi < contents.length; gi++) gm.push({ role: contents[gi].role == "model" ? "assistant" : "user", content: contents[gi].parts.map(function (x) { return x.text || ""; }).join("\n") });
       for (var gk = 0; gk < cands.length; gk++) {
         var gr;
-        try { gr = cands[gk].or ? await orCall(gm, env.OPENROUTER_KEY, body.stream) : await groqCall(cands[gk].m, gm, env.GROQ_KEY, body.stream, body.deep ? "high" : expert ? "medium" : "low"); } catch (e) { continue; }
+        try { gr = cands[gk].or ? await orCall(gm, env.OPENROUTER_KEY, body.stream, cands[gk].m) : await groqCall(cands[gk].m, gm, env.GROQ_KEY, body.stream, body.deep ? "high" : expert ? "medium" : "low"); } catch (e) { continue; }
         if (!gr.ok) continue;
         if (!body.stream) {
           var gj = await gr.json().catch(function () { return {}; });
