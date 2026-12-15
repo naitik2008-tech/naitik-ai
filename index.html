@@ -280,6 +280,7 @@ input[type=range]{width:100%}
 <dialog id="nameDlg">
   <div style="text-align:center"><img src="logo.png" alt="" style="width:76px;height:76px;border-radius:18px"></div>
   <h3 style="text-align:center;margin-top:10px">🙏 NAIQORA માં આપનું સ્વાગત છે!</h3>
+  <select id="uilang2" data-notr="1" style="margin-bottom:8px"></select>
   <label class="l">તમારું નામ શું છે? / Your name</label>
   <input id="nameIn" type="text" maxlength="40" placeholder="જેમ કે: રમેશભાઈ" autocomplete="name">
   <p><small>તમારું નામ, જોડાવાનો સમય, ફોનનું મોડલ અને અંદાજિત શહેર એપ બનાવનાર NAITIK ને મોકલાશે, જેથી એ જાણી શકે કે કોણ એપ વાપરે છે.</small></p>
@@ -299,6 +300,9 @@ input[type=range]{width:100%}
 <!-- Settings -->
 <dialog id="dlg">
   <h3>⚙ Settings</h3>
+  <label class="l">🌍 Language / ભાષા</label>
+  <select id="uilang" data-notr="1"></select>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><button class="ib" id="pvOpen">🔒 Privacy &amp; Terms</button><button class="ib" id="pvDel">🗑 Delete my data</button></div>
   <label class="l">Pollinations API Key (વૈકલ્પિક / optional)</label>
   <input id="key" type="password" placeholder="sk_...">
   <p><small>બધું key વગર ફ્રી ચાલે છે. વધુ ઝડપી અને સારા ફોટા, તથા લખાણથી AI વિડિઓ માટે <b>enter.pollinations.ai</b> પરથી key લઈને અહીં નાખી શકો.</small></p>
@@ -318,7 +322,7 @@ input[type=range]{width:100%}
 <dialog id="hist">
   <h3>☰ મારી ચેટ્સ</h3>
   <p class="note">🔒 ચેટ્સ ફક્ત તમારા ફોનમાં જ સચવાય છે. ફોટા સચવાતા નથી.</p>
-  <div id="histList"></div>
+  <div id="histList" data-notr="1"></div>
   <div class="acts"><button class="ib" id="histClear">🗑 બધી ડિલીટ</button><button class="ib" id="histClose">Close</button></div>
 </dialog>
 
@@ -444,7 +448,21 @@ input[type=range]{width:100%}
   <p class="note" id="swNote">AI વાર્તા લખશે, દરેક દૃશ્ય માટે ચિત્ર બનાવશે અને ગુજરાતીમાં વાંચી સંભળાવશે. 1-2 મિનિટ લાગે. ફોનમાં ગુજરાતી Text-to-speech અવાજ ચાલુ હોવો જોઈએ.</p>
   <div class="acts"><button class="ib" id="swClose">Close</button><button class="ib pri" id="swGo">🎬 શરૂ કરો</button></div>
 </dialog>
-<div id="swPlay"><div id="swImgBox"><div id="swEmoji">📖</div><img id="swImg" alt=""><div id="swTitle"></div><button id="swX" aria-label="બંધ">✕</button></div><div id="swDots"></div><div id="swCap"></div><div id="swCtl"><button id="swPrev">⏮</button><button id="swPP">⏸</button><button id="swNext">⏭</button><button id="swShare">📤</button></div></div>
+<div id="swPlay" data-notr="1"><div id="swImgBox"><div id="swEmoji">📖</div><img id="swImg" alt=""><div id="swTitle"></div><button id="swX" aria-label="બંધ">✕</button></div><div id="swDots"></div><div id="swCap"></div><div id="swCtl"><button id="swPrev">⏮</button><button id="swPP">⏸</button><button id="swNext">⏭</button><button id="swShare">📤</button></div></div>
+<dialog id="pv">
+  <h3>🔒 Privacy &amp; Terms</h3>
+  <div style="max-height:62vh;overflow:auto;font-size:14px;line-height:1.5" data-notr="1">
+  <p><b>What this app stores</b><br>Your chats and settings are saved only on your phone. You can delete them anytime with "Delete my data".</p>
+  <p><b>What is sent to the app maker</b><br>When you start the app: the name you type, the time you joined, your phone model and approximate city. It is used only to understand who uses the app and to improve it. Feedback you send is delivered to the maker too.</p>
+  <p><b>What is sent to AI services</b><br>Your messages, and the photos or files you add, are sent through our server to AI providers (such as Google Gemini, Groq, OpenRouter models, Tavily web search and image-generation services) to create the answer. Some free models may keep a log of prompts. Do not type passwords, Aadhaar, bank or card details, or other private secrets.</p>
+  <p><b>Optional sign-in</b><br>If you connect a Puter account for Pro features, the sign-in happens on Puter's website. Your password never reaches this app.</p>
+  <p><b>No selling of data</b><br>We do not sell your data and we show no ads.</p>
+  <p><b>Delete your data</b><br>"Delete my data" erases everything saved on this phone. To ask the maker to remove the name and details received, send a message through Feedback.</p>
+  <p><b>Use of the app (Terms)</b><br>Use it for lawful, respectful purposes only. Do not create content that harms, harasses or deceives people, and do not edit other people's photos to mislead or embarrass them. The app is free and provided "as is"; features may change or stop at any time.</p>
+  <p><b>AI can be wrong</b><br>Answers may contain mistakes. They are not medical, legal or financial advice. Please check important facts with a book, a doctor or an expert.</p>
+  </div>
+  <div class="acts"><button class="ib" id="pvClose">Close</button></div>
+</dialog>
 <dialog id="bz">
   <h3>🏪 દુકાન પેક</h3>
   <label class="l">1. દુકાન/ધંધાનું નામ</label>
@@ -2795,7 +2813,7 @@ $('#stClose').onclick = () => ST.close();
 document.querySelectorAll('#st [data-st]').forEach(bt => bt.onclick = () => {
   const std = $('#stStd').value, sub = $('#stSub').value, top = $('#stTopic').value.trim(), k = bt.dataset.st;
   const base = `ગુજરાત બોર્ડ (GSEB) ધોરણ ${std}, વિષય: ${sub}` + (top ? `, મુદ્દો: ${top}` : '');
-  const tail = ' સાવ સરળ ગુજરાતી ભાષામાં, વિદ્યાર્થી સમજી શકે તેવી રીતે લખો. જો ખાતરી ન હોય તો "પાઠ્યપુસ્તક સાથે ચકાસો" લખો, ખોટી વિગત ન બનાવો.';
+  const tail = ' સાવ સરળ ગુજરાતી ભાષામાં, વિદ્યાર્થી સમજી શકે તેવી રીતે લખો. જો ખાતરી ન હોય તો "પાઠ્યપુસ્તક સાથે ચકાસો" લખો, ખોટી વિગત ન બનાવો.' + (window.langTail ? langTail() : '');
   const P = {
     explain: `${base}. ${top ? 'આ મુદ્દો' : 'આ વિષયનો મહત્વનો મુદ્દો'} પગલાં-દર-પગલાં ઉદાહરણ સાથે સમજાવો, અંતે 3 યાદ રાખવાના મુદ્દા આપો.${tail}`,
     quiz: `${base}. મને 5 બહુવિકલ્પી પ્રશ્નો (A, B, C, D) પૂછો, પણ જવાબો અંતે અલગ "જવાબો" વિભાગમાં ટૂંકી સમજ સાથે આપો.${tail}`,
@@ -2824,7 +2842,7 @@ async function swMake(){
   const n = +$('#swLen').value, kind = $('#swKind').value, note = $('#swNote'), btn = $('#swGo'); btn.disabled = true;
   note.textContent = '✍️ AI વાર્તા લખી રહ્યું છે...';
   if (!(await waitWorker())) { note.textContent = '⚠️ સર્વર જોડાયેલું નથી, થોડી વારે ફરી પ્રયત્ન કરો.'; btn.disabled = false; return; }
-  const sys = `You are a gifted Gujarati storyteller. Write correct, natural, simple standard Gujarati (માત્રા અને જોડણી ચોક્કસ, કોઈ શબ્દ બનાવશો નહીં, ફક્ત ગુજરાતી લિપિ). Return ONLY valid JSON, nothing else, in this exact shape: {"title":"short Gujarati title","scenes":[{"t":"2 short Gujarati sentences, max 35 words, easy to read aloud","i":"English prompt for a children's storybook illustration of this scene, describe characters and place, no text or letters in the picture"}],"moral":"one Gujarati sentence moral or summary"}. Exactly ${n} scenes. Keep the same characters and look in every scene description. Never write violent or adult content.`;
+  const sys = `You are a gifted Gujarati storyteller. Write correct, natural, simple standard Gujarati (માત્રા અને જોડણી ચોક્કસ, કોઈ શબ્દ બનાવશો નહીં, ફક્ત ગુજરાતી લિપિ). Return ONLY valid JSON, nothing else, in this exact shape: {"title":"short Gujarati title","scenes":[{"t":"2 short Gujarati sentences, max 35 words, easy to read aloud","i":"English prompt for a children's storybook illustration of this scene, describe characters and place, no text or letters in the picture"}],"moral":"one Gujarati sentence moral or summary"}. Exactly ${n} scenes. Keep the same characters and look in every scene description. Never write violent or adult content.` + (window.UILANG && UILANG() !== 'gu' ? ` IMPORTANT: write the title, every scene text and the moral entirely in ${langName()} (not Gujarati); the image prompts stay in English.` : '');
   let d = null;
   try {
     const r = await Promise.race([fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({system: sys, messages:[{role:'user', content: `વિષય: ${topic}\nશૈલી: ${SW_KIND[kind]}\nઆ વિષય પર ${n} દૃશ્યની વાર્તા લખો.`}]})}), new Promise((_, rj) => setTimeout(() => rj(0), 45000))]);
@@ -2847,8 +2865,8 @@ function swPic(k){ const im = $('#swImg'), em = $('#swEmoji'); const u = swImgs[
   else { im.classList.remove('show'); em.style.display = 'flex'; em.textContent = u === 'x' ? '🖼️' : '🎨'; } }
 function swSay(text, spans, onEnd){
   if (!window.speechSynthesis) { setTimeout(onEnd, Math.max(3500, text.length * 90)); return; }
-  speechSynthesis.cancel(); const clean = speakPrep(text); const u = new SpeechSynthesisUtterance(clean); u.rate = 0.9; u.lang = 'gu-IN';
-  const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith('gu')); if (v) u.voice = v;
+  speechSynthesis.cancel(); const clean = speakPrep(text); const u = new SpeechSynthesisUtterance(clean); u.rate = 0.9; u.lang = window.langTTS ? langTTS() : 'gu-IN';
+  const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(u.lang.slice(0, 2).toLowerCase())); if (v) u.voice = v;
   let pos = 0; const marks = spans.map(o => { const p = pos; pos += o.w.length + 1; return p; });
   u.onboundary = e => { if (e.charIndex == null) return; let k = 0; for (let q = 0; q < marks.length; q++) if (marks[q] <= e.charIndex) k = q; spans.forEach((o, q) => o.sp.classList.toggle('on', q <= k)); };
   const t0 = Date.now(), minMs = Math.max(2500, clean.length * 55); let fin = false;
@@ -2910,7 +2928,7 @@ $('#bzMsg').onclick = async () => {
   const name = $('#bzName').value.trim() || 'અમારી દુકાન', kind = $('#bzKind').value, offer = $('#bzOffer').value.trim(), ph = $('#bzPhone').value.trim(), out = $('#bzOut'), note = $('#bzNote');
   note.textContent = '✍️ AI સંદેશ લખી રહ્યું છે...';
   let t = `🙏 નમસ્તે!\n${name} (${kind}) તરફથી આપનું સ્વાગત છે.\n` + (offer ? `🎉 ${offer}\n` : '') + (ph ? `📞 ${ph}\n` : '') + 'આપની મુલાકાતની રાહ જોઈશું. આભાર! 🙏';
-  try { if (await waitWorker()) { const r = await Promise.race([fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({system:'You write short, polite WhatsApp promotion messages for small shops in simple natural Gujarati with a few emojis. Output ONLY the message, max 60 words, no quotes, no other language. Never invent prices, discounts or facts that the owner did not give.', messages:[{role:'user', content:`દુકાન: ${name}\nધંધો: ${kind}\nઓફર: ${offer || '(કોઈ નહીં)'}\nફોન/સરનામું: ${ph || '(નથી)'}\nગ્રાહકોને વોટ્સએપ પર મોકલવાનો સંદેશ લખો.`}]})}), new Promise((_, rj) => setTimeout(() => rj(0), 25000))]);
+  try { if (await waitWorker()) { const r = await Promise.race([fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({system:'You write short, polite WhatsApp promotion messages for small shops in simple natural Gujarati with a few emojis. Output ONLY the message, max 60 words, no quotes, no other language. Never invent prices, discounts or facts that the owner did not give.' + (window.UILANG && UILANG() !== 'gu' ? ' IMPORTANT: write the message in ' + langName() + ' instead of Gujarati.' : ''), messages:[{role:'user', content:`દુકાન: ${name}\nધંધો: ${kind}\nઓફર: ${offer || '(કોઈ નહીં)'}\nફોન/સરનામું: ${ph || '(નથી)'}\nગ્રાહકોને વોટ્સએપ પર મોકલવાનો સંદેશ લખો.`}]})}), new Promise((_, rj) => setTimeout(() => rj(0), 25000))]);
     if (r.ok) { const j = await r.json(); const a = noCJK(String(j.text || '')).replace(/["“”]/g, '').trim(); if (a.length > 20) t = a.slice(0, 700); } } } catch (e) {}
   out.value = t; out.style.display = 'block'; $('#bzCv').style.display = 'none'; $('#bzCopy').hidden = false; $('#bzDl').hidden = $('#bzSh').hidden = true; note.textContent = '✅ સંદેશ તૈયાર. જોઈએ તેમ ફેરફાર કરો, પછી 📋 કોપી કરીને વોટ્સએપમાં મોકલો.'; };
 $('#bzCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#bzOut').value); $('#bzNote').textContent = '✅ કોપી થઈ ગયું!'; } catch (e) { $('#bzOut').select(); $('#bzNote').textContent = 'લખાણ પસંદ થયું છે, કોપી કરો.'; } };
@@ -3253,6 +3271,178 @@ $('#proSet').onclick = async () => {
 
 </script>
 <!-- small live fixes are loaded from patch.js (missing/failed file is harmless) -->
+<script>
+// ====================== 🌍 Languages: English first, then every language (translated by AI and remembered) ======================
+const NQ_EN = {"ડાઉનલોડ":"Download","શેર":"Share","એડિટ":"Edit","મારી ચેટ્સ / History":"My chats / History","નવી ચેટ / New chat":"New chat","ને એપ તરીકે ઇન્સ્ટૉલ કરો":"– install as an app","મફત, કોઈ ચેતવણી નહીં, અપડેટ આપોઆપ)":"Free, no warnings, updates automatically)","ઇન્સ્ટૉલ કરો":"Install","પછી":"Later","વાત કરો, ફોટા બનાવો, વિડિઓ બનાવો":"Chat, create photos, make videos","કંઈ પણ પૂછો, કોઈ પણ ભાષામાં":"Ask anything, in any language","લખો અને ફોટો બનાવો":"Write and create a photo","તમારા ફોટાને નવો લુક આપો":"Give your photo a new look","ફોટા + ગીતથી વિડિઓ":"Video from photos + song","ફોટો પાડો, જવાબ મેળવો":"Take a photo, get the answer","સાથે બોલીને વાત કરો":"– talk by speaking","વિડિઓ કાપો, ગીત અને લખાણ ઉમેરો":"Trim videos, add songs and text","ડૉક્ટર, વકીલ, શિક્ષક જેવો જવાબ":"Answers like a doctor, lawyer or teacher","અભ્યાસ ✨ નવું":"Study ✨ New","ધોરણ 9–12 · પાઠ સમજાવો · પ્રશ્નોત્તરી · મહત્વના પ્રશ્નો · દાખલા":"Class 9–12 · explain lessons · quizzes · important questions · sums","દુકાન પેક ✨ નવું":"Shop Pack ✨ New","તમારી દુકાન માટે ઓફર પોસ્ટર · ભાવપત્રક · વોટ્સએપ સંદેશ":"Offer poster · price list · WhatsApp message for your shop","વાર્તા શો ✨ નવું":"Story Show ✨ New","ચિત્રો સાથે, ગુજરાતી અવાજમાં વાર્તા સંભળાવે · ગમે તે વિષય કે પાઠ પરથી":"Tells a story with pictures and voice · on any topic or lesson","કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા":"Write code and run it right in the app · maths · charts · data","કાગળ સમજાવ ✨ નવું":"Explain Paper ✨ New","કોઈ પણ કાગળ, બિલ, દવાની ચિઠ્ઠી, સરકારી નોટિસનો ફોટો પાડો: AI વાંચીને સરળ ગુજરાતીમાં બોલીને સમજાવે":"Photo of any paper, bill, medicine slip or government notice: AI reads it and explains it simply in speech","શુભેચ્છા કાર્ડ ✨ નવું":"Greeting Cards ✨ New","તમારા ફોટા સાથે જન્મદિવસ · તહેવાર · લગ્નનું કાર્ડ, AI ગુજરાતીમાં લખે, WhatsApp પર શેર":"Birthday · festival · wedding card with your photo, AI writes the wishes, share on WhatsApp","નવું":"New","તમારા ફોટામાંથી સાચો ચાલતો વિડીયો · Seedance · Kling જેવો":"A real moving video from your photo · like Seedance · Kling","તું કોણ છે?":"Who are you?","નમૂનાનો ફોટો":"Sample photo","કેમેરા":"Camera","ઊંડું વિચારીને જવાબ":"Think deeply before answering","સાઇઝ:":"Size:","બધા વિષય":"All subjects","ડૉક્ટર":"Doctor","વકીલ":"Lawyer","શિક્ષક":"Teacher","કોડિંગ":"Coding","પૈસા/ટેક્સ":"Money/Tax","ખેતી":"Farming","બિઝનેસ":"Business","કારકિર્દી":"Career","ને પૂછો...":"– Ask...","બોલીને લખો / Voice":"Speak to write / Voice","માં આપનું સ્વાગત છે!":"– Welcome!","તમારું નામ શું છે? / Your name":"What is your name? / Your name","જેમ કે: રમેશભાઈ":"e.g. Ramesh","તમારું નામ, જોડાવાનો સમય, ફોનનું મોડલ અને અંદાજિત શહેર એપ બનાવનાર NAITIK ને મોકલાશે, જેથી એ જાણી શકે કે કોણ એપ વાપરે છે.":"Your name, join time, phone model and approximate city will be sent to the app's maker NAITIK, so he can know who uses the app.","આગળ વધો ➜":"Continue ➜","કેવી લાગી?":"How was it?","સ્ટાર પર દબાવો":"Tap a star","તમારો સંદેશ / સૂચન (વૈકલ્પિક)":"Your message / suggestion (optional)","શું ગમ્યું? શું સુધારવું જોઈએ?":"What did you like? What should improve?","મોકલો ➤":"Send ➤","વૈકલ્પિક / optional)":"optional)","બધું key વગર ફ્રી ચાલે છે. વધુ ઝડપી અને સારા ફોટા, તથા લખાણથી AI વિડિઓ માટે":"Everything works free without a key. For faster, better photos and text-to-AI-video,","પરથી key લઈને અહીં નાખી શકો.":"– get a key from there and paste it here.","બોલવાની ભાષા / Voice language":"Speaking language / Voice language","ગુજરાતી":"Gujarati","ખોટા બોલાતા શબ્દો સુધારો (દર લીટીમાં એક: ખોટો=સાચો ઉચ્ચાર)":"Fix wrongly spoken words (one per line: wrong=correct pronunciation)","કરોડ=કરો ડ":"crore=cro re","મારા વિશે યાદ રાખ (Memory)":"Remember about me (Memory)","જેમ કે: હું સુરતમાં રહું છું, ધોરણ 12 માં ભણું છું, મને ક્રિકેટ ગમે છે":"e.g. I live in Surat, I study in class 12, I like cricket","હંમેશાં આ રીતે જવાબ આપ (Custom instructions)":"Always answer this way (Custom instructions)","જેમ કે: હંમેશાં સાવ સરળ ગુજરાતીમાં અને ટૂંકો જવાબ આપ":"e.g. Always answer in very simple language and keep it short","ફીડબેક":"Feedback","મિત્રોને મોકલો":"Send to friends","મારી ચેટ્સ":"My chats","ચેટ્સ ફક્ત તમારા ફોનમાં જ સચવાય છે. ફોટા સચવાતા નથી.":"Chats are saved only in your phone. Photos are not saved.","બધી ડિલીટ":"Delete all","ફોટો પસંદ કરો":"Choose photo","હટાવો":"Remove","ઝાંખું":"Blur","નવું Background":"New Background","સુધારો":"Fix","વગેરે)":"etc.)","મૂળ ફોટો":"Original photo","નો રંગ":"colour","તમારો વિડીયો કેવો જોઈએ? લખો, AI જાતે સ્ટાઇલ, ઇફેક્ટ અને લખાણ સેટ કરશે":"What kind of video do you want? Write it, AI will set the style, effects and text itself","જેમ કે: ભાઈના બર્થડે માટે ખુશીવાળો વિડીયો, દિલ અને કોન્ફેટી સાથે":"e.g. A happy video for my brother's birthday, with hearts and confetti","થી સેટ કરો":"Set from","તમારા ફોટા પસંદ કરો (1 થી 20)":"Choose your photos (1 to 20)","ફોટા ઉમેરો":"Add photos","ગીત પસંદ કરો (વૈકલ્પિક)":"Choose a song (optional)","ફોનમાંથી ગીત પસંદ કરો":"Choose a song from your phone","ગીત ન મૂકો તો AI સંગીત બનાવશે":"If you add no song, AI will make music","આપોઆપ (વિડીયો જેવું)":"Automatic (video-like)","ખુશી":"Happy","પાર્ટી":"Party","રોમેન્ટિક":"Romantic","ભાવુક":"Emotional","એપિક":"Epic","ભક્તિ":"Devotion","સંગીત નહીં":"No music","વિડિઓ લંબાઈ:":"Video length:","સેકન્ડ":"seconds","એનિમેશન":"Animation","બધા)":"all)","ફિલ્મી)":"filmy)","સાઇઝ":"Size","ફિલ્ટર / કલર":"Filter / Colour","ઇફેક્ટ":"Effect","ચમક":"Sparkle","દિલ":"Hearts","કોન્ફેટી":"Confetti","બરફ":"Snow","વરસાદ":"Rain","ફૂલની પાંખડી":"Flower petals","દીવા / આગિયા":"Lamps / fireflies","લાઇટ":"Light","કંઈ નહીં":"None","ફોટા બદલાય ત્યારે":"When photos change","લખાણ સ્ટાઇલ":"Text style","વિડિઓ પર લખાણ (શરૂઆતમાં)":"Text on video (at the start)","જેમ કે: Happy Birthday Bhai 🎉":"e.g. Happy Birthday Bhai 🎉","છેલ્લે આવતું લખાણ (વૈકલ્પિક)":"Text at the end (optional)","જેમ કે: Love you Bhai ❤️":"e.g. Love you Bhai ❤️","દરેક ફોટા નીચે લખાણ (વૈકલ્પિક, | થી અલગ કરો)":"Caption under each photo (optional, separate with |)","જેમ કે: બાળપણ | સ્કૂલ | આજે":"e.g. Childhood | School | Today","અથવા લખાણથી AI વિડિઓ (key જોઈએ)":"Or AI video from text (needs a key)","વિડિઓ બનાવો":"Make video","વાર્તા શો":"Story Show","શેની વાર્તા? (કોઈ પણ વિષય કે પાઠ)":"What is the story about? (any topic or lesson)","જેમ કે: સસલું અને કાચબો · પ્રામાણિકતા · પ્રકાશસંશ્લેષણ":"e.g. The rabbit and the tortoise · Honesty · Photosynthesis","પ્રકાર":"Type","દાદીમાની વાર્તા":"Grandma's story","બાળવાર્તા":"Children's story","પ્રેરક વાર્તા":"Inspiring story","પાઠ સમજાવતી વાર્તા (અભ્યાસ)":"Story that explains a lesson (study)","મજેદાર નવી કથા":"Fun new tale","લંબાઈ":"Length","ટૂંકી (4 દૃશ્ય)":"Short (4 scenes)","મધ્યમ (5 દૃશ્ય)":"Medium (5 scenes)","લાંબી (6 દૃશ્ય)":"Long (6 scenes)","વાર્તા લખશે, દરેક દૃશ્ય માટે ચિત્ર બનાવશે અને ગુજરાતીમાં વાંચી સંભળાવશે. 1-2 મિનિટ લાગે. ફોનમાં ગુજરાતી Text-to-speech અવાજ ચાલુ હોવો જોઈએ.":"AI will write the story, draw a picture for each scene and read it aloud. Takes 1-2 minutes. Text-to-speech voice for your language should be on in your phone.","શરૂ કરો":"Start","બંધ":"Close","દુકાન પેક":"Shop Pack","દુકાન/ધંધાનું નામ":"Shop/business name","જેમ કે: શ્રી રામ કિરાણા સ્ટોર":"e.g. Shree Ram Kirana Store","ધંધો":"Business","કિરાણા":"Grocery","કપડાં":"Clothes","મોબાઇલ":"Mobile","રેસ્ટોરન્ટ/નાસ્તા":"Restaurant/Snacks","મીઠાઈ":"Sweets","બ્યુટી પાર્લર":"Beauty parlour","કોચિંગ ક્લાસ":"Coaching class","ફોટો સ્ટુડિયો":"Photo studio","દવાની દુકાન":"Medical store","બીજું":"Other","ઓફર / લખાણ (વૈકલ્પિક)":"Offer / text (optional)","જેમ કે: દિવાળી સેલ: 20% છૂટ":"e.g. Diwali Sale: 20% off","ફોન / સરનામું":"Phone / address","જેમ કે: 98xxxxxx00 · સુરત":"e.g. 98xxxxxx00 · Surat","ભાવપત્રક (વૈકલ્પિક, દરેક લીટીમાં એક: નામ - ભાવ)":"Price list (optional, one per line: name - price)","ચા - 10&#10;સમોસા - 15&#10;કચોરી - 20":"Tea - 10&#10;Samosa - 15&#10;Kachori - 20","લોગો/ફોટો (વૈકલ્પિક)":"Logo/photo (optional)","રંગ":"Colour","ગોલ્ડ":"Gold","પર્પલ":"Purple","બ્લૂ":"Blue","રેડ":"Red","ગ્રીન":"Green","બ્લેક-ગોલ્ડ":"Black-Gold","ઓફર પોસ્ટર બનાવો":"Make offer poster","ભાવપત્રક બનાવો":"Make price list","વોટ્સએપ સંદેશ લખો":"Write WhatsApp message","બધું ફોનમાં જ બને છે. ફોટો કોઈને મોકલાતો નથી.":"Everything is made inside your phone. Your photo is not sent to anyone.","કોપી":"Copy","અભ્યાસ (ગુજરાતી માધ્યમ)":"Study (Gujarati medium)","ધોરણ":"Class","વિષય":"Subject","ગણિત":"Maths","ભૌતિકવિજ્ઞાન":"Physics","રસાયણવિજ્ઞાન":"Chemistry","જીવવિજ્ઞાન":"Biology","વિજ્ઞાન":"Science","સામાજિક વિજ્ઞાન":"Social Science","અંગ્રેજી":"English","હિન્દી":"Hindi","સંસ્કૃત":"Sanskrit","અર્થશાસ્ત્ર":"Economics","હિસાબી પદ્ધતિ (Accounts)":"Accounts","વાણિજ્ય વ્યવસ્થા (BA)":"Business Administration (BA)","કમ્પ્યુટર":"Computer","પ્રકરણ / મુદ્દો (વૈકલ્પિક)":"Chapter / topic (optional)","જેમ કે: ત્રિકોણમિતિ, વિદ્યુતપ્રવાહ, બંધારણ":"e.g. Trigonometry, Electric current, Constitution","સરળ સમજાવો":"Explain simply","પ્રશ્નોની કસોટી":"Quiz of questions","મહત્વના પ્રશ્નો":"Important questions","ઝડપી નોંધ/સૂત્રો":"Quick notes/formulas","વાંચન આયોજન":"Study plan","દાખલાનો ફોટો":"Photo of a sum","ક્યારેક ભૂલ કરે. મહત્વની વિગત, સૂત્ર અને તારીખ પાઠ્યપુસ્તક સાથે ચકાસી લેજો.":"Can sometimes make mistakes. Check important details, formulas and dates with your textbook.","શુભેચ્છા કાર્ડ સ્ટુડિયો":"Greeting Card Studio","પ્રસંગ":"Occasion","જન્મદિવસ":"Birthday","લગ્ન":"Wedding","વર્ષગાંઠ":"Anniversary","દિવાળી":"Diwali","નવું વર્ષ":"New Year","નવરાત્રી":"Navratri","ઉત્તરાયણ":"Uttarayan","હોળી":"Holi","રક્ષાબંધન":"Raksha Bandhan","ગણેશ ચતુર્થી":"Ganesh Chaturthi","ઈદ મુબારક":"Eid Mubarak","ક્રિસમસ":"Christmas","પરીક્ષામાં સફળતા":"Exam success","સવારની શુભકામના":"Good morning wishes","ભક્તિ / જય માતાજી":"Devotional / Jai Mataji","કોને માટે? (નામ)":"For whom? (name)","જેમ કે: ભાઈ નૈતિક":"e.g. Brother Naitik","ફોટો (વૈકલ્પિક)":"Photo (optional)","સ્ટાઇલ":"Style","રોયલ ગોલ્ડ":"Royal Gold","પર્પલ ગ્લો":"Purple Glow","ઓશન બ્લૂ":"Ocean Blue","લવ રેડ":"Love Red","ગ્રીન નેચર":"Green Nature","બ્લેક ગોલ્ડ":"Black Gold","તમારું નામ (કાર્ડ નીચે, વૈકલ્પિક)":"Your name (below the card, optional)","જેમ કે: તમારો મિત્ર ...":"e.g. Your friend ...","શુભેચ્છા જાતે લખશે.":"AI will write the wishes itself.","કાર્ડ બનાવો":"Make card","તમારો ફોટો (જેનો વિડીયો બનાવવો છે)":"Your photo (to make a video of)","ફોટો પસંદ કરો (વૈકલ્પિક)":"Choose photo (optional)","વિડીયોમાં શું થવું જોઈએ?":"What should happen in the video?","જેમ કે: હું સ્માઇલ કરીને હાથ હલાવું, પાછળ દરિયો અને સૂર્યાસ્ત, કેમેરા ધીમે ધીમે નજીક આવે":"e.g. I smile and wave, sea and sunset behind, the camera slowly comes closer","મોડેલ":"Model","જે ચાલે તે)":"whichever works)","એક વિડીયો (5 સેકન્ડ) બનતા 1 થી 5 મિનિટ લાગે. ત્યાં સુધી એપ બંધ ન કરતા.":"One video (5 seconds) takes 1 to 5 minutes. Do not close the app until then.","વિડીયો બનાવો":"Make video","કોડ લખો અને ▶ દબાવો. numpy, pandas, matplotlib, sympy ચાલે છે. પહેલી વાર ચલાવતાં 15-30 સેકન્ડ લાગે.":"Write code and press ▶. numpy, pandas, matplotlib, sympy work. The first run takes 15-30 seconds.","ઉદાહરણ પસંદ કરો...":"Choose an example...","ગણતરી":"Calculation","ચાર્ટ બનાવો":"Make a chart","સમીકરણ ઉકેલો (sympy)":"Solve an equation (sympy)","લોન EMI ગણો":"Calculate loan EMI","ઘડિયા":"Clock","ને સમજાવવા કહો":"– ask it to explain","ચલાવો":"Run","ગોળા પર દબાવીને બોલો":"Tap the circle and speak","બોલવાનું બંધ/ચાલુ":"Stop/start speaking","બંધ કરો":"Stop","ફોનમાંથી વિડિઓ પસંદ કરો":"Choose a video from your phone","કાપો:":"Trim:","શરૂઆત":"Start","અંત":"End","ઝડપ":"Speed","ધીમો":"Slow","સામાન્ય":"Normal","ઝડપી":"Fast","ફિલ્ટર":"Filter","કોઈ નહીં":"None","અસલ":"Original","અસલ અવાજ":"Original sound","ચાલુ":"On","બંધ (Mute)":"Off (Mute)","ગીત ઉમેરો (વૈકલ્પિક)":"Add a song (optional)","ગીત પસંદ કરો":"Choose a song","લખાણ (વૈકલ્પિક)":"Text (optional)","જેમ કે: Happy Birthday 🎉":"e.g. Happy Birthday 🎉","નીચે":"Bottom","ઉપર":"Top","વચ્ચે":"Middle","લોગો ચાલુ":"Logo on","લોગો બંધ":"Logo off","વિડિઓ તૈયાર કરો":"Prepare video","ને કંઈ પણ પૂછો... 💬":"– ask anything... 💬","કેવો ફોટો બનાવવો છે? જેમ કે: દરિયા કિનારે સૂર્યાસ્ત 🌅":"What photo do you want? e.g. sunset at the beach 🌅","ફરી પ્રયત્ન કરો / Try again":"Try again","બેકગ્રાઉન્ડ બદલો":"Change background","વસ્તુ હટાવો":"Remove object","સ્વેટર પહેરાવો":"Put on a sweater","ચશ્મા ઉમેરો":"Add glasses","કાર્ટૂન":"Cartoon","પેઇન્ટિંગ":"Painting","રાજા/રાણી":"King/Queen","ફોર્મલ":"Formal","પરંપરાગત":"Traditional","સ્ટુડિયો":"Studio","અવકાશ":"Space","સુપરહીરો":"Superhero","મને આ જગ્યાએ મૂકો":"Put me in this place","એની સ્ટાઇલમાં":"In this style","આ કપડાં પહેરાવો":"Dress me in these clothes","બધા એક ફોટામાં":"All in one photo","આ વસ્તુ ઉમેરો":"Add this object","ભેગા કરો":"Combine","ફ્રી AI છે: કેટલીક વાર પરિણામ જુદું આવે તો":"Free AI: sometimes the result differs, then press","ફરી બનાવો":"Make again","દબાવો.":"Press.","ફોટો":"Photo","ઉમેરો":"Add","વાંચી રહ્યો છું...":"Reading...","વંચાઈ ગયું (":"Read (","અક્ષર). હવે પ્રશ્ન પૂછો: સારાંશ, મુદ્દા, પ્રશ્નોત્તરી...":"characters). Now ask a question: summary, key points, quiz...","ખુલ્યું નહીં (સ્કેન કરેલું હોય તો ફોટા તરીકે મૂકો).":"Could not open (if it is scanned, add it as a photo).","આ ફોટાથી શું બનાવવું છે? નીચેના વિચાર પર દબાવો અથવા લખો":"What do you want to make from this photo? Tap an idea below or write","પાછલા ફોટા પર જ ફરી કામ કરું છું (નવું ચિત્ર નહીં બનાવું).":"Working on the previous photo again (will not make a new picture).","વિડિઓ મેકર ખુલી રહ્યું છે! ફોટા ઉમેરો, ગીત પસંદ કરો અને":"Video Maker is opening! Add photos, choose a song and","ફોટો જોઈ રહ્યો છું...":"Looking at the photo...","ફોટો વાંચી રહ્યો છું...":"Reading the photo...","પહેલી વાર થોડો વધુ સમય લાગે":"The first time takes a little longer","વિચારી રહ્યો છું...":"Thinking...","તમારો ફોટો એડિટ થઈ રહ્યો છે...":"Your photo is being edited...","એન્જિન (Nano Banana) ફોટો એડિટ કરી રહ્યું છે...":"Engine (Nano Banana) is editing the photo...","ચહેરો અસલી રાખીને · 20-60 સેકન્ડ":"Keeping the real face · 20-60 seconds","સામાન્ય એન્જિનથી એડિટ થઈ રહ્યો છે...":"Editing with the normal engine...","ફોટા ભેગા કરીને નવો ફોટો બની રહ્યો છે...":"Combining photos into a new photo...","ફોટામાંથી વ્યક્તિ અલગ કરી રહ્યો છું...":"Separating the person from the photo...","નવું બેકગ્રાઉન્ડ બની રહ્યું છે...":"Making the new background...","બેકગ્રાઉન્ડ સાફ કરી રહ્યો છું...":"Cleaning the background...","બેકગ્રાઉન્ડ બદલ્યું":"Background changed","ચહેરો ઓળખી રહ્યો છું...":"Recognising the face...","વસ્તુ હટાવવાનો પ્રયત્ન (ફ્રી AI): ન હટે તો":"Trying to remove the object (free AI): if it does not go,","દબાવો":"press","લાઇનમાં નંબર:":"Place in queue:","અંદાજે":"approx.","અસલી ચહેરો પાછો મૂકી રહ્યો છું...":"Putting the real face back...","ચહેરો અસલી (Face Lock)":"Face real (Face Lock)","તમારો એડિટ કરેલો ફોટો":"Your edited photo","ચહેરો મળ્યો":"Face found","ફોટા પર દબાવો: મોટો જુઓ / ડાઉનલોડ / શેર":"Tap the photo: view large / download / share","એક્સપર્ટ ધ્યાનથી વિચારી રહ્યા છે...":"The expert is thinking carefully...","એક્સપર્ટનો જવાબ**":"Expert's answer**","ફોટો બની રહ્યો છે...":"Your photo is being made...","તમારો ફોટો તૈયાર છે!":"Your photo is ready!","બીજો ફોટો પસંદ કરો":"Choose another photo","ફોટામાં વ્યક્તિ શોધી રહ્યું છે... (પહેલી વાર થોડી સેકન્ડ લાગે)":"Looking for a person in the photo... (a few seconds the first time)","લોડ ન થયું. ઇન્ટરનેટ ચેક કરીને ફરી પ્રયત્ન કરો.":"Did not load. Check the internet and try again.","થઈ ગયું! ⬇ Save દબાવો.":"Done! Press ⬇ Save.","સુધારી! ⬇ Save દબાવો.":"Fixed! Press ⬇ Save.","કેવો લુક જોઈએ? જેમ કે: anime style, cartoon, oil painting":"What look do you want? e.g. anime style, cartoon, oil painting","ફોટો સેવ થયો (Downloads/Gallery માં જુઓ)":"Photo saved (see Downloads/Gallery)","આ પરિણામ કેવું લાગ્યું?":"How did this result feel?","આભાર!":"Thank you!","દબાવી જુઓ.":"Try pressing.","ફોટો એડિટ:":"Photo edit:","વસ્તુ-હટાવો":"Remove-object","ડાઉનલોડ થયો! Gallery / Downloads માં જુઓ":"Downloaded! See Gallery / Downloads","ડાઉનલોડ ન થયું, ફરી પ્રયત્ન કરો":"Download failed, try again","આ ફોટામાં શું બદલવું છે? નીચેના વિચાર પર દબાવો અથવા લખો":"What do you want to change in this photo? Tap an idea below or write","થી બનાવેલો ફોટો ✨ તમે પણ બનાવો (મફત):":"– photo made with this app ✨ you can make one too (free):","આ ફોનમાં શેર ચાલતું નથી, ડાઉનલોડ કરીને શેર કરો":"Sharing does not work on this phone, download and then share","શેર ન થયું":"Not shared","બિલકુલ ન ગમી":"Did not like at all","પહેલાં સ્ટાર પસંદ કરો":"Choose a star first","તમારા ફીડબેક બદલ ખૂબ ખૂબ આભાર! NAITIK સુધી પહોંચી ગયો છે. ❤️":"Thank you very much for your feedback! It has reached NAITIK. ❤️","હજી કોઈ ચેટ નથી.":"No chats yet.","બધી ચેટ્સ ડિલીટ કરવી છે? / Delete all chats?":"Delete all chats?","આ ફોનમાં બોલીને લખવાનું સપોર્ટ નથી. Chrome અપડેટ કરો.":"Voice typing is not supported on this phone. Update Chrome.","સર્વર જોડાયેલું છે":"Server connected","બર્થડે વિડીયો":"Birthday video","માટે સુંદર વિડીયો":"a beautiful video for","પહેલા લખો કે વિડીયો કેવો જોઈએ":"First write what kind of video you want","તમારો વિડીયો પ્લાન કરી રહ્યું છે...":"Planning your video...","સેટ થઈ ગયું:":"Set:","તમે નીચેથી બદલી પણ શકો.":"You can also change it from below.","આગિયા / દીવા લાઇટ":"Fireflies / lamp light","ફિલ્મી પ્રકાશ)":"Filmy light)","જૂની ફિલ્મ":"Old film","ફુગ્ગા":"Balloons","પાંદડાં":"Leaves","પૈસાનો વરસાદ":"Money rain","મ્યુઝિક":"Music","આગ જેવો પ્રકાશ)":"Fire-like light)","પટ્ટા)":"Stripes)","પહેલા ઓછામાં ઓછો 1 ફોટો પસંદ કરો.":"First choose at least 1 photo.","આ ફોનમાં વિડિઓ બનાવવાનું સપોર્ટ નથી. Chrome અપડેટ કરો.":"Video making is not supported on this phone. Update Chrome.","ઊંડાઈ તૈયાર થઈ રહી છે... ફોટો":"Preparing depth... photo","વિડિઓ બની રહ્યો છે... સ્ક્રીન ચાલુ રાખો અને એપ બંધ ન કરો.":"Making the video... Keep the screen on and do not close the app.","ગીત ખુલી શક્યું નહીં, ગીત વગર વિડિઓ બનશે.":"The song could not be opened, the video will be made without a song.","તમારો":"Your","સેકન્ડનો વિડિઓ તૈયાર છે!":"second video is ready!","વિડિઓ ન બન્યો:":"Video was not made:","થી બનાવેલો વિડિઓ ✨ તમે પણ બનાવો (મફત):":"– video made with this app ✨ you can make one too (free):","વિડિઓ બની રહ્યો છે, 1-2 મિનિટ લાગી શકે...":"Making the video, it may take 1-2 minutes...","તમારો AI વિડિઓ તૈયાર છે!":"Your AI video is ready!","નું નવું અપડેટ આવ્યું છે!":"– a new update is available!","અપડેટ કરો / Update":"Update","ડાઉનલોડ પછી ફાઇલ ખોલો → Install / Update દબાવો":"After downloading, open the file → press Install / Update","અપડેટ થઈ ગઈ!":"Updated!","આ ફોનમાં બોલીને વાત કરવાનું સપોર્ટ નથી. Chrome અને":"Voice chat is not supported on this phone. Update Chrome and","એપ અપડેટ કરો.":"update the app.","માઇકની પરવાનગી આપો (Settings → Apps → NAIQORA → Microphone)":"Allow microphone permission (Settings → Apps → NAIQORA → Microphone)","સાંભળું છું... બોલો":"Listening... speak","વિચારું છું...":"Thinking...","માફ કરશો, અત્યારે જવાબ ન મળ્યો. ફરી પૂછો.":"Sorry, no answer right now. Ask again.","ગોળા પર દબાવીને ફરી બોલો":"Tap the circle and speak again","બોલું છું... (અટકાવવા ગોળા પર દબાવો)":"Speaking... (tap the circle to stop)","સે.)":"sec.)","આ ગીત ન ખૂલ્યું, બીજું પસંદ કરો":"This song did not open, choose another","પહેલા વિડિઓ પસંદ કરો.":"First choose a video.","વિડિઓ તૈયાર થાય છે... ફોન લૉક ન કરશો, આ સ્ક્રીન પર જ રહો.":"Making the video... Do not lock the phone, stay on this screen.","તમારો એડિટ કરેલો":"Your edited","શરૂ ન થયું. ઇન્ટરનેટ ચાલુ છે કે નહીં તપાસો.":"Did not start. Check whether the internet is on.","કોડ બહુ લાંબો ચાલ્યો એટલે બંધ કર્યો (કદાચ અનંત લૂપ છે).":"The code ran too long so it was stopped (maybe an infinite loop).","કોડ ચાલી ગયો (કોઈ output નથી — print() વાપરો)":"Code ran (no output — use print())","માં ખોલો":"Open in","ચાલે છે...":"Running...","ફરી ચલાવો":"Run again","નમસ્તે! હું":"Hello! I am","સરવાળો:":"Sum:","સરેરાશ:":"Average:","સૌથી મોટો:":"Largest:","નો ઉકેલ:":"Solution of","લોન રકમ (₹)":"Loan amount (₹)","વાર્ષિક વ્યાજ (%)":"Annual interest (%)","માસિક EMI: ₹":"Monthly EMI: ₹","કુલ ચૂકવણી: ₹":"Total payment: ₹","કુલ વ્યાજ: ₹":"Total interest: ₹","નો ઘડિયો ---":"table ---","આ Python કોડમાં ભૂલ આવે છે, સુધારીને સમજાવો:":"This Python code has an error, fix it and explain:","આ Python કોડ સરળ ભાષામાં સમજાવો:":"Explain this Python code in simple language:","આંખ પાસે (ચશ્મા)":"Near the eyes (glasses)","ચહેરો અને જગ્યા શોધી રહ્યો છું...":"Finding the face and the place...","ફક્ત":"Only","બદલી રહ્યો છું...":"Changing...","ચહેરો અને બાકીનો ફોટો અસલી રહેશે":"The face and the rest of the photo will stay real","એડિટ · 🙂 ચહેરો અસલી રાખ્યો":"Edit · 🙂 kept the real face","સ્માર્ટ એડિટ · ફક્ત":"Smart edit · only","સુંદર યાદગાર વિડીયો":"Beautiful memorable video","તમારો વિડીયો જાતે બનાવી રહ્યું છે: સ્ટાઇલ, ઇફેક્ટ, એનિમેશન, લખાણ અને સંગીત આપોઆપ. 📱 સ્ક્રીન ચાલુ રાખો, તૈયાર થતાં ⬇ ડાઉનલોડ બટન આવશે.":"Making your video itself: style, effects, animation, text and music automatically. 📱 Keep the screen on, a ⬇ Download button will appear when ready.","પહેલા વિષય લખો.":"First write a topic.","વાર્તા લખી રહ્યું છે...":"Writing the story...","સર્વર જોડાયેલું નથી, થોડી વારે ફરી પ્રયત્ન કરો.":"Server is not connected, try again after a while.","વાર્તા બની નહીં. ફરી પ્રયત્ન કરો (કે બીજો વિષય લખો).":"The story was not made. Try again (or write another topic).","સમાપ્ત":"The End","વાર્તા શો થી બનાવેલ, તમે પણ બનાવો (મફત):":"Made with Story Show, you can make one too (free):","વાર્તા કોપી થઈ ગઈ!":"Story copied!","ફોટો મુકાયો":"Photo added","તૈયાર! ⬇ ડાઉનલોડ કરો અથવા 📤 વોટ્સએપ પર શેર કરો.":"Ready! ⬇ Download or 📤 share on WhatsApp.","તમારી દુકાન":"Your shop","આપનું સ્વાગત છે":"Welcome","અમારી મુલાકાત લો 🙏":"Please visit us 🙏","ભાવપત્રકમાં દરેક લીટીમાં":"In the price list, on each line","નામ - ભાવ":"name - price","લખો (જેમ કે: ચા - 10).":"write (e.g. Tea - 10).","ભાવપત્રક":"Price list","અમારી દુકાન":"Our shop","સંદેશ લખી રહ્યું છે...":"Writing the message...","નમસ્તે!":"Hello!","તરફથી આપનું સ્વાગત છે.":"welcomes you.","આપની મુલાકાતની રાહ જોઈશું. આભાર! 🙏":"We will wait for your visit. Thank you! 🙏","સંદેશ તૈયાર. જોઈએ તેમ ફેરફાર કરો, પછી 📋 કોપી કરીને વોટ્સએપમાં મોકલો.":"Message ready. Edit as you like, then 📋 copy it and send on WhatsApp.","કોપી થઈ ગયું!":"Copied!","લખાણ પસંદ થયું છે, કોપી કરો.":"Text is selected, copy it.","દુકાન":"Shop","શેર ન ચાલ્યું, ડાઉનલોડ કરીને મોકલો":"Share did not work, download and send","ની હાર્દિક શુભેચ્છાઓ! તમારું જીવન ખુશીઓથી ભરેલું રહે.":"sends warm wishes! May your life be full of happiness.","પ્રસંગ:":"Occasion:","કોના માટે:":"For:","શુભેચ્છા લખી રહ્યું છે...":"Writing the wishes...","કાર્ડ બની રહ્યું છે...":"Making the card...","કાર્ડ તૈયાર! ⬇ ડાઉનલોડ કરો અથવા 📤 WhatsApp પર શેર કરો. ફરી દબાવશો તો નવી શુભેચ્છા બનશે.":"Card ready! ⬇ Download or 📤 share on WhatsApp. Press again for a new greeting.","શુભેચ્છા":"Greeting","શેર ન ચાલ્યું, ડાઉનલોડ કરીને શેર કરો":"Share did not work, download and share","બોલીને સમજાવી રહ્યું છે... (બંધ કરવા":"Explaining aloud... (to stop","સાંભળો":"Listen","દબાવો)":"press)","નીચેનું બટન દબાવો, એપ તમારા ફોનની હોમ સ્ક્રીન પર આવી જશે.":"Press the button below, the app will come to your phone's home screen.","અથવા":"or","ગુજરાતી AI એપ. ચેટ, ફોટો એડિટ, વિડીયો, શુભેચ્છા કાર્ડ, કાગળ સમજાવ, બધું મફત. આ લિંક Chrome માં ખોલીને ⋮ →":"Gujarati AI app. Chat, photo edit, video, greeting cards, explain papers, all free. Open this link in Chrome and ⋮ →","દબાવો (કોઈ ચેતવણી નહીં):":"press (no warning):","લિંક કોપી થઈ ગઈ ✅ હવે WhatsApp માં પેસ્ટ કરો":"Link copied ✅ now paste it in WhatsApp","ચાલુ:":"On:","હવે AI વધુ ઊંડું વિચારીને જવાબ આપશે (થોડો વધુ સમય લાગે). બંધ કરવા ફરી દબાવો.":"Now AI will think more deeply before answering (takes a little longer). Press again to turn off.","આ મોડમાં અંગત માહિતી (પાસવર્ડ, આધાર, બેંક વિગત) ન લખશો. મહત્ત્વની હકીકતો (તારીખ, આંકડા) પુસ્તકમાંથી ચકાસી લેજો.":"In this mode do not write personal information (password, Aadhaar, bank details). Check important facts (dates, numbers) in your book.","બંધ: ઝડપી જવાબ.":"Off: fast answer.","પાનું":"Page","ફાઇલ":"File","થઈ ગયું":"Done","પ્રિવ્યૂ જુઓ":"See preview","નું આ મહિનાનું મફત બેલેન્સ પૂરું થયું (આવતા મહિને ફરી મળશે)":"– this month's free balance is finished (it will return next month)","આ વિનંતી AI ના નિયમોને કારણે ન બની, શબ્દો બદલીને ફરી પ્રયત્ન કરો":"This request could not be made because of AI rules, change the words and try again","બ્લોક થયું: Chrome માં popup ચાલુ કરીને ફરી દબાવો":"Blocked: enable popups in Chrome and press again","એકાઉન્ટમાં ફોન વેરિફિકેશન બાકી છે, ખુલેલી વિન્ડોમાં પૂરું કરો":"Phone verification is pending in the account, complete it in the opened window","એન્જિન બહુ ધીમું ચાલ્યું":"The engine was very slow","એન્જિન લોડ ન થયું (ઇન્ટરનેટ તપાસો)":"The engine did not load (check the internet)","એન્જિન અત્યારે ન ચાલ્યું":"The engine did not work right now","એન્જિન જોડો (મફત)":"Connect the engine (free)","તમારા ફોટામાંથી સાચો ચાલતો વિડીયો (Seedance · Kling) બનાવવા માટે":"To make a real moving video (Seedance · Kling) from your photo","ચહેરો":"face","જેવો ને તેવો":"exactly as it is","રાખવા અને ફોટો":"to keep and the photo","કાપીને ચોંટાડ્યો ન લાગે":"so it does not look cut and pasted","તે માટે":"for that","તમારું મફત Puter એકાઉન્ટ જોડો. Google થી 1 ક્લિકમાં થઈ જાય. દર મહિને મફત મર્યાદા મળે છે.":"connect your free Puter account. It takes 1 click with Google. You get a free limit every month.","આ વૈકલ્પિક છે. Puter નું મફત બેલેન્સ ઓછું હોય તો તે પૈસા માગી શકે. પૈસા ન ભરવા હોય તો":"This is optional. If Puter's free balance is low, it may ask for money. If you do not want to pay,","કરો, બાકી બધું મફત ચાલે છે.":"do it, everything else works free.","તમારો પાસવર્ડ NAIQORA પાસે આવતો નથી. ફોટો/વિડીયો Puter દ્વારા AI પાસે બને છે.":"Your password never reaches NAIQORA. Photos/videos are made by AI through Puter.","મફત જોડો":"Connect free","જોડ્યા વગર ચાલુ રાખો":"Continue without connecting","ખુલે છે...":"Opening...","જોડાઈ ગયું!":"Connected!","જો વારંવાર ન થાય તો આ એપ Chrome માં ખોલીને જોડો:":"If it does not work repeatedly, open this app in Chrome and connect:","લિંક":"link","ચહેરો અસલી":"Face real","સ્માઇલ કરીને હાથ હલાવું":"Smile and wave","જોડાયેલું છે":"Connected","તૈયાર":"Ready","એન્જિન તપાસી રહ્યો છું...":"Checking the engine...","ફોટો મુકાયો (બદલવા દબાવો)":"Photo added (tap to change)","પહેલા લખો કે વિડીયોમાં શું થવું જોઈએ (અને તમારો ફોટો મૂકો)":"First write what should happen in the video (and add your photo)","પહેલા ઉપરથી ✨ Pro મફત જોડો":"First connect ✨ Pro free from the top","તમારી વાત સમજી રહ્યો છું...":"Understanding what you said...","વિડીયો બનાવી રહ્યું છે":"Making the video","વિડીયો ફોનમાં લાવી રહ્યો છું...":"Bringing the video to your phone...","થી બનાવ્યું, તમે પણ બનાવો (મફત):":"– made with this app, you can make one too (free):","તમારો AI વિડીયો તૈયાર! (":"Your AI video is ready! (","થોડી વાર પછી ફરી પ્રયત્ન કરો અથવા બીજું મોડેલ પસંદ કરો.":"Try again after a while or choose another model.","તપાસી રહ્યો છું...":"Checking...","જોડાયેલું છે.":"Connected.","ફોટો એડિટમાં Nano Banana અને 🎥 AI Video ચાલશે.":"Nano Banana in photo edit and 🎥 AI Video will work.","માંથી બહાર નીકળો":"– sign out","માંથી બહાર નીકળ્યા. ફરી જોડવા ⚙ → ✨ Pro દબાવો.":"– signed out. To connect again press ⚙ → ✨ Pro.","હવે ફોટો એડિટ અને 🎥 AI Video માં વાપરો.":"Now use it in photo edit and 🎥 AI Video.","ચા - 10\nસમોસા - 15\nકચોરી - 20":"Tea - 10\nSamosa - 15\nKachori - 20","ફરવાની યાદો":"Travel memories","પરિવાર":"Family","જૂની યાદો":"Old memories","એટિટ્યુડ સ્ટેટસ":"Attitude status","દરિયા કિનારે ચાલતો, સૂર્યાસ્ત":"Walking on the beach, sunset","ગરબા / ડાન્સ કરતો":"Doing garba / dance","બર્થડે કેક કાપતો":"Cutting a birthday cake","ફિલ્મના હીરો જેવી એન્ટ્રી":"A hero-style film entry","લગ્નની યાદો":"Wedding memories","દિવાળી / તહેવાર":"Diwali / Festival","સુપરહીરો બનીને ઉડતો":"Flying as a superhero","સ્પોર્ટ્સ કારમાંથી સ્ટાઇલમાં ઉતરતો":"Stepping out of a sports car in style","વરસાદમાં છત્રી સાથે":"With an umbrella in the rain"};
+const NQ_LANGS = [["en","English","English"],["gu","ગુજરાતી","Gujarati"],["hi","हिन्दी","Hindi"],["mr","मराठी","Marathi"],["bn","বাংলা","Bengali"],["ta","தமிழ்","Tamil"],["te","తెలుగు","Telugu"],["kn","ಕನ್ನಡ","Kannada"],["ml","മലയാളം","Malayalam"],["pa","ਪੰਜਾਬੀ","Punjabi"],["ur","اردو","Urdu"],["or","ଓଡ଼ିଆ","Odia"],["as","অসমীয়া","Assamese"],["ne","नेपाली","Nepali"],["si","සිංහල","Sinhala"],["sa","संस्कृतम्","Sanskrit"],["sd","سنڌي","Sindhi"],["bho","भोजपुरी","Bhojpuri"],["mai","मैथिली","Maithili"],["kok","कोंकणी","Konkani"],["doi","डोगरी","Dogri"],["brx","बड़ो","Bodo"],["es","Español","Spanish"],["fr","Français","French"],["de","Deutsch","German"],["it","Italiano","Italian"],["pt","Português","Portuguese"],["ru","Русский","Russian"],["uk","Українська","Ukrainian"],["pl","Polski","Polish"],["nl","Nederlands","Dutch"],["sv","Svenska","Swedish"],["no","Norsk","Norwegian"],["da","Dansk","Danish"],["fi","Suomi","Finnish"],["cs","Čeština","Czech"],["sk","Slovenčina","Slovak"],["hu","Magyar","Hungarian"],["ro","Română","Romanian"],["bg","Български","Bulgarian"],["el","Ελληνικά","Greek"],["tr","Türkçe","Turkish"],["ar","العربية","Arabic"],["he","עברית","Hebrew"],["fa","فارسی","Persian"],["ps","پښتو","Pashto"],["ku","Kurdî","Kurdish"],["id","Bahasa Indonesia","Indonesian"],["ms","Bahasa Melayu","Malay"],["tl","Filipino","Filipino"],["jv","Basa Jawa","Javanese"],["su","Basa Sunda","Sundanese"],["ceb","Cebuano","Cebuano"],["vi","Tiếng Việt","Vietnamese"],["th","ไทย","Thai"],["km","ខ្មែរ","Khmer"],["lo","ລາວ","Lao"],["my","မြန်မာ","Burmese"],["zh-CN","简体中文","Chinese (Simplified)"],["zh-TW","繁體中文","Chinese (Traditional)"],["ja","日本語","Japanese"],["ko","한국어","Korean"],["mn","Монгол","Mongolian"],["kk","Қазақша","Kazakh"],["uz","Oʻzbekcha","Uzbek"],["ky","Кыргызча","Kyrgyz"],["tg","Тоҷикӣ","Tajik"],["tk","Türkmençe","Turkmen"],["ug","ئۇيغۇرچە","Uyghur"],["az","Azərbaycanca","Azerbaijani"],["hy","Հայերեն","Armenian"],["ka","ქართული","Georgian"],["be","Беларуская","Belarusian"],["sw","Kiswahili","Swahili"],["am","አማርኛ","Amharic"],["ti","ትግርኛ","Tigrinya"],["om","Oromoo","Oromo"],["so","Soomaali","Somali"],["ha","Hausa","Hausa"],["yo","Yorùbá","Yoruba"],["ig","Igbo","Igbo"],["zu","isiZulu","Zulu"],["xh","isiXhosa","Xhosa"],["af","Afrikaans","Afrikaans"],["st","Sesotho","Sesotho"],["tn","Setswana","Tswana"],["sn","chiShona","Shona"],["ny","Chichewa","Chichewa"],["rw","Kinyarwanda","Kinyarwanda"],["mg","Malagasy","Malagasy"],["ca","Català","Catalan"],["eu","Euskara","Basque"],["gl","Galego","Galician"],["cy","Cymraeg","Welsh"],["ga","Gaeilge","Irish"],["gd","Gàidhlig","Scottish Gaelic"],["is","Íslenska","Icelandic"],["mt","Malti","Maltese"],["sq","Shqip","Albanian"],["mk","Македонски","Macedonian"],["sr","Српски","Serbian"],["hr","Hrvatski","Croatian"],["bs","Bosanski","Bosnian"],["sl","Slovenščina","Slovenian"],["lt","Lietuvių","Lithuanian"],["lv","Latviešu","Latvian"],["et","Eesti","Estonian"],["lb","Lëtzebuergesch","Luxembourgish"],["fy","Frysk","Frisian"],["eo","Esperanto","Esperanto"],["ht","Kreyòl ayisyen","Haitian Creole"],["mi","Te Reo Māori","Māori"],["haw","ʻŌlelo Hawaiʻi","Hawaiian"],["sm","Gagana Samoa","Samoan"],["yi","ייִדיש","Yiddish"],["dv","ދިވެހި","Dhivehi"],["hmn","Hmoob","Hmong"]];
+(function () {
+  'use strict';
+  const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const HAS_GU = /[઀-૿]/;
+  let LANG = ls.get('naiqora_lang');
+  // New visitors start in English. People who already used the app (they have a saved name) keep Gujarati.
+  if (!LANG) { LANG = ls.get('naiqora_name') ? 'gu' : 'en'; ls.set('naiqora_lang', LANG); }
+  const LNAME = c => { const f = NQ_LANGS.find(x => x[0] === c); return f ? f[2] : 'English'; };
+  window.UILANG = () => LANG;
+  window.langName = () => LNAME(LANG);
+  window.langTail = () => (LANG === 'gu' ? '' : ' (Reply entirely in ' + LNAME(LANG) + '.)');
+  window.langTTS = () => ({ en: 'en-IN', hi: 'hi-IN', gu: 'gu-IN' })[LANG] || LANG;
+
+  const KEYS = Object.keys(NQ_EN).sort((a, b) => b.length - a.length);
+  const escRx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const RX = new RegExp(KEYS.filter(k => k.length >= 4).map(escRx).join('|'), 'g');
+
+  let TR = {};                 // English text -> text in the chosen language (remembered on the phone)
+  const pending = new Set();
+  function loadTR() { TR = {}; if (LANG === 'en' || LANG === 'gu') return; try { TR = JSON.parse(ls.get('nq_tr_' + LANG) || '{}') || {}; } catch (e) { TR = {}; } }
+  function tgt(en) {
+    if (LANG === 'en') return en;
+    const t = TR[en]; if (t) return t;
+    if (/[A-Za-z]{2}/.test(en)) pending.add(en);
+    return en;
+  }
+  function exactKey(core) {
+    if (NQ_EN[core]) return core;
+    const a = core.replace(/^[^઀-૿]+/, ''); if (NQ_EN[a]) return a;
+    const b = a.replace(/[\s.!?…:]+$/, ''); if (NQ_EN[b]) return b;
+    return null;
+  }
+  function trExact(s) { const k = exactKey(s.trim()); return k ? s.replace(k, () => tgt(NQ_EN[k])) : s; }
+  function trStr(s) {
+    let out = s.replace(RX, m => tgt(NQ_EN[m]));
+    if (out === s) out = trExact(s);
+    return out;
+  }
+  const SKIP = 'script,style,textarea,pre,code,[data-notr]';
+  const SKIPA = 'script,style,pre,code,[data-notr]';
+  const NOEN = '.msg,#histList,#swPlay,#pyOut,#out,.tbl,[data-notr]';
+  function exactOnly(p) { return !!p.closest('.msg .bub') && !p.closest('.note,button,.ib,.busy,.dl'); }
+  function doText(n) {
+    const p = n.parentElement; if (!p || p.closest(SKIP)) return;
+    const v = n.nodeValue;
+    const orig = (n.__out !== undefined && v === n.__out) ? n.__gu : v;
+    const gu = HAS_GU.test(orig);
+    // English words of the app itself (Settings, Close, AI Chat...) are translated too when a world language is chosen
+    const enOK = !gu && LANG !== 'en' && LANG !== 'gu' && /[a-z]{2}/.test(orig) && orig.length <= 90 && !p.closest(NOEN);
+    if (!gu && !enOK) { if (n.__out !== undefined && v === n.__out && orig !== v) n.nodeValue = orig; n.__gu = undefined; n.__out = undefined; return; }
+    n.__gu = orig;
+    const out = LANG === 'gu' ? orig : enOK ? orig.replace(orig.trim(), () => tgt(orig.trim())) : (exactOnly(p) ? trExact(orig) : trStr(orig));
+    n.__out = out;
+    if (out !== v) n.nodeValue = out;
+  }
+  const ATTRS = ['placeholder', 'title', 'alt', 'aria-label'];
+  function doAttrs(e) {
+    if (!e.getAttribute || e.closest(SKIPA)) return;
+    ATTRS.forEach(a => {
+      const v = e.getAttribute(a); if (v == null) return;
+      const ko = '__o_' + a, kt = '__t_' + a;
+      const orig = (e[ko] !== undefined && v === e[kt]) ? e[ko] : v;
+      const gu = HAS_GU.test(orig);
+      const enOK = !gu && LANG !== 'en' && LANG !== 'gu' && /[a-z]{2}/.test(orig) && orig.length <= 90 && a !== 'alt';
+      if (!gu && !enOK) { if (e[ko] !== undefined && v === e[kt] && orig !== v) e.setAttribute(a, orig); e[ko] = undefined; e[kt] = undefined; return; }
+      e[ko] = orig;
+      const out = LANG === 'gu' ? orig : enOK ? tgt(orig.trim()) : trStr(orig);
+      e[kt] = out;
+      if (out !== v) e.setAttribute(a, out);
+    });
+  }
+  function walk(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { doText(root); return; }
+    if (root.nodeType !== 1) return;
+    doAttrs(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const L = []; while (w.nextNode()) L.push(w.currentNode);
+    L.forEach(doText);
+    root.querySelectorAll('[placeholder],[title],[alt],[aria-label]').forEach(doAttrs);
+    schedule();
+  }
+
+  // ---- translating into other languages with the AI server (30 strings per request) ----
+  let timer = null, working = false, fails = 0, toast = null;
+  function schedule() { if (LANG === 'en' || LANG === 'gu' || !pending.size || working) return; clearTimeout(timer); timer = setTimeout(flush, 800); }
+  function say(t) {
+    if (!toast) { toast = document.createElement('div'); toast.setAttribute('data-notr', '1'); toast.style.cssText = 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:#0f172aee;color:#fff;border:1px solid #38bdf8;border-radius:20px;padding:8px 16px;font-size:13px;z-index:100000;display:none'; document.body.appendChild(toast); }
+    toast.textContent = t || ''; toast.style.display = t ? 'block' : 'none';
+  }
+  async function flush() {
+    if (working || LANG === 'en' || LANG === 'gu') return;
+    working = true; const lang = LANG;
+    try {
+      if (typeof waitWorker === 'function') await waitWorker();
+      if (typeof WORKER === 'undefined' || !WORKER) { say(''); return; }
+      while (pending.size && LANG === lang && fails < 3) {
+        const batch = [...pending].filter(x => !TR[x]).slice(0, 30);
+        batch.forEach(x => pending.delete(x));
+        if (!batch.length) break;
+        say('🌍 ' + LNAME(lang) + '… ' + pending.size);
+        let ok = false;
+        try {
+          const sys = 'You translate the text of a mobile app. Translate every English string in the JSON array into ' + LNAME(lang) + ', natural and short, as used in apps. Keep emoji, numbers, symbols (▶ ⬇ ➜ ➤ ✨), "|" and the names NAIQORA, NAITIK, WhatsApp, Chrome, AI, PDF, UPI unchanged. Return ONLY a JSON array of strings with exactly the same number of items, in the same order. No explanations.';
+          const r = await Promise.race([fetch(WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system: sys, messages: [{ role: 'user', content: JSON.stringify(batch) }] }) }), new Promise((_, rj) => setTimeout(() => rj(0), 40000))]);
+          if (r.ok) {
+            const j = await r.json(); const m = String(j.text || '').match(/\[[\s\S]*\]/);
+            const arr = m ? JSON.parse(m[0]) : null;
+            if (Array.isArray(arr) && arr.length === batch.length && arr.every(x => typeof x === 'string')) {
+              if (LANG === lang) { batch.forEach((b, i) => { if (arr[i].trim()) TR[b] = arr[i]; }); ls.set('nq_tr_' + lang, JSON.stringify(TR)); }
+              ok = true; fails = 0;
+            }
+          }
+        } catch (e) {}
+        if (!ok) { fails++; batch.forEach(x => pending.add(x)); await new Promise(r => setTimeout(r, 1500)); }
+        else if (LANG === lang) walk(document.body);
+      }
+    } finally {
+      working = false; say('');
+      if (fails >= 3) { fails = 0; setTimeout(schedule, 60000); }
+    }
+  }
+
+  // ---- language switch ----
+  const RTL = ['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'ug', 'yi', 'dv'];
+  function setLang(c) {
+    if (!NQ_LANGS.some(x => x[0] === c)) c = 'en';
+    LANG = c; ls.set('naiqora_lang', c); loadTR(); pending.clear(); fails = 0;
+    document.documentElement.lang = c; document.documentElement.dir = RTL.includes(c) ? 'rtl' : 'ltr';
+    ['uilang', 'uilang2'].forEach(id => { const s = document.getElementById(id); if (s) s.value = c; });
+    walk(document.body);
+    try { if (typeof q !== 'undefined' && typeof mode !== 'undefined' && typeof setMode === 'function') setMode(mode); } catch (e) {}
+  }
+  window.setUILang = setLang;
+  function fillSelect(id) {
+    const s = document.getElementById(id); if (!s) return;
+    s.innerHTML = NQ_LANGS.map(x => '<option value="' + x[0] + '">' + x[1] + (x[1] === x[2] ? '' : ' · ' + x[2]) + '</option>').join('');
+    s.value = LANG; s.onchange = () => setLang(s.value);
+  }
+  fillSelect('uilang'); fillSelect('uilang2');
+  loadTR();
+  document.documentElement.lang = LANG; document.documentElement.dir = RTL.includes(LANG) ? 'rtl' : 'ltr';
+  walk(document.body);
+  new MutationObserver(ms => {
+    for (const m of ms) {
+      if (m.type === 'childList') m.addedNodes.forEach(n => walk(n));
+      else if (m.type === 'characterData') doText(m.target);
+      else if (m.type === 'attributes') doAttrs(m.target);
+    }
+    schedule();
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+})();
+
+</script>
+<script>
+(function(){
+  const pv = document.getElementById('pv');
+  document.getElementById('pvOpen').onclick = () => { if (!pv.open) pv.showModal(); };
+  document.getElementById('pvClose').onclick = () => pv.close();
+  document.getElementById('pvDel').onclick = () => {
+    const t = (window.UILANG && UILANG() === 'gu') ? 'આ ફોનમાંથી તમારી બધી ચેટ અને સેટિંગ કાયમ માટે ડિલીટ કરવી છે?' : 'Delete all your chats and settings from this phone? This cannot be undone.';
+    if (!confirm(t)) return;
+    try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+    try { if (window.indexedDB && indexedDB.databases) indexedDB.databases().then(l => l.forEach(d => indexedDB.deleteDatabase(d.name))); } catch (e) {}
+    setTimeout(() => location.reload(), 400);
+  };
+})();
+</script>
 <script src="patch.js" onerror="void 0"></script>
 </body>
 </html>
