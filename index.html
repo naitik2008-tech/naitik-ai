@@ -235,6 +235,7 @@ input[type=range]{width:100%}
       <button class="card c8" data-act="expert"><span class="ic">🎓</span><b>Expert</b><small>ડૉક્ટર, વકીલ, શિક્ષક જેવો જવાબ</small></button>
       <button class="card c9 wide" data-act="study"><span class="ic">📚</span><b>અભ્યાસ ✨ નવું</b><small>ધોરણ 9–12 · પાઠ સમજાવો · પ્રશ્નોત્તરી · મહત્વના પ્રશ્નો · દાખલા</small></button>
       <button class="card c12 wide" data-act="biz"><span class="ic">🏪</span><b>દુકાન પેક ✨ નવું</b><small>તમારી દુકાન માટે ઓફર પોસ્ટર · ભાવપત્રક · વોટ્સએપ સંદેશ</small></button>
+      <button class="card c3 wide" data-act="aero"><span class="ic">🚀</span><b>Aerospace Lab ✨ New</b><small>Rockets, orbits, ISRO &amp; NASA missions · calculators · AI space tutor</small></button>
       <button class="card c3 wide" data-act="story"><span class="ic">📖</span><b>વાર્તા શો ✨ નવું</b><small>ચિત્રો સાથે, ગુજરાતી અવાજમાં વાર્તા સંભળાવે · ગમે તે વિષય કે પાઠ પરથી</small></button>
       <button class="card c9 wide" data-act="python"><span class="ic">🐍</span><b>Python Lab</b><small>Python કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા</small></button>
       <button class="card c12 wide" data-act="paper"><span class="ic">📖</span><b>કાગળ સમજાવ ✨ નવું</b><small>કોઈ પણ કાગળ, બિલ, દવાની ચિઠ્ઠી, સરકારી નોટિસનો ફોટો પાડો: AI વાંચીને સરળ ગુજરાતીમાં બોલીને સમજાવે</small></button>
@@ -490,6 +491,54 @@ input[type=range]{width:100%}
   <textarea id="bzOut" rows="6" style="display:none;width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px"></textarea>
   <div class="acts"><button class="ib" id="bzClose">Close</button><button class="ib" id="bzCopy" hidden>📋 કોપી</button><button class="ib" id="bzDl" hidden>⬇ ડાઉનલોડ</button><button class="ib" id="bzSh" hidden>📤 શેર</button></div>
 </dialog>
+<dialog id="as">
+  <h3>🚀 Aerospace Lab</h3>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px" id="asTabs"><button class="ib" data-t="learn">🎓 Learn</button><button class="ib" data-t="calc">🧮 Calc</button><button class="ib" data-t="sim">🎯 Launch Sim</button><button class="ib" data-t="live">🌌 Live</button><button class="ib" data-t="sky">📡 Sky Tracker</button><button class="ib" data-t="time">🛰 Missions</button><button class="ib" data-t="path">🧭 Path</button></div>
+  <div id="as_learn">
+    <label class="l">Pick a topic, the AI tutor explains it</label>
+    <select id="asTopic"><option value="how rockets work (thrust, Newton's third law, staging)">How rockets work</option><option value="orbits and why satellites do not fall (orbital velocity, LEO, GEO)">Orbits &amp; satellites</option><option value="how an aeroplane flies (lift, drag, thrust, weight, aerofoil)">How planes fly</option><option value="types of rocket engines (solid, liquid, cryogenic, electric/ion)">Rocket engines</option><option value="how ISRO launches satellites (PSLV, GSLV, LVM3) and why launches are from Sriharikota">ISRO launch vehicles</option><option value="how Chandrayaan and Mangalyaan reached the Moon and Mars (transfer orbits, gravity assist)">Moon &amp; Mars missions</option><option value="spacecraft re-entry, heat shields and landing">Re-entry &amp; landing</option><option value="rocket equation and delta-v budget, explained with a simple example">Rocket equation</option><option value="drones and UAV basics: how multicopters and fixed-wing drones fly">Drones basics</option><option value="careers in aerospace in India after class 12: courses, exams, institutes (tell me to verify on official sites)">Careers after 12th</option></select>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="ib" data-as="explain">📖 Explain simply</button><button class="ib" data-as="quiz">❓ 5-question quiz</button><button class="ib" data-as="project">🛠 Safe project ideas</button><button class="ib" data-as="ask">💬 Ask anything</button></div>
+  </div>
+  <div id="as_calc" hidden>
+    <label class="l">Rocket equation: Δv = Isp · g₀ · ln(m₀ / m_f)</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><input id="asIsp" type="number" placeholder="Isp (s)" value="300"><input id="asM0" type="number" placeholder="Start mass" value="100"><input id="asMf" type="number" placeholder="End mass" value="30"></div>
+    <button class="ib" id="asDv" style="width:100%;margin:6px 0">Calculate Δv</button><div id="asDvO" class="note"></div>
+    <label class="l">Orbit at a height</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input id="asH" type="number" placeholder="Height above Earth (km)" value="400"><button class="ib" id="asOrb">Calculate orbit</button></div><div id="asOrbO" class="note"></div>
+    <label class="l">Thrust-to-weight ratio</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><input id="asTh" type="number" placeholder="Thrust (kN)" value="900"><input id="asMs" type="number" placeholder="Mass (tonnes)" value="80"><button class="ib" id="asTwr">TWR</button></div><div id="asTwrO" class="note"></div>
+    <label class="l">Gravity &amp; escape velocity</label>
+    <select id="asPl"><option value="Mercury|3.70|4.25">Mercury</option><option value="Venus|8.87|10.36">Venus</option><option value="Earth|9.81|11.19">Earth</option><option value="Moon|1.62|2.38">Moon</option><option value="Mars|3.71|5.03">Mars</option><option value="Jupiter|24.79|59.5">Jupiter</option></select><div id="asPlO" class="note"></div>
+    <label class="l">Your weight on that world (kg)</label><input id="asKg" type="number" value="50"><div id="asKgO" class="note"></div>
+  </div>
+  <div id="as_sim" hidden>
+    <label class="l">Vertical launch simulator (no air drag, one stage)</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input id="smIsp" type="number" placeholder="Isp (s)" value="280"><input id="smTh" type="number" placeholder="Thrust (kN)" value="1500"><input id="smM0" type="number" placeholder="Launch mass (t)" value="100"><input id="smFu" type="number" placeholder="Fuel (t)" value="70"></div>
+    <button class="ib" id="smGo" style="width:100%;margin:6px 0">🚀 Launch</button>
+    <canvas id="smC" width="340" height="190" style="width:100%;background:#050b1f;border:1px solid var(--line);border-radius:10px"></canvas>
+    <div id="smO" class="note"></div>
+  </div>
+  <div id="as_live" hidden>
+    <div id="lvIss" class="note">🛰 ISS: tap Refresh</div>
+    <button class="ib" id="lvGo" style="width:100%;margin:6px 0">🔄 Refresh live data (needs internet)</button>
+    <div id="lvApod"></div>
+  </div>
+  <div id="as_sky" hidden>
+    <p class="note">See which satellites (ISS, bright satellites) are above you right now, and when the ISS passes next. Your location stays on this phone and is never sent to us.</p>
+    <button class="ib" id="skyGo" style="width:100%">📡 Start tracking</button>
+    <div id="skyO" style="font-size:14px;line-height:1.5;margin-top:8px"></div>
+  </div>
+  <div id="as_time" hidden>
+    <div id="asTl" style="max-height:48vh;overflow:auto;font-size:14px;line-height:1.5"></div>
+    <label class="l">Free official sources (open in browser)</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><a class="ib" target="_blank" rel="noopener" href="https://www.isro.gov.in">ISRO</a><a class="ib" target="_blank" rel="noopener" href="https://www.nasa.gov">NASA</a><a class="ib" target="_blank" rel="noopener" href="https://ntrs.nasa.gov">NASA Technical Reports</a><a class="ib" target="_blank" rel="noopener" href="https://www.esa.int">ESA</a><a class="ib" target="_blank" rel="noopener" href="https://api.nasa.gov">NASA open data API</a><a class="ib" target="_blank" rel="noopener" href="https://www.inspace.gov.in">IN-SPACe (India)</a></div>
+  </div>
+  <div id="as_path" hidden>
+    <div id="asPath" style="max-height:55vh;overflow:auto;font-size:14px;line-height:1.55"></div>
+  </div>
+  <p class="note" style="margin-top:10px">ℹ️ AI can make mistakes. Check important numbers with NASA/ISRO sites. For safety this lab teaches science, simulation and certified model-rocketry only, never fuel or explosive recipes.</p>
+  <div class="acts"><button class="ib" id="asClose">Close</button></div>
+</dialog>
 <dialog id="st">
   <h3>📚 અભ્યાસ (ગુજરાતી માધ્યમ)</h3>
   <label class="l">1. ધોરણ</label>
@@ -705,6 +754,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'aivideo') return openAV();
   if (a === 'greet') return openGS();
   if (a === 'study') return openST();
+  if (a === 'aero') return openAS();
   if (a === 'biz') return openBZ();
   if (a === 'story') return openSW();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
@@ -2826,6 +2876,133 @@ document.querySelectorAll('#st [data-st]').forEach(bt => bt.onclick = () => {
   if (k === 'doubt') { setMode('chat'); q.placeholder = 'દાખલાનો ફોટો પાડો અને ' + (top || sub) + ' સમજાવવાનું કહો'; return $('#cam').click(); }
   setMode('chat'); q.value = P[k]; q.dispatchEvent(new Event('input')); go();
 });
+// ---------- 🚀 Aerospace Lab ----------
+const AS = $('#as');
+function openAS(){ if (!AS.open) AS.showModal(); asTab('learn'); }
+$('#asClose').onclick = () => AS.close();
+function asTab(t){ ['learn','calc','sim','live','sky','time','path'].forEach(k => { $('#as_' + k).hidden = k !== t; }); document.querySelectorAll('#asTabs button').forEach(b => b.style.opacity = b.dataset.t === t ? 1 : .6); if (t === 'time') asFill(); if (t !== 'sky') skyStop(); if (t === 'path') asFillPath(); }
+document.querySelectorAll('#asTabs button').forEach(b => b.onclick = () => asTab(b.dataset.t));
+document.querySelectorAll('#as [data-as]').forEach(bt => bt.onclick = () => {
+  const topic = $('#asTopic').value, k = bt.dataset.as, lt = window.langTail ? window.langTail() : '';
+  const tail = ' Use simple words for a school student. Use real, well-known facts only; if unsure, say "please verify on NASA/ISRO official site" instead of guessing. Never give fuel, propellant or explosive recipes or anything dangerous.' + lt;
+  const P = {
+    explain: `Explain this aerospace topic step by step with a simple everyday example and 3 key points to remember: ${topic}.${tail}`,
+    quiz: `Ask me 5 multiple-choice questions (A, B, C, D) about: ${topic}. Put the answers with a short reason in a separate "Answers" section at the end.${tail}`,
+    project: `Suggest 5 safe, low-cost project ideas for a student about: ${topic}. (Examples: paper/straw rockets, water-bottle rocket with adult supervision, paper glider tests, simple physics simulations in Python or JavaScript, a CanSat-style sensor model, a drone-photography study.) For each give materials, steps and what to measure.${tail}`,
+    ask: `I want to learn about aerospace. Start by asking me one short question about what I would like to know, then wait.${tail}`
+  };
+  AS.close(); setMode('chat'); q.value = P[k]; q.dispatchEvent(new Event('input')); go();
+});
+(function(){
+  const g0 = 9.80665, MU = 3.986004418e14, RE = 6371e3, f = (x, d) => (isFinite(x) ? x.toFixed(d == null ? 2 : d) : '—');
+  $('#asDv').onclick = () => { const i = +$('#asIsp').value, m0 = +$('#asM0').value, mf = +$('#asMf').value;
+    if (!(i > 0 && m0 > mf && mf > 0)) { $('#asDvO').textContent = 'Check numbers: start mass must be bigger than end mass.'; return; }
+    const dv = i * g0 * Math.log(m0 / mf);
+    $('#asDvO').textContent = 'Δv = ' + f(dv / 1000) + ' km/s. Reaching low Earth orbit needs about 9.3–10 km/s in total (including air drag and gravity losses), so one stage like this usually needs more fuel or more stages.'; };
+  $('#asOrb').onclick = () => { const h = +$('#asH').value; if (!(h >= 0)) return; const r = RE + h * 1000, v = Math.sqrt(MU / r), T = 2 * Math.PI * Math.sqrt(r ** 3 / MU);
+    $('#asOrbO').textContent = 'Speed ≈ ' + f(v / 1000) + ' km/s (' + f(v * 3.6, 0) + ' km/h). One orbit ≈ ' + f(T / 60, 1) + ' minutes. Orbits per day ≈ ' + f(86400 / T, 1) + '.'; };
+  $('#asTwr').onclick = () => { const th = +$('#asTh').value * 1000, m = +$('#asMs').value * 1000; if (!(th > 0 && m > 0)) return; const r = th / (m * g0);
+    $('#asTwrO').textContent = 'TWR = ' + f(r) + (r > 1 ? ' (more than 1, it can lift off)' : ' (less than 1, it cannot lift off)'); };
+  function pl(){ const [n, gr, ev] = $('#asPl').value.split('|'); $('#asPlO').textContent = n + ': gravity ' + gr + ' m/s², escape velocity ' + ev + ' km/s'; const kg = +$('#asKg').value; if (kg > 0) $('#asKgO').textContent = 'You would feel like ' + f(kg * gr / 9.81, 1) + ' kg on ' + n + '.'; }
+  $('#asPl').onchange = pl; $('#asKg').oninput = pl; setTimeout(pl, 0);
+})();
+
+(function(){
+  const g0 = 9.80665, MU = 3.986004418e14, RE = 6371e3;
+  $('#smGo').onclick = () => {
+    const isp = +$('#smIsp').value, F = +$('#smTh').value * 1000, m0 = +$('#smM0').value * 1000, fu = +$('#smFu').value * 1000, o = $('#smO'), c = $('#smC'), x = c.getContext('2d');
+    if (!(isp > 0 && F > 0 && m0 > 0 && fu >= 0 && fu < m0)) { o.textContent = 'Check numbers: fuel must be less than launch mass.'; return; }
+    const mdot = F / (isp * g0), tb = fu / mdot, dt = .1; let t = 0, h = 0, v = 0, m = m0, pts = [], hmax = 0, tmax = 0, burn = true;
+    if (F / (m0 * g0) <= 1) { o.textContent = 'Thrust-to-weight is ' + (F / (m0 * g0)).toFixed(2) + ', below 1. The rocket cannot lift off. Increase thrust or reduce mass.'; x.clearRect(0, 0, 340, 190); return; }
+    while (t < 4000) {
+      const r = RE + h, g = MU / (r * r), a = (burn ? F / m : 0) - g;
+      v += a * dt; h += v * dt; t += dt; if (burn) { m -= mdot * dt; if (t >= tb) burn = false; }
+      if (h > hmax) { hmax = h; tmax = t; }
+      if (Math.round(t * 10) % 10 === 0) pts.push([t, h]);
+      if (h < 0) break;
+    }
+    const tEnd = t, hm = Math.max(hmax, 1); x.clearRect(0, 0, 340, 190); x.fillStyle = '#050b1f'; x.fillRect(0, 0, 340, 190);
+    x.strokeStyle = '#27c4ff'; x.lineWidth = 2; x.beginPath(); pts.forEach((q2, i) => { const px = 10 + q2[0] / tEnd * 320, py = 180 - q2[1] / hm * 165; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+    x.fillStyle = '#e8eeff'; x.font = '11px sans-serif'; x.fillText('height →  max ' + (hmax / 1000).toFixed(1) + ' km', 12, 14); x.fillText('time → ' + Math.round(tEnd) + ' s', 250, 184);
+    const dv = isp * g0 * Math.log(m0 / (m0 - fu));
+    o.textContent = 'Burn time ' + tb.toFixed(0) + ' s · ideal Δv ' + (dv / 1000).toFixed(2) + ' km/s · max height ' + (hmax / 1000).toFixed(1) + ' km at ' + tmax.toFixed(0) + ' s. ' +
+      (hmax > 100e3 ? '✅ It crosses the 100 km space boundary (Kármán line). ' : 'Below 100 km, so it does not reach space. ') + 'To stay in orbit a rocket must also go sideways at about 7.7 km/s; this simple model only goes straight up.';
+  };
+  function esc(t){ return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  $('#lvGo').onclick = async () => {
+    $('#lvIss').textContent = '🛰 Loading…';
+    try { const r = await fetch('https://api.wheretheiss.at/v1/satellites/25544'); const j = await r.json();
+      $('#lvIss').innerHTML = '🛰 <b>International Space Station now</b><br>Latitude ' + (+j.latitude).toFixed(2) + '°, longitude ' + (+j.longitude).toFixed(2) + '°<br>Height ' + (+j.altitude).toFixed(0) + ' km · speed ' + (+j.velocity).toFixed(0) + ' km/h<br>' + (j.visibility === 'daylight' ? '☀ over the daylight side' : j.visibility === 'eclipsed' ? '🌑 in Earth’s shadow' : esc(j.visibility)); }
+    catch (e) { $('#lvIss').textContent = '🛰 Could not load ISS data. Check internet and try again.'; }
+    try { const r = await fetch('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY'); const j = await r.json();
+      if (!j.title) throw 0;
+      $('#lvApod').innerHTML = '<b>🌌 NASA Picture of the Day</b><br>' + esc(j.title) + (j.media_type === 'image' && /^https:\/\//.test(j.url) ? '<img src="' + esc(j.url) + '" style="width:100%;border-radius:10px;margin:6px 0">' : '<br><a target="_blank" rel="noopener" href="' + esc(j.url) + '">Open</a>') + '<div class="note">' + esc((j.explanation || '').slice(0, 500)) + '… · Source: NASA APOD' + (j.copyright ? ' · © ' + esc(j.copyright) : '') + '</div>'; }
+    catch (e) { $('#lvApod').innerHTML = '<div class="note">NASA picture is not available right now (free demo limit or no internet).</div>'; }
+  };
+})();
+
+// ---- 📡 Sky tracker (satellite.js SGP4 + CelesTrak orbit data, all computed on the phone) ----
+let skyTimer = null, skySats = [], skyObs = null;
+function skyStop(){ if (skyTimer) { clearInterval(skyTimer); skyTimer = null; } }
+AS.addEventListener('close', skyStop);
+function skyLoadLib(){ return new Promise((ok, no) => { if (window.satellite) return ok(); const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/satellite.js/4.1.4/satellite.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('lib')); document.head.appendChild(sc); }); }
+async function skyTle(){
+  try { const c = JSON.parse(localStorage.getItem('nq_tle') || 'null'); if (c && Date.now() - c.t < 6 * 3600e3 && c.d) return c.d; } catch (e) {}
+  let all = '';
+  for (const g of ['stations', 'visual']) { const r = await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=' + g + '&FORMAT=tle'); if (!r.ok) throw new Error('tle'); all += (await r.text()) + '\n'; }
+  try { localStorage.setItem('nq_tle', JSON.stringify({t: Date.now(), d: all})); } catch (e) {}
+  return all;
+}
+function skyParse(txt){ const L = txt.split(/\r?\n/).map(x => x.trim()).filter(Boolean), out = [], seen = {};
+  for (let i = 0; i + 2 < L.length; i++) if (L[i + 1].startsWith('1 ') && L[i + 2].startsWith('2 ')) { const id = L[i + 1].slice(2, 7); if (seen[id]) { i += 2; continue; } seen[id] = 1; try { out.push({name: L[i].replace(/^0 /, ''), rec: satellite.twoline2satrec(L[i + 1], L[i + 2])}); } catch (e) {} i += 2; } return out; }
+function skyLook(rec, d){ const pv = satellite.propagate(rec, d); if (!pv.position) return null; const gm = satellite.gstime(d), ecf = satellite.eciToEcf(pv.position, gm), la = satellite.ecfToLookAngles(skyObs, ecf), geo = satellite.eciToGeodetic(pv.position, gm);
+  return {el: la.elevation * 180 / Math.PI, az: la.azimuth * 180 / Math.PI, range: la.rangeSat, alt: geo.height, lat: satellite.degreesLat(geo.latitude), lon: satellite.degreesLong(geo.longitude)}; }
+const SKY_DIR = a => ['N','NE','E','SE','S','SW','W','NW'][Math.round(((a % 360) + 360) % 360 / 45) % 8];
+function skyDraw(){
+  const now = new Date(), vis = [];
+  for (const s2 of skySats) { const l = skyLook(s2.rec, now); if (l && l.el > 0) vis.push({n: s2.name, l}); }
+  vis.sort((a, b) => b.l.el - a.l.el);
+  const esc2 = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let h = '<b>🛰 Above your horizon now: ' + vis.length + '</b><br>' + (vis.slice(0, 8).map(v => esc2(v.n) + ' · look <b>' + SKY_DIR(v.l.az) + '</b> (' + v.l.az.toFixed(0) + '°), ' + v.l.el.toFixed(0) + '° high · ' + v.l.alt.toFixed(0) + ' km up').join('<br>') || 'None right now.');
+  const iss = skySats.find(x => /ISS \(ZARYA\)/i.test(x.name));
+  if (iss) { const l = skyLook(iss.rec, now); if (l) h += '<br><br><b>ISS right now:</b> over ' + l.lat.toFixed(1) + '°, ' + l.lon.toFixed(1) + '° · ' + l.alt.toFixed(0) + ' km high · ' + l.range.toFixed(0) + ' km from you';
+    if (!skyIssNext || skyIssNext < now) { skyIssNext = null; for (let t = 0; t < 36 * 3600e3 / 30e3; t++) { const d = new Date(now.getTime() + t * 30e3), x = skyLook(iss.rec, d); if (x && x.el > 10) { skyIssNext = d; break; } } }
+    h += '<br><b>Next good ISS pass (above 10°):</b> ' + (skyIssNext ? skyIssNext.toLocaleString() : 'not in the next 36 hours'); }
+  $('#skyO').innerHTML = h + '<div class="note">Computed from public orbit data (CelesTrak). Positions are accurate to a few km. Whether you can actually see a satellite also needs a dark sky and sunlight on it.</div>';
+}
+let skyIssNext = null;
+$('#skyGo').onclick = async () => {
+  const o = $('#skyO'); o.textContent = '📍 Getting your location…'; skyStop();
+  try {
+    const pos = await new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, {timeout: 15000, maximumAge: 600000}) : no(new Error('geo')));
+    o.textContent = '📡 Loading satellite data…'; await skyLoadLib();
+    skySats = skyParse(await skyTle()); if (!skySats.length) throw new Error('none');
+    skyObs = {latitude: satellite.degreesToRadians(pos.coords.latitude), longitude: satellite.degreesToRadians(pos.coords.longitude), height: (pos.coords.altitude || 0) / 1000};
+    skyIssNext = null; skyDraw(); skyTimer = setInterval(skyDraw, 5000);
+  } catch (e) { o.textContent = 'Could not start: allow location permission, and check internet. (' + (e && e.message || e) + ')'; }
+};
+const AS_TL = [
+  ['1957', 'Sputnik 1 (USSR), the first artificial satellite, 4 October.'],
+  ['1961', 'Yuri Gagarin becomes the first human in space, 12 April.'],
+  ['1969', 'Apollo 11: first humans on the Moon, 20 July.'],
+  ['1975', 'Aryabhata, India\'s first satellite, launched 19 April.'],
+  ['1984', 'Rakesh Sharma becomes the first Indian in space (Soyuz T-11).'],
+  ['2008', 'Chandrayaan-1, India\'s first Moon mission, found evidence of water molecules on the Moon.'],
+  ['2014', 'Mangalyaan (Mars Orbiter Mission) reached Mars orbit on its first attempt, a first for any Asian country.'],
+  ['2017', 'PSLV-C37 launched 104 satellites in a single mission.'],
+  ['2023', 'Chandrayaan-3 soft-landed near the Moon\'s south polar region, 23 August. Aditya-L1 solar mission launched 2 September.'],
+  ['Next', 'Gaganyaan (Indian human spaceflight programme) and more. Check isro.gov.in for the latest dates.']
+];
+function asFill(){ $('#asTl').innerHTML = AS_TL.map(r => '<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>' + r[0] + '</b> · ' + r[1] + '</div>').join(''); }
+const AS_PATH = [
+  ['Step 1 · Learn (free)', 'Use the Learn tab daily for 15 minutes. Read NASA and ISRO pages. Class 11–12 physics and maths are the base for aerospace.'],
+  ['Step 2 · Simulate (free)', 'Use the Calc tab, then build small simulations in the Python tool inside this app: projectile motion, orbit, rocket equation.'],
+  ['Step 3 · Build safe models', 'Paper gliders and straw rockets first. Water-bottle rockets only with an adult. Document every test with photos, numbers and a short report.'],
+  ['Step 4 · Show your work', 'Share results on the NAIQORA channel. A visible portfolio is worth more than claims.'],
+  ['Step 5 · Official routes', 'Look up (on official sites) ISRO student programmes, IN-SPACe, college clubs and competitions, and aerospace degrees (for example IIST, IITs, other engineering colleges). Eligibility changes every year, so always verify.'],
+  ['Honest note', 'A real aerospace company needs engineers, safety approvals and large funding. It cannot start with zero rupees today, but a software, simulation and education brand under NAIQORA can start now. NASA and ISRO publish a lot of free material; they do not work with individuals by request, so we learn from their public resources and join official student programmes later.']
+];
+function asFillPath(){ $('#asPath').innerHTML = AS_PATH.map(r => '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + r[0] + '</b><br>' + r[1] + '</div>').join(''); }
 // ---------- 📖 વાર્તા શો: AI writes a story, draws a picture per scene and tells it aloud in Gujarati ----------
 const SW = $('#sw'); let swData = null, swIdx = 0, swPaused = false, swTok = 0, swImgs = [];
 function openSW(){ if (!SW.open) SW.showModal(); }
