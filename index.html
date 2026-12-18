@@ -235,6 +235,7 @@ input[type=range]{width:100%}
       <button class="card c8" data-act="expert"><span class="ic">🎓</span><b>Expert</b><small>ડૉક્ટર, વકીલ, શિક્ષક જેવો જવાબ</small></button>
       <button class="card c9 wide" data-act="study"><span class="ic">📚</span><b>અભ્યાસ ✨ નવું</b><small>ધોરણ 9–12 · પાઠ સમજાવો · પ્રશ્નોત્તરી · મહત્વના પ્રશ્નો · દાખલા</small></button>
       <button class="card c12 wide" data-act="biz"><span class="ic">🏪</span><b>દુકાન પેક ✨ નવું</b><small>તમારી દુકાન માટે ઓફર પોસ્ટર · ભાવપત્રક · વોટ્સએપ સંદેશ</small></button>
+      <button class="card c3 wide" data-act="calc"><span class="ic">🧮</span><b>Exact Calculator ✨ New</b><small>Scientific, percent, EMI, units · works offline, no server</small></button>
       <button class="card c3 wide" data-act="aero"><span class="ic">🚀</span><b>Aerospace Lab ✨ New</b><small>Rockets, orbits, ISRO &amp; NASA missions · calculators · AI space tutor</small></button>
       <button class="card c3 wide" data-act="story"><span class="ic">📖</span><b>વાર્તા શો ✨ નવું</b><small>ચિત્રો સાથે, ગુજરાતી અવાજમાં વાર્તા સંભળાવે · ગમે તે વિષય કે પાઠ પરથી</small></button>
       <button class="card c9 wide" data-act="python"><span class="ic">🐍</span><b>Python Lab</b><small>Python કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા</small></button>
@@ -490,6 +491,19 @@ input[type=range]{width:100%}
   <canvas id="bzCv" style="width:100%;border-radius:12px;display:none;margin-top:8px"></canvas>
   <textarea id="bzOut" rows="6" style="display:none;width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px"></textarea>
   <div class="acts"><button class="ib" id="bzClose">Close</button><button class="ib" id="bzCopy" hidden>📋 કોપી</button><button class="ib" id="bzDl" hidden>⬇ ડાઉનલોડ</button><button class="ib" id="bzSh" hidden>📤 શેર</button></div>
+</dialog>
+<dialog id="kc">
+  <h3>🧮 Exact Calculator</h3>
+  <input id="kcIn" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. (12+8)*3/4, sqrt(2)^2, sin(30), 5!, 20% of 850" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:18px">
+  <div style="display:flex;gap:8px;align-items:center;margin:8px 0"><label class="note"><input type="radio" name="kcA" value="deg" checked> Degrees</label><label class="note"><input type="radio" name="kcA" value="rad"> Radians</label></div>
+  <div id="kcOut" style="font-size:22px;min-height:30px;word-break:break-all"></div>
+  <div class="note" id="kcErr" style="color:#ff6b6b"></div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0" id="kcPad"></div>
+  <label class="l">EMI (loan instalment)</label>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><input id="kcP" type="number" placeholder="Loan ₹"><input id="kcR" type="number" placeholder="Yearly % rate"><input id="kcN" type="number" placeholder="Months"></div>
+  <button class="ib" id="kcEmi" style="width:100%;margin-top:6px">Calculate EMI</button><div class="note" id="kcEmiO"></div>
+  <div class="note">Calculated on your phone with a safe built-in engine. Results show up to 12 significant digits.</div>
+  <div class="acts"><button class="ib" id="kcClose">Close</button></div>
 </dialog>
 <dialog id="as">
   <h3>🚀 Aerospace Lab</h3>
@@ -755,6 +769,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'greet') return openGS();
   if (a === 'study') return openST();
   if (a === 'aero') return openAS();
+  if (a === 'calc') return openKC();
   if (a === 'biz') return openBZ();
   if (a === 'story') return openSW();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
@@ -2876,6 +2891,45 @@ document.querySelectorAll('#st [data-st]').forEach(bt => bt.onclick = () => {
   if (k === 'doubt') { setMode('chat'); q.placeholder = 'દાખલાનો ફોટો પાડો અને ' + (top || sub) + ' સમજાવવાનું કહો'; return $('#cam').click(); }
   setMode('chat'); q.value = P[k]; q.dispatchEvent(new Event('input')); go();
 });
+// ---------- 🧮 Exact calculator (own parser, no eval) ----------
+const KC = $('#kc');
+function openKC(){ if (!KC.open) KC.showModal(); $('#kcIn').focus(); }
+$('#kcClose').onclick = () => KC.close();
+function kcEval(src, deg){
+  const t = []; let i = 0, str = src.toLowerCase().replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi').replace(/√/g, 'sqrt').replace(/,/g, '').replace(/\s+/g, ' ').trim();
+  str = str.replace(/(\d+(?:\.\d+)?)\s*%\s*of\s*/g, '($1/100)*');
+  while (i < str.length) { const c = str[i];
+    if (c === ' ') { i++; continue; }
+    if (/[0-9.]/.test(c)) { let j = i; while (j < str.length && /[0-9.]/.test(str[j])) j++; if (str[j] === 'e' && /[0-9+-]/.test(str[j + 1] || '') && /\d/.test(str[j + 1] === '+' || str[j + 1] === '-' ? (str[j + 2] || '') : str[j + 1])) { j += 2; while (j < str.length && /[0-9]/.test(str[j])) j++; } const v = Number(str.slice(i, j)); if (isNaN(v)) throw new Error('Bad number'); t.push({n: v}); i = j; continue; }
+    if (/[a-z]/.test(c)) { let j = i; while (j < str.length && /[a-z0-9]/.test(str[j])) j++; t.push({f: str.slice(i, j)}); i = j; continue; }
+    if ('+-*/^()!%'.includes(c)) { t.push({o: c}); i++; continue; }
+    throw new Error('Unexpected "' + c + '"'); }
+  let k = 0; const peek = () => t[k], isO = o => t[k] && t[k].o === o;
+  const D = deg ? Math.PI / 180 : 1, fn = {sin: x => Math.sin(x * D), cos: x => Math.cos(x * D), tan: x => Math.tan(x * D), asin: x => Math.asin(x) / D, acos: x => Math.acos(x) / D, atan: x => Math.atan(x) / D, sqrt: Math.sqrt, cbrt: Math.cbrt, ln: Math.log, log: Math.log10, exp: Math.exp, abs: Math.abs, round: Math.round, floor: Math.floor, ceil: Math.ceil};
+  const fact = n => { if (n < 0 || n !== Math.floor(n) || n > 170) throw new Error('Factorial needs a whole number 0–170'); let r = 1; for (let q = 2; q <= n; q++) r *= q; return r; };
+  function expr(){ let v = term(); while (isO('+') || isO('-')) { const o = t[k++].o; const r = term(); v = o === '+' ? v + r : v - r; } return v; }
+  function term(){ let v = unary(); while (isO('*') || isO('/') || (peek() && (peek().n !== undefined || peek().f || isO('(')))) { if (isO('*') || isO('/')) { const o = t[k++].o; const r = unary(); if (o === '/' && r === 0) throw new Error('Cannot divide by zero'); v = o === '*' ? v * r : v / r; } else v *= unary(); } return v; }
+  function unary(){ if (isO('-')) { k++; return -unary(); } if (isO('+')) { k++; return unary(); } return pow(); }
+  function pow(){ let b = post(); if (isO('^')) { k++; const e = unary(); return Math.pow(b, e); } return b; }
+  function post(){ let v = atom(); while (isO('!') || isO('%')) { v = t[k++].o === '!' ? fact(v) : v / 100; } return v; }
+  function atom(){ const x = t[k++]; if (!x) throw new Error('Incomplete expression');
+    if (x.n !== undefined) return x.n;
+    if (x.o === '(') { const v = expr(); if (!isO(')')) throw new Error('Missing )'); k++; return v; }
+    if (x.f) { if (x.f === 'pi') return Math.PI; if (x.f === 'e') return Math.E; if (!fn[x.f]) throw new Error('Unknown "' + x.f + '"'); let a; if (isO('(')) { k++; a = expr(); if (!isO(')')) throw new Error('Missing )'); k++; } else a = unary(); return fn[x.f](a); }
+    throw new Error('Unexpected "' + (x.o || '') + '"'); }
+  const v = expr(); if (k < t.length) throw new Error('Unexpected "' + (t[k].o || t[k].f || t[k].n) + '"');
+  return v;
+}
+function kcFmt(v){ if (!isFinite(v)) throw new Error('Not a real number'); let r = Number(v.toPrecision(12)); if (Math.abs(r) < 1e-12) r = 0; return Math.abs(r) >= 1e15 || (Math.abs(r) < 1e-6 && r !== 0) ? r.toExponential(8) : r.toLocaleString('en-IN', {maximumFractionDigits: 10}); }
+function kcRun(){ const src = $('#kcIn').value; if (!src.trim()) { $('#kcOut').textContent = ''; $('#kcErr').textContent = ''; return; }
+  try { const v = kcEval(src, document.querySelector('input[name=kcA]:checked').value === 'deg'); $('#kcOut').textContent = '= ' + kcFmt(v); $('#kcErr').textContent = ''; }
+  catch (e) { $('#kcOut').textContent = ''; $('#kcErr').textContent = e.message; } }
+$('#kcIn').oninput = kcRun; document.querySelectorAll('input[name=kcA]').forEach(r => r.onchange = kcRun);
+$('#kcPad').innerHTML = ['7','8','9','÷','⌫','4','5','6','×','C','1','2','3','-','(','0','.','π','+',')','sqrt(','^','!','%','sin('].map(k2 => '<button class="ib" data-k="' + k2 + '" style="padding:10px 0">' + k2 + '</button>').join('');
+document.querySelectorAll('#kcPad button').forEach(b => b.onclick = () => { const k2 = b.dataset.k, inp = $('#kcIn'); if (k2 === 'C') inp.value = ''; else if (k2 === '⌫') inp.value = inp.value.slice(0, -1); else inp.value += k2; kcRun(); });
+$('#kcEmi').onclick = () => { const P = +$('#kcP').value, R = +$('#kcR').value / 1200, N = +$('#kcN').value; if (!(P > 0 && N > 0 && R >= 0)) { $('#kcEmiO').textContent = 'Fill loan, rate and months.'; return; }
+  const e = R === 0 ? P / N : P * R * Math.pow(1 + R, N) / (Math.pow(1 + R, N) - 1), tot = e * N;
+  $('#kcEmiO').textContent = 'EMI ≈ ₹' + e.toLocaleString('en-IN', {maximumFractionDigits: 2}) + ' per month · total ₹' + tot.toLocaleString('en-IN', {maximumFractionDigits: 0}) + ' · interest ₹' + (tot - P).toLocaleString('en-IN', {maximumFractionDigits: 0}); };
 // ---------- 🚀 Aerospace Lab ----------
 const AS = $('#as');
 function openAS(){ if (!AS.open) AS.showModal(); asTab('learn'); }
