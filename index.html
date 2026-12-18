@@ -512,7 +512,7 @@ input[type=range]{width:100%}
 </dialog>
 <dialog id="as">
   <h3>🚀 Aerospace Lab</h3>
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px" id="asTabs"><button class="ib" data-t="learn">🎓 Learn</button><button class="ib" data-t="calc">🧮 Calc</button><button class="ib" data-t="sim">🎯 Launch Sim</button><button class="ib" data-t="live">🌌 Live</button><button class="ib" data-t="sky">📡 Sky Tracker</button><button class="ib" data-t="globe">🌍 3D Globe</button><button class="ib" data-t="time">🛰 Missions</button><button class="ib" data-t="path">🧭 Path</button></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px" id="asTabs"><button class="ib" data-t="learn">🎓 Learn</button><button class="ib" data-t="calc">🧮 Calc</button><button class="ib" data-t="sim">🎯 Launch Sim</button><button class="ib" data-t="live">🌌 Live</button><button class="ib" data-t="sky">📡 Sky Tracker</button><button class="ib" data-t="globe">🌍 3D Globe</button><button class="ib" data-t="launch">🗓 Launches</button><button class="ib" data-t="time">🛰 Missions</button><button class="ib" data-t="path">🧭 Path</button></div>
   <div id="as_learn">
     <label class="l">Pick a topic, the AI tutor explains it</label>
     <select id="asTopic"><option value="how rockets work (thrust, Newton's third law, staging)">How rockets work</option><option value="orbits and why satellites do not fall (orbital velocity, LEO, GEO)">Orbits &amp; satellites</option><option value="how an aeroplane flies (lift, drag, thrust, weight, aerofoil)">How planes fly</option><option value="types of rocket engines (solid, liquid, cryogenic, electric/ion)">Rocket engines</option><option value="how ISRO launches satellites (PSLV, GSLV, LVM3) and why launches are from Sriharikota">ISRO launch vehicles</option><option value="how Chandrayaan and Mangalyaan reached the Moon and Mars (transfer orbits, gravity assist)">Moon &amp; Mars missions</option><option value="spacecraft re-entry, heat shields and landing">Re-entry &amp; landing</option><option value="rocket equation and delta-v budget, explained with a simple example">Rocket equation</option><option value="drones and UAV basics: how multicopters and fixed-wing drones fly">Drones basics</option><option value="careers in aerospace in India after class 12: courses, exams, institutes (tell me to verify on official sites)">Careers after 12th</option></select>
@@ -550,6 +550,11 @@ input[type=range]{width:100%}
   <div id="as_globe" hidden>
     <p class="note">A 3D Earth with the real, moving satellites (ISS and bright satellites) from public orbit data. Drag to rotate, use the buttons to zoom and to speed up time.</p>
     <button class="ib" id="glOpen" style="width:100%">🌍 Open 3D Globe</button>
+  </div>
+  <div id="as_launch" hidden>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px"><button class="ib" id="lcAll">🌐 World</button><button class="ib" id="lcIsro">🇮🇳 ISRO</button></div>
+    <div id="lcO" style="max-height:52vh;overflow:auto;font-size:14px;line-height:1.5">Loading…</div>
+    <div class="note">Live schedule from The Space Devs (Launch Library 2, free). Dates can change; check the official site before planning to watch.</div>
   </div>
   <div id="as_time" hidden>
     <div id="asTl" style="max-height:48vh;overflow:auto;font-size:14px;line-height:1.5"></div>
@@ -2943,7 +2948,7 @@ $('#kcEmi').onclick = () => { const P = +$('#kcP').value, R = +$('#kcR').value /
 const AS = $('#as');
 function openAS(){ if (!AS.open) AS.showModal(); asTab('learn'); }
 $('#asClose').onclick = () => AS.close();
-function asTab(t){ ['learn','calc','sim','live','sky','globe','time','path'].forEach(k => { $('#as_' + k).hidden = k !== t; }); document.querySelectorAll('#asTabs button').forEach(b => b.style.opacity = b.dataset.t === t ? 1 : .6); if (t === 'time') asFill(); if (t !== 'sky') skyStop(); if (t === 'path') asFillPath(); }
+function asTab(t){ ['learn','calc','sim','live','sky','globe','launch','time','path'].forEach(k => { $('#as_' + k).hidden = k !== t; }); document.querySelectorAll('#asTabs button').forEach(b => b.style.opacity = b.dataset.t === t ? 1 : .6); if (t === 'time') asFill(); if (t === 'launch' && !window.lcDone) lcLoad(''); if (t !== 'sky') skyStop(); if (t === 'path') asFillPath(); }
 document.querySelectorAll('#asTabs button').forEach(b => b.onclick = () => asTab(b.dataset.t));
 document.querySelectorAll('#as [data-as]').forEach(bt => bt.onclick = () => {
   const topic = $('#asTopic').value, k = bt.dataset.as, lt = window.langTail ? window.langTail() : '';
@@ -3049,6 +3054,29 @@ $('#skyGo').onclick = async () => {
 const GL = $('#gl'); let glRun = false, glSats = [], glYaw = 1.2, glPitch = .35, glZoom = 1, glSpeed = 1, glAuto = true, glT0 = 0, glW0 = 0, glPos = [], glSel = null, glTrail = [], glLast = 0, glIss = null, glDrag = null;
 const GL_SITES = [['Sriharikota (ISRO)', 13.72, 80.23], ['Cape Canaveral (NASA)', 28.5, -80.6], ['Kourou (ESA)', 5.24, -52.77], ['Baikonur', 45.96, 63.3], ['Jiuquan', 40.96, 100.3]];
 const GL_SP = [1, 60, 600, 3600];
+function glInfoOf(n){ n = n.toUpperCase(); const R = [
+  [/ISS|ZARYA|ZVEZDA|NAUKA/, 'International Space Station', 'Space station (USA, Russia, Europe, Japan, Canada)'],
+  [/CSS|TIANHE|WENTIAN|MENGTIAN/, 'Chinese Space Station', 'Space station (China)'],
+  [/STARLINK/, 'Starlink', 'Internet satellite (SpaceX, USA)'], [/ONEWEB/, 'OneWeb', 'Internet satellite (UK/Eutelsat)'],
+  [/GSAT|INSAT|CARTOSAT|RISAT|RESOURCESAT|IRNSS|NAVIC|ASTROSAT|OCEANSAT|EOS-|IRS|ISRO|PSLV|GSLV|SCATSAT|MICROSAT|HYSIS|NISAR/, '', 'Indian satellite (ISRO)'],
+  [/NOAA|GOES|NAVSTAR|GPS|LANDSAT|TERRA|AQUA|AURA|SUOMI|HST|HUBBLE|IRIDIUM|GLOBALSTAR|TDRS|WORLDVIEW|ORBCOMM|SPACEX|DRAGON|CYGNUS|USA /, '', 'USA (NASA, NOAA, US military or company)'],
+  [/COSMOS|KOSMOS|GLONASS|SOYUZ|PROGRESS|METEOR|RESURS|ELEKTRO|LUCH|MOLNIYA/, '', 'Russia'],
+  [/BEIDOU|YAOGAN|FENGYUN|SHIJIAN|TIANGONG|GAOFEN|ZHONGXING|CHINASAT|TIANLIAN|JILIN|SHENZHOU|TIANZHOU/, '', 'China'],
+  [/GALILEO|SENTINEL|METEOSAT|METOP|ENVISAT|ERS-|CRYOSAT/, '', 'Europe (ESA / EU)'],
+  [/HIMAWARI|QZS|MICHIBIKI|ALOS|GOSAT|IGS|HAYABUSA|ASNARO/, '', 'Japan'],
+  [/ARABSAT|NILESAT|SES-|INTELSAT|EUTELSAT|ASTRA|TELESAT|ANIK|YAHSAT|THURAYA|INMARSAT|SKYNET/, '', 'Commercial / multi-country communications']
+]; for (const r of R) if (r[0].test(n)) return {t: r[2]}; return {t: 'Other / not identified (name based guess)'}; }
+const GL_LAND = {
+  'N. America': [[70,-165],[72,-100],[60,-65],[47,-53],[30,-81],[25,-80],[18,-95],[15,-92],[8,-79],[20,-105],[32,-117],[48,-125],[58,-137]],
+  'S. America': [[12,-72],[8,-60],[-5,-35],[-23,-41],[-40,-62],[-55,-68],[-45,-75],[-18,-70],[-5,-81],[8,-77]],
+  'Africa': [[35,-6],[37,10],[31,32],[12,44],[-1,41],[-26,33],[-34,20],[-18,12],[4,9],[5,-8],[14,-17],[28,-12]],
+  'Europe': [[36,-9],[44,-1],[51,2],[58,5],[71,25],[69,40],[55,38],[45,38],[40,26],[38,15],[40,3]],
+  'Asia': [[70,60],[75,110],[68,175],[60,160],[50,142],[35,128],[22,114],[9,105],[1,104],[8,98],[8,77],[20,72],[25,57],[30,48],[36,36],[42,28],[50,45],[55,70]],
+  'Australia': [[-11,131],[-12,142],[-25,153],[-38,147],[-35,117],[-22,114],[-17,122]],
+  'Antarctica': [[-70,-180],[-72,-120],[-68,-60],[-72,0],[-68,60],[-67,120],[-70,180]]
+};
+const GL_COUNTRY = [['India',22,79],['USA',39,-98],['China',35,103],['Russia',60,95],['Brazil',-10,-52],['Australia',-25,134],['Canada',58,-106],['Africa',3,20],['Europe',50,12],['Japan',36,138]];
+
 $('#glOpen').onclick = async () => {
   const o = $('#glOpen'); o.textContent = '⏳ Loading satellites…';
   try { await skyLoadLib(); glSats = skyParse(await skyTle()); if (!glSats.length) throw new Error('no data'); }
@@ -3077,6 +3105,9 @@ function glLoop(){
   x.lineWidth = .6; x.strokeStyle = 'rgba(120,180,255,.28)';
   for (let la = -60; la <= 60; la += 30) { x.beginPath(); let st = false; for (let lo = -180; lo <= 180; lo += 5) { const p = glPrj(la, lo, 1, W, H, R); if (p.front && Math.hypot(p.x - cx, p.y - cy) <= R + 1) { st ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); st = true; } else st = false; } x.stroke(); }
   for (let lo = -180; lo < 180; lo += 30) { x.beginPath(); let st = false; for (let la = -90; la <= 90; la += 5) { const p = glPrj(la, lo, 1, W, H, R); if (p.front && Math.hypot(p.x - cx, p.y - cy) <= R + 1) { st ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); st = true; } else st = false; } x.stroke(); }
+  x.fillStyle = 'rgba(60,150,90,.38)'; x.strokeStyle = 'rgba(120,220,150,.6)'; x.lineWidth = 1;
+  for (const k in GL_LAND) { const pts = GL_LAND[k].map(q3 => glPrj(q3[0], q3[1], 1, W, H, R)); if (pts.filter(q3 => q3.front).length < pts.length) continue; x.beginPath(); pts.forEach((q3, i) => i ? x.lineTo(q3.x, q3.y) : x.moveTo(q3.x, q3.y)); x.closePath(); x.fill(); x.stroke(); }
+  if (glZoom >= .7) { x.font = '11px sans-serif'; x.fillStyle = 'rgba(230,255,235,.9)'; GL_COUNTRY.forEach(c2 => { const p = glPrj(c2[1], c2[2], 1, W, H, R); if (p.front && Math.hypot(p.x - cx, p.y - cy) < R * .92) x.fillText(c2[0], p.x - 10, p.y); }); }
   // day/night: darken the side away from the Sun (approximate sub-solar point)
   const sd = new Date(d), doy = (sd - Date.UTC(sd.getUTCFullYear(), 0, 0)) / 864e5, dec = -23.44 * Math.cos(2 * Math.PI * (doy + 10) / 365), sl = -((sd.getUTCHours() + sd.getUTCMinutes() / 60) - 12) * 15, sp = glPrj(dec, sl, 1, W, H, R);
   const dv = Math.hypot(sp.x - cx, sp.y - cy); void dv; x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.clip(); const sg = x.createRadialGradient(sp.x, sp.y, R * .1, cx - (sp.x - cx), cy - (sp.y - cy), R * 1.2); sg.addColorStop(0, 'rgba(255,220,120,.10)'); sg.addColorStop(.5, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,10,.55)'); x.fillStyle = sg; x.fillRect(0, 0, W, H); x.restore();
@@ -3084,7 +3115,7 @@ function glLoop(){
   if (glTrail.length) { x.strokeStyle = 'rgba(255,230,120,.85)'; x.lineWidth = 1.3; x.beginPath(); let st = false; glTrail.forEach(t => { const p = glPrj(t[0], t[1], 1 + t[2] / 6371, W, H, R); if (p.front) { st ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); st = true; } else st = false; }); x.stroke(); }
   const hit = []; glPos.forEach(sat => { const p = glPrj(sat.lat, sat.lon, 1 + sat.alt / 6371, W, H, R); if (!p.front) return; const isI = glSel && sat.n === (glSel.name || (glSel.s && glSel.s.name)); x.fillStyle = isI ? '#ffe066' : '#7fe3ff'; x.beginPath(); x.arc(p.x, p.y, isI ? 4 : 2, 0, 7); x.fill(); hit.push([p.x, p.y, sat]); });
   window.glHit = hit; const sel = glPos.find(q2 => glSel && q2.n === (glSel.name || (glSel.s && glSel.s.name)));
-  $('#glInfo').innerHTML = '<b>🌍 NAIQORA 3D Globe</b> · ' + glPos.length + ' real satellites · UTC ' + d.toISOString().slice(0, 19).replace('T', ' ') + (glSpeed > 1 ? ' (⏩ ×' + glSpeed + ')' : ' (live)') + (sel ? '<br>🛰 <b>' + sel.n.replace(/[<>&]/g, '') + '</b> · ' + sel.alt.toFixed(0) + ' km high · ' + sel.lat.toFixed(1) + '°, ' + sel.lon.toFixed(1) + '° · tap a dot to select' : '<br>Tap a dot to select a satellite') + '<br><span style="opacity:.7">Orbit data: CelesTrak · positions computed on your phone</span>';
+  $('#glInfo').innerHTML = '<b>🌍 NAIQORA 3D Globe</b> · ' + glPos.length + ' real satellites · UTC ' + d.toISOString().slice(0, 19).replace('T', ' ') + (glSpeed > 1 ? ' (⏩ ×' + glSpeed + ')' : ' (live)') + (sel ? '<br>🛰 <b>' + sel.n.replace(/[<>&]/g, '') + '</b> · ' + glInfoOf(sel.n).t + ' · ' + sel.alt.toFixed(0) + ' km high · ' + sel.lat.toFixed(1) + '°, ' + sel.lon.toFixed(1) + '° · tap a dot to select' : '<br>Tap a dot to select a satellite') + '<br><span style="opacity:.7">Orbit data: CelesTrak · positions computed on your phone · country/type is a name-based guess · continent outline is approximate</span>';
   requestAnimationFrame(glLoop);
 }
 (function(){ const c = $('#glC'); let lx, ly, moved;
@@ -3092,6 +3123,21 @@ function glLoop(){
   c.addEventListener('pointermove', e => { if (!glDrag) return; const dx = e.clientX - lx, dy = e.clientY - ly; moved += Math.abs(dx) + Math.abs(dy); lx = e.clientX; ly = e.clientY; glYaw -= dx * .006; glPitch = Math.max(-1.4, Math.min(1.4, glPitch + dy * .006)); });
   c.addEventListener('pointerup', e => { glDrag = null; if (moved < 8) { const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let best = null, bd = 28; (window.glHit || []).forEach(h => { const dd = Math.hypot(h[0] - px, h[1] - py); if (dd < bd) { bd = dd; best = h[2]; } }); if (best) { glSel = best.s; glMakeTrail(); } } });
   c.addEventListener('wheel', e => { e.preventDefault(); glZoom = Math.max(.25, Math.min(4, glZoom * (e.deltaY < 0 ? 1.1 : .9))); }, {passive: false}); })();
+
+// ---- 🗓 Upcoming launches (Launch Library 2, free public API) ----
+async function lcLoad(who){
+  const o = $('#lcO'); o.textContent = 'Loading…'; window.lcDone = true;
+  const esc3 = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  try {
+    const url = 'https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=12&mode=list' + (who ? '&lsp__name=' + encodeURIComponent(who) : '');
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status); const j = await r.json(); const L = j.results || [];
+    if (!L.length) { o.textContent = 'No upcoming launches listed right now.'; return; }
+    o.innerHTML = L.map(l => { const d = l.net ? new Date(l.net) : null, left = d ? Math.round((d - Date.now()) / 864e5) : null;
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + esc3(l.name) + '</b><br>🗓 ' + (d ? d.toLocaleString() + (left != null && left >= 0 ? ' · in ' + left + ' day' + (left === 1 ? '' : 's') : '') : 'date to be decided') +
+        '<br>🏢 ' + esc3(l.launch_service_provider && l.launch_service_provider.name) + ' · 📍 ' + esc3(l.pad && l.pad.location && l.pad.location.name) + '<br>Status: ' + esc3(l.status && l.status.name) + '</div>'; }).join('');
+  } catch (e) { o.innerHTML = 'Could not load the schedule (needs internet; the free service also limits requests per hour, so try again later). Official lists: <a target="_blank" rel="noopener" href="https://www.isro.gov.in/Launchers.html">ISRO</a> · <a target="_blank" rel="noopener" href="https://www.nasa.gov/launch-schedule/">NASA</a>'; window.lcDone = false; }
+}
+$('#lcAll').onclick = () => lcLoad(''); $('#lcIsro').onclick = () => lcLoad('Indian Space Research Organization');
 const AS_TL = [
   ['1957', 'Sputnik 1 (USSR), the first artificial satellite, 4 October.'],
   ['1961', 'Yuri Gagarin becomes the first human in space, 12 April.'],
