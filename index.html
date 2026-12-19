@@ -510,7 +510,7 @@ input[type=range]{width:100%}
 </dialog>
 <dialog id="gl" style="padding:0;width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;background:#02040d">
   <canvas id="glC" style="width:100%;height:100%;display:block;touch-action:none"></canvas>
-  <div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="ib" id="glX">✕</button><button class="ib" id="glZi">＋</button><button class="ib" id="glZo">－</button><button class="ib" id="glSp">⏱ ×1</button><button class="ib" id="glRot">⟳ Auto</button><button class="ib" id="glSet">🛰 Bright</button><button class="ib" id="glIn">🇮🇳 India: OFF</button></div>
+  <div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="ib" id="glX">✕</button><button class="ib" id="glZi">＋</button><button class="ib" id="glZo">－</button><button class="ib" id="glSp">⏱ ×1</button><button class="ib" id="glRot">⟳ Auto</button><button class="ib" id="glSet">🛰 Bright</button><button class="ib" id="glIn">🇮🇳 India: OFF</button><button class="ib" id="glMd">✈ Planes</button><button class="ib" id="glQ">🔍 HD</button></div>
   <div id="glInfo" style="position:absolute;left:10px;right:10px;bottom:10px;color:#e8eeff;font-size:13px;line-height:1.4;text-shadow:0 1px 3px #000"></div>
 </dialog>
 <dialog id="sy" style="padding:0;width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;background:#02040d">
@@ -594,6 +594,7 @@ input[type=range]{width:100%}
     <p class="note">Live aircraft and helicopters around you (ADS-B data from the OpenSky Network). Drones appear only if they broadcast ADS-B; most small drones do not. Your location stays on your phone.</p>
     <label class="l">📍 My place</label><select class="nqLoc" style="width:100%;margin-bottom:6px"></select>
     <button class="ib" id="arGo" style="width:100%">📡 Start radar</button>
+    <button class="ib" id="arGlobe" style="width:100%;margin-top:6px">🌍 Show all planes on the 3D globe (worldwide)</button>
     <canvas id="arC" width="340" height="340" style="width:100%;max-width:420px;display:block;margin:8px auto;border-radius:50%;background:radial-gradient(circle,#06251b,#020a08)"></canvas>
     <div id="arO" style="font-size:13px;line-height:1.45"></div>
   </div>
@@ -3114,20 +3115,30 @@ const GL_SITES = [['Sriharikota (ISRO)', 13.72, 80.23], ['Cape Canaveral (NASA)'
 let glIndia = false, glAll = false, glTex = null, glTexTried = false, glBuf = null;
 const GL_TEX_URLS = ['https://cdn.jsdelivr.net/gh/mrdoob/three.js@r150/examples/textures/planets/earth_atmos_2048.jpg', 'https://raw.githubusercontent.com/mrdoob/three.js/r150/examples/textures/planets/earth_atmos_2048.jpg', 'earth.jpg'];
 function glLoadTex(){ if (glTexTried) return; glTexTried = true; let i = 0; const next = () => { if (i >= GL_TEX_URLS.length) return; const im = new Image(); im.crossOrigin = 'anonymous';
-  im.onload = () => { try { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 1024, 512); glTex = g.getImageData(0, 0, 1024, 512); window.EARTH_TEX = glTex; } catch (e) { i++; next(); } };
+  im.onload = () => { try { const tw = Math.min(4096, im.naturalWidth || 2048), th = Math.round(tw / 2), c = document.createElement('canvas'); c.width = tw; c.height = th; const g = c.getContext('2d'); g.drawImage(im, 0, 0, tw, th); glTex = g.getImageData(0, 0, tw, th); window.EARTH_TEX = glTex; } catch (e) { i++; next(); } };
   im.onerror = () => { i++; next(); }; im.src = GL_TEX_URLS[i]; }; next(); }
-// Renders a lit, textured sphere (orthographic) from an equirectangular map. Used by the globe and the planet view.
-function drawTexSphere(x, tex, cx, cy, R, yaw, pitch, sunLat, sunLon, maxN){
-  const n = Math.max(80, Math.min(Math.round(2 * R), maxN || 380)); if (!glBuf || glBuf.width !== n) { glBuf = document.createElement('canvas'); glBuf.width = n; glBuf.height = n; }
-  const g = glBuf.getContext('2d'), im = g.createImageData(n, n), D = im.data, T = tex.data, TW = tex.width, TH = tex.height, ca = Math.cos(pitch), sa = Math.sin(pitch), sdr = sunLat * Math.PI / 180, slr = sunLon * Math.PI / 180, sX = Math.cos(sdr) * Math.sin(slr), sY = Math.sin(sdr), sZ = Math.cos(sdr) * Math.cos(slr), TAU = 2 * Math.PI;
-  for (let j = 0; j < n; j++) { const ny = 1 - 2 * (j + .5) / n; for (let i = 0; i < n; i++) { const nx = 2 * (i + .5) / n - 1, rr = nx * nx + ny * ny, o = (j * n + i) * 4; if (rr > 1) continue;
-    const nz = Math.sqrt(1 - rr), y0 = ny * ca + nz * sa, z0 = -ny * sa + nz * ca, lon = Math.atan2(nx, z0) + yaw, cl = Math.sqrt(Math.max(0, 1 - y0 * y0)), lat = Math.asin(y0);
-    let u = lon / TAU + .5; u -= Math.floor(u); const tx = (u * TW) | 0, ty = Math.min(TH - 1, Math.max(0, ((.5 - lat / Math.PI) * TH) | 0)), t = (ty * TW + tx) * 4;
-    let l = (cl * Math.sin(lon) * sX + y0 * sY + cl * Math.cos(lon) * sZ) * 1.25 + .12; l = l < .07 ? .07 : l > 1 ? 1 : l; const rim = Math.pow(1 - nz, 3) * 70;
-    D[o] = Math.min(255, T[t] * l + rim * .35); D[o + 1] = Math.min(255, T[t + 1] * l + rim * .6); D[o + 2] = Math.min(255, T[t + 2] * l + rim); D[o + 3] = 255; } }
-  g.putImageData(im, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(glBuf, cx - R, cy - R, 2 * R, 2 * R);
+// Renders a lit, textured sphere (orthographic). Fast while moving; sharp (Full HD / 4K) when still. Results are cached.
+window.NQ_Q = (function(){ try { return localStorage.getItem('nq_q') || 'hd'; } catch (e) { return 'hd'; } })();
+const NQ_QCAP = {fast: 380, hd: 1100, '4k': 2200}; const tsCache = {};
+function drawTexSphere(x, tex, cx, cy, R, yaw, pitch, sunLat, sunLon, maxN, idle, slot){
+  const dpr = Math.min(3, window.devicePixelRatio || 1), want = Math.round(2 * R * dpr), cap = idle ? NQ_QCAP[window.NQ_Q] || 1100 : Math.min(380, maxN || 380), n = Math.max(80, Math.min(want, cap));
+  const key = [n, yaw.toFixed(3), pitch.toFixed(3), Math.round(sunLat), Math.round(sunLon)].join('|'), sl = slot || 'g'; let ce = tsCache[sl];
+  if (!ce || ce.key !== key || ce.tex !== tex) {
+    if (!ce) ce = tsCache[sl] = {canvas: document.createElement('canvas')}; ce.canvas.width = n; ce.canvas.height = n; ce.key = key; ce.tex = tex;
+    const g = ce.canvas.getContext('2d'), im = g.createImageData(n, n), D = im.data, T = tex.data, TW = tex.width, TH = tex.height, ca = Math.cos(pitch), sa = Math.sin(pitch), sdr = sunLat * Math.PI / 180, slr = sunLon * Math.PI / 180, sX = Math.cos(sdr) * Math.sin(slr), sY = Math.sin(sdr), sZ = Math.cos(sdr) * Math.cos(slr), TAU = 2 * Math.PI, bil = n > 520;
+    for (let j = 0; j < n; j++) { const ny = 1 - 2 * (j + .5) / n; for (let i = 0; i < n; i++) { const nx = 2 * (i + .5) / n - 1, rr = nx * nx + ny * ny, o = (j * n + i) * 4; if (rr > 1) continue;
+      const nz = Math.sqrt(1 - rr), y0 = ny * ca + nz * sa, z0 = -ny * sa + nz * ca, lon = Math.atan2(nx, z0) + yaw, cl = Math.sqrt(Math.max(0, 1 - y0 * y0)), lat = Math.asin(y0);
+      let u = lon / TAU + .5; u -= Math.floor(u); let r0, g0, b0; const fy = Math.min(TH - 1.001, Math.max(0, (.5 - lat / Math.PI) * TH));
+      if (bil) { const fx = u * TW, x0 = fx | 0, y1 = fy | 0, ax = fx - x0, ay = fy - y1, x1 = (x0 + 1) % TW, y2 = Math.min(TH - 1, y1 + 1), a1 = (y1 * TW + x0) * 4, a2 = (y1 * TW + x1) * 4, a3 = (y2 * TW + x0) * 4, a4 = (y2 * TW + x1) * 4, w1 = (1 - ax) * (1 - ay), w2 = ax * (1 - ay), w3 = (1 - ax) * ay, w4 = ax * ay;
+        r0 = T[a1] * w1 + T[a2] * w2 + T[a3] * w3 + T[a4] * w4; g0 = T[a1 + 1] * w1 + T[a2 + 1] * w2 + T[a3 + 1] * w3 + T[a4 + 1] * w4; b0 = T[a1 + 2] * w1 + T[a2 + 2] * w2 + T[a3 + 2] * w3 + T[a4 + 2] * w4; }
+      else { const t = (((fy | 0) * TW) + ((u * TW) | 0)) * 4; r0 = T[t]; g0 = T[t + 1]; b0 = T[t + 2]; }
+      let l = (cl * Math.sin(lon) * sX + y0 * sY + cl * Math.cos(lon) * sZ) * 1.25 + .12; l = l < .07 ? .07 : l > 1 ? 1 : l; const rim = Math.pow(1 - nz, 3) * 70;
+      D[o] = Math.min(255, r0 * l + rim * .35); D[o + 1] = Math.min(255, g0 * l + rim * .6); D[o + 2] = Math.min(255, b0 * l + rim); D[o + 3] = 255; } }
+    g.putImageData(im, 0, 0); }
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(ce.canvas, cx - R, cy - R, 2 * R, 2 * R);
 }
-function glDrawEarth(x, cx, cy, R, dec, sl){ drawTexSphere(x, glTex, cx, cy, R, glYaw, glPitch, dec, sl, 380); }
+let glMoveT = 0; const glTouch = () => { glMoveT = performance.now(); };
+function glDrawEarth(x, cx, cy, R, dec, sl){ const idle = !glAuto && !glDrag && glSpeed === 1 && performance.now() - glMoveT > 350; drawTexSphere(x, glTex, cx, cy, R, glYaw, glPitch, dec, sl, 380, idle, 'g'); }
 const GL_SP = [1, 60, 600, 3600];
 function glInfoOf(n){ n = n.toUpperCase(); const R = [
   [/ISS|ZARYA|ZVEZDA|NAUKA/, 'International Space Station', 'Space station (USA, Russia, Europe, Japan, Canada)'],
@@ -3153,11 +3164,11 @@ const GL_LAND = {
 const GL_COUNTRY = [['India',22,79],['USA',39,-98],['China',35,103],['Russia',60,95],['Brazil',-10,-52],['Australia',-25,134],['Canada',58,-106],['Africa',3,20],['Europe',50,12],['Japan',36,138]];
 
 $('#glOpen').onclick = async () => {
-  const o = $('#glOpen'); o.textContent = '⏳ Loading satellites…'; glLoadTex(); glAll = false; $('#glSet').textContent = '🛰 Bright';
+  const o = $('#glOpen'); glMode = glWantAir ? 'air' : 'sat'; glWantAir = false; o.textContent = '⏳ Loading…'; glLoadTex(); glAll = false; $('#glSet').textContent = '🛰 Bright';
   try { await skyLoadLib(); glSats = skyParse(await skyTle()); if (!glSats.length) throw new Error('no data'); }
-  catch (e) { o.textContent = '🌍 Open 3D Globe'; alert('Could not load satellite data. Check internet and try again.'); return; }
+  catch (e) { if (glMode !== 'air') { o.textContent = '🌍 Open 3D Globe'; alert('Could not load satellite data. Check internet and try again.'); return; } }
   o.textContent = '🌍 Open 3D Globe'; AS.close(); $('#glIn').textContent = glIndia ? '🇮🇳 India: ON' : '🇮🇳 India: OFF'; glIss = glSats.find(x => /ISS \(ZARYA\)/i.test(x.name)) || null; glSel = glIss; glSpeed = 1; glT0 = Date.now(); glW0 = Date.now(); glLast = 0;
-  $('#glSp').textContent = '⏱ ×1'; if (!GL.open) GL.showModal(); glRun = true; glLoop();
+  $('#glSp').textContent = '⏱ ×1'; $('#glMd').textContent = glMode === 'air' ? '🛰 Satellites' : '✈ Planes'; if (!GL.open) GL.showModal(); glRun = true; glLoop(); if (glMode === 'air') airStartWorld(); else airStopWorld();
 };
 
 async function skyTleGroup(g){
@@ -3169,9 +3180,9 @@ $('#glSet').onclick = async () => { const b = $('#glSet'); b.disabled = true; co
   catch (e) { glAll = prev; b.textContent = glAll ? '🌐 All active' : '🛰 Bright'; alert('Could not load that satellite list. Check internet and try again.'); }
   b.disabled = false; };
 $('#glIn').onclick = () => { glIndia = !glIndia; $('#glIn').textContent = glIndia ? '🇮🇳 India: ON' : '🇮🇳 India: OFF'; glLast = 0; };
-$('#glX').onclick = () => { glRun = false; GL.close(); };
-GL.addEventListener('close', () => { glRun = false; });
-$('#glZi').onclick = () => { glZoom = Math.min(4, glZoom * 1.3); }; $('#glZo').onclick = () => { glZoom = Math.max(.25, glZoom / 1.3); };
+$('#glX').onclick = () => { glRun = false; airStopWorld(); GL.close(); };
+GL.addEventListener('close', () => { glRun = false; airStopWorld(); });
+$('#glZi').onclick = () => { glTouch(); glZoom = Math.min(4, glZoom * 1.3); }; $('#glZo').onclick = () => { glTouch(); glZoom = Math.max(.25, glZoom / 1.3); };
 $('#glRot').onclick = () => { glAuto = !glAuto; $('#glRot').style.opacity = glAuto ? 1 : .5; };
 $('#glSp').onclick = () => { const i = (GL_SP.indexOf(glSpeed) + 1) % GL_SP.length; glNow(); glSpeed = GL_SP[i]; glT0 = glNowMs; glW0 = Date.now(); $('#glSp').textContent = '⏱ ×' + glSpeed; };
 let glNowMs = 0; function glNow(){ glNowMs = glT0 + (Date.now() - glW0) * glSpeed; return new Date(glNowMs); }
@@ -3182,7 +3193,7 @@ function glMakeTrail(){ glTrail = []; if (!glSel) return; const d0 = glNow().get
 function glLoop(){
   if (!glRun) return; const c = $('#glC'), dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
   const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const R = Math.min(W, H) / 2 / 1.25 * glZoom; if (glAuto && !glDrag) glYaw += .0025;
-  const d = glNow(); if (!glLast || Date.now() - glLast > (glSats.length > 2000 ? 1200 : 400)) { glPos = glCompute(d); glLast = Date.now(); if (!glTrail.length || Math.random() < .02) glMakeTrail(); }
+  const d = glNow(); if (glMode === 'sat' && (!glLast || Date.now() - glLast > (glSats.length > 2000 ? 1200 : 400))) { glPos = glCompute(d); glLast = Date.now(); if (!glTrail.length || Math.random() < .02) glMakeTrail(); }
   x.fillStyle = '#02040d'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 70; i++) { const sx = (Math.sin(i * 91.7) * .5 + .5) * W, sy = (Math.sin(i * 37.1 + 3) * .5 + .5) * H; x.fillStyle = 'rgba(255,255,255,' + (.3 + (i % 5) * .12) + ')'; x.fillRect(sx, sy, 1.3, 1.3); }
   const cx = W / 2, cy = H / 2, gr = x.createRadialGradient(cx, cy, R * .9, cx, cy, R * 1.18); gr.addColorStop(0, 'rgba(39,196,255,.45)'); gr.addColorStop(1, 'rgba(39,196,255,0)'); x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, R * 1.18, 0, 7); x.fill();
@@ -3199,16 +3210,16 @@ function glLoop(){
   if (!glTex) { const dv = Math.hypot(sp.x - cx, sp.y - cy); void dv; x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.clip(); const sg = x.createRadialGradient(sp.x, sp.y, R * .1, cx - (sp.x - cx), cy - (sp.y - cy), R * 1.2); sg.addColorStop(0, 'rgba(255,220,120,.10)'); sg.addColorStop(.5, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,10,.55)'); x.fillStyle = sg; x.fillRect(0, 0, W, H); x.restore(); }
   GL_SITES.forEach(s3 => { const p = glPrj(s3[1], s3[2], 1, W, H, R); if (p.front) { x.fillStyle = '#ffb347'; x.fillRect(p.x - 2, p.y - 2, 4, 4); if (glZoom > .9) { x.font = '10px sans-serif'; x.fillStyle = '#ffd9a0'; x.fillText(s3[0], p.x + 5, p.y + 3); } } });
   if (glTrail.length) { x.strokeStyle = 'rgba(255,230,120,.85)'; x.lineWidth = 1.3; x.beginPath(); let st = false; glTrail.forEach(t => { const p = glPrj(t[0], t[1], 1 + t[2] / 6371, W, H, R); if (p.front) { st ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); st = true; } else st = false; }); x.stroke(); }
-  const hit = []; glPos.forEach(sat => { const p = glPrj(sat.lat, sat.lon, 1 + sat.alt / 6371, W, H, R); if (!p.front) return; const isI = glSel && sat.n === (glSel.name || (glSel.s && glSel.s.name)); x.fillStyle = isI ? '#ffe066' : '#7fe3ff'; if (isI || glSats.length < 2000) { x.beginPath(); x.arc(p.x, p.y, isI ? 4 : 2, 0, 7); x.fill(); } else x.fillRect(p.x - .7, p.y - .7, 1.5, 1.5); hit.push([p.x, p.y, sat]); });
+  const hit = []; glPos.forEach(sat => { const p = glPrj(sat.lat, sat.lon, 1 + sat.alt / 6371, W, H, R); if (!p.front) return; const isI = glSel && sat.n === (glSel.name || (glSel.s && glSel.s.name)); x.fillStyle = isI ? '#ffe066' : (sat.s && sat.s.cat === 8 ? '#ffb347' : sat.s && sat.s.cat === 14 ? '#ff4d6d' : glMode === 'air' ? '#9dffcf' : '#7fe3ff'); if (isI || (glMode === 'sat' && glSats.length < 2000)) { x.beginPath(); x.arc(p.x, p.y, isI ? 4 : 2, 0, 7); x.fill(); } else x.fillRect(p.x - .7, p.y - .7, 1.5, 1.5); hit.push([p.x, p.y, sat]); });
   window.glHit = hit; const sel = glPos.find(q2 => glSel && q2.n === (glSel.name || (glSel.s && glSel.s.name)));
-  $('#glInfo').innerHTML = '<b>🌍 NAIQORA 3D Globe</b> · ' + glPos.length + ' real satellites ' + (glAll ? '(all active in the public catalogue) ' : '(bright ones) ') + '· UTC ' + d.toISOString().slice(0, 19).replace('T', ' ') + (glSpeed > 1 ? ' (⏩ ×' + glSpeed + ')' : ' (live)') + (sel ? '<br>🛰 <b>' + sel.n.replace(/[<>&]/g, '') + '</b> · ' + glInfoOf(sel.n).t + ' · ' + sel.alt.toFixed(0) + ' km high · ' + sel.lat.toFixed(1) + '°, ' + sel.lon.toFixed(1) + '° · tap a dot to select' : '<br>Tap a dot to select a satellite') + '<br><span style="opacity:.7">Orbit data: CelesTrak · positions computed on your phone · country/type is a name-based guess · continent outline is approximate</span>';
+  if (glMode === 'air') glSetInfo(airInfoHtml()); else $('#glInfo').innerHTML = '<b>🌍 NAIQORA 3D Globe</b> · ' + glPos.length + ' real satellites ' + (glAll ? '(all active in the public catalogue) ' : '(bright ones) ') + '· UTC ' + d.toISOString().slice(0, 19).replace('T', ' ') + (glSpeed > 1 ? ' (⏩ ×' + glSpeed + ')' : ' (live)') + (sel ? '<br>🛰 <b>' + sel.n.replace(/[<>&]/g, '') + '</b> · ' + glInfoOf(sel.n).t + ' · ' + sel.alt.toFixed(0) + ' km high · ' + sel.lat.toFixed(1) + '°, ' + sel.lon.toFixed(1) + '° · tap a dot to select' : '<br>Tap a dot to select a satellite') + '<br><span style="opacity:.7">Orbit data: CelesTrak · positions computed on your phone · country/type is a name-based guess · continent outline is approximate</span>';
   requestAnimationFrame(glLoop);
 }
 (function(){ const c = $('#glC'); let lx, ly, moved;
-  c.addEventListener('pointerdown', e => { glDrag = true; lx = e.clientX; ly = e.clientY; moved = 0; c.setPointerCapture(e.pointerId); });
-  c.addEventListener('pointermove', e => { if (!glDrag) return; const dx = e.clientX - lx, dy = e.clientY - ly; moved += Math.abs(dx) + Math.abs(dy); lx = e.clientX; ly = e.clientY; glYaw -= dx * .006; glPitch = Math.max(-1.4, Math.min(1.4, glPitch + dy * .006)); });
-  c.addEventListener('pointerup', e => { glDrag = null; if (moved < 8) { const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let best = null, bd = 28; (window.glHit || []).forEach(h => { const dd = Math.hypot(h[0] - px, h[1] - py); if (dd < bd) { bd = dd; best = h[2]; } }); if (best) { glSel = best.s; glMakeTrail(); } } });
-  c.addEventListener('wheel', e => { e.preventDefault(); glZoom = Math.max(.25, Math.min(4, glZoom * (e.deltaY < 0 ? 1.1 : .9))); }, {passive: false}); })();
+  c.addEventListener('pointerdown', e => { glTouch(); glAuto = false; $('#glRot').style.opacity = .5; glDrag = true; lx = e.clientX; ly = e.clientY; moved = 0; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', e => { if (!glDrag) return; const dx = e.clientX - lx, dy = e.clientY - ly; moved += Math.abs(dx) + Math.abs(dy); lx = e.clientX; ly = e.clientY; glYaw -= dx * .006; glPitch = Math.max(-1.4, Math.min(1.4, glPitch + dy * .006)); glTouch(); });
+  c.addEventListener('pointerup', e => { glDrag = null; if (moved < 8) { const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let best = null, bd = 28; (window.glHit || []).forEach(h => { const dd = Math.hypot(h[0] - px, h[1] - py); if (dd < bd) { bd = dd; best = h[2]; } }); if (best) { if (glMode === 'air') airSelect(best.s); else { glSel = best.s; glMakeTrail(); } } } });
+  c.addEventListener('wheel', e => { e.preventDefault(); glTouch(); glZoom = Math.max(.25, Math.min(4, glZoom * (e.deltaY < 0 ? 1.1 : .9))); }, {passive: false}); })();
 
 // ---- 🗓 Upcoming launches (Launch Library 2, free public API) ----
 async function lcLoad(who){
@@ -3274,7 +3285,7 @@ const syF = d => 1.2 + .8 * Math.pow(Math.max(0, d - 1), .35);
 function syDrawBall(x, cx, cy, r, look, name){
   x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip();
   if (name === 'Earth' && window.EARTH_TEX) { x.restore(); const ms = syNow();
-    drawTexSphere(x, window.EARTH_TEX, cx, cy, r, ((ms / 864e5) % 1) * 2 * Math.PI + syYaw, Math.min(1.2, syPitch - .6), 18, ((ms / 864e5) % 1) * 360 + syYaw * 57.3 - 55, 300); return; }
+    drawTexSphere(x, window.EARTH_TEX, cx, cy, r, syYaw, Math.min(1.2, syPitch - .6), 18, syYaw * 57.3 - 55, 300, !syDrag, 'p'); return; }
   x.fillStyle = look.base; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
   (look.bands || []).forEach(b => { x.globalAlpha = b[3]; x.fillStyle = b[2]; x.beginPath(); const y0 = cy - r + b[0] * 2 * r, y1 = cy - r + b[1] * 2 * r; x.moveTo(cx - r, y0); for (let k = 0; k <= 20; k++) x.lineTo(cx - r + k / 20 * 2 * r, y0 + Math.sin(k * .9 + b[0] * 30) * r * .012); x.lineTo(cx + r, y1); x.lineTo(cx - r, y1); x.closePath(); x.fill(); }); x.globalAlpha = 1;
   if (look.spot) { x.fillStyle = 'rgba(190,80,50,.85)'; x.beginPath(); x.ellipse(cx + r * .25, cy + r * .28, r * .16, r * .09, 0, 0, 7); x.fill(); }
@@ -3472,6 +3483,45 @@ function arDraw(){ const c = $('#arC'), x = c.getContext('2d'), W = c.width, cx 
 $('#arGo').onclick = async () => { airStop(); $('#arO').textContent = '📍 Getting your location…';
   try { const pos = await nqPos(); arPos = {lat: pos.coords.latitude, lon: pos.coords.longitude}; $('#arO').textContent = '📡 Scanning…'; await arFetch(); arTimer = setInterval(arFetch, 20000); }
   catch (e) { $('#arO').textContent = e && e.nq ? e.message : 'Could not start: check internet and try again.'; } };
+
+// ---- ✈ Live planes on the 3D globe (OpenSky worldwide) + route and photo of the selected plane (adsbdb.com) ----
+let glMode = 'sat', glWantAir = false, glAir = [], glAirTimer = null, glAirSel = null, glAirInfo = {}, glAirBusy = false, glAirMsg = '', glAirN = 0, glInfoLast = '';
+function glSetInfo(h){ if (h !== glInfoLast) { glInfoLast = h; $('#glInfo').innerHTML = h; } }
+const hav = (a, b, c, d) => { const R = 6371, t = Math.PI / 180, dA = (c - a) * t, dO = (d - b) * t, h = Math.sin(dA / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin(dO / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+function airStopWorld(){ if (glAirTimer) { clearInterval(glAirTimer); glAirTimer = null; } }
+function airStartWorld(){ airStopWorld(); glAirN = 0; airFetchWorld(); glAirTimer = setInterval(() => { if (!glRun || glMode !== 'air' || ++glAirN > 25) { airStopWorld(); return; } airFetchWorld(); }, 60000); }
+async function airFetchWorld(){ if (glAirBusy) return; glAirBusy = true; glAirMsg = 'loading live aircraft…';
+  try { const r = await fetch('https://opensky-network.org/api/states/all?extended=1'); if (!r.ok) throw new Error(r.status === 429 ? 'free limit reached, try again in a few minutes' : 'error ' + r.status); const j = await r.json();
+    glAir = (j.states || []).filter(a => a[5] != null && a[6] != null && !a[8]).map(a => ({id: a[0], call: (a[1] || '').trim() || a[0], ctry: a[2], lon: a[5], lat: a[6], alt: a[7] != null ? a[7] : (a[13] || 0), v: a[9], trk: a[10] || 0, vr: a[11], cat: a[17] || 0}));
+    glPos = glAir.map(a => ({n: a.id, lat: a.lat, lon: a.lon, alt: (a.alt || 0) / 1000, s: a})); glAirMsg = 'updated ' + new Date().toLocaleTimeString(); }
+  catch (e) { glAirMsg = 'could not load: ' + (e.message || e); } glAirBusy = false; }
+function airSelect(a){ glAirSel = a; glSel = {name: a.id}; glTrail = []; glAirInfo = {loading: true, id: a.id}; const call = encodeURIComponent(a.call), id = a.id;
+  Promise.all([fetch('https://api.adsbdb.com/v0/aircraft/' + id).then(r => r.json()).catch(() => null), fetch('https://api.adsbdb.com/v0/callsign/' + call).then(r => r.json()).catch(() => null)]).then(([ac, cs]) => {
+    if (!glAirSel || glAirSel.id !== id) return; const i = {id}, A = ac && ac.response && ac.response.aircraft, F = cs && cs.response && cs.response.flightroute;
+    if (A) { i.type = [A.manufacturer, A.type].filter(Boolean).join(' '); i.reg = A.registration; i.owner = A.registered_owner; i.photo = A.url_photo_thumbnail || A.url_photo; }
+    if (F && F.origin && F.destination) { i.o = F.origin; i.d = F.destination; i.airline = F.airline && F.airline.name;
+      const pts = [], la1 = F.origin.latitude * Math.PI / 180, lo1 = F.origin.longitude * Math.PI / 180, la2 = F.destination.latitude * Math.PI / 180, lo2 = F.destination.longitude * Math.PI / 180, dd = 2 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2));
+      for (let k = 0; k <= 80; k++) { const f = k / 80, A1 = Math.sin((1 - f) * dd) / Math.sin(dd || 1e-9), B1 = Math.sin(f * dd) / Math.sin(dd || 1e-9), x1 = A1 * Math.cos(la1) * Math.cos(lo1) + B1 * Math.cos(la2) * Math.cos(lo2), y1 = A1 * Math.cos(la1) * Math.sin(lo1) + B1 * Math.cos(la2) * Math.sin(lo2), z1 = A1 * Math.sin(la1) + B1 * Math.sin(la2); pts.push([Math.atan2(z1, Math.hypot(x1, y1)) * 180 / Math.PI, Math.atan2(y1, x1) * 180 / Math.PI, 350 * Math.sin(Math.PI * f)]); }
+      glTrail = pts; }
+    glAirInfo = i; });
+}
+function airInfoHtml(){
+  const e2 = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])), a = glAirSel, n = glAir.length;
+  if (!a) return '<b>✈ Live planes worldwide</b> · ' + n.toLocaleString() + ' flying now · ' + e2(glAirMsg) + '<br>Tap a plane to see its photo, where it took off and where it is going.<br><span style="opacity:.7">Data: OpenSky Network (ADS-B) and adsbdb.com. Not every aircraft is visible (military, some private flights and small drones are not broadcast).</span>';
+  const i = glAirInfo || {}; let h = '<b>' + (a.cat === 8 ? '🚁' : a.cat === 14 ? '🛸' : '✈') + ' ' + e2(a.call) + '</b> · ' + e2(a.ctry) + ' · ' + (a.alt != null ? Math.round(a.alt * 3.281).toLocaleString() + ' ft' : '?') + ' · ' + (a.v != null ? Math.round(a.v * 3.6) + ' km/h' : '?') + ' · heading ' + Math.round(a.trk) + '°' + (a.vr ? ' · ' + (a.vr > 0 ? 'climbing' : 'descending') : '');
+  if (i.photo && /^https:\/\//.test(i.photo)) h += '<br><img src="' + e2(i.photo) + '" style="max-height:84px;max-width:48%;border-radius:8px;margin:4px 0;pointer-events:none" referrerpolicy="no-referrer"><span style="font-size:10px;opacity:.7"> photo via adsbdb / Planespotters</span>';
+  if (i.type || i.reg) h += '<br>🛩 ' + e2([i.type, i.reg, i.owner].filter(Boolean).join(' · '));
+  if (i.o && i.d) { const tot = hav(i.o.latitude, i.o.longitude, i.d.latitude, i.d.longitude), rem = hav(a.lat, a.lon, i.d.latitude, i.d.longitude), eta = a.v > 50 ? rem / (a.v * 3.6) : null;
+    h += '<br>🛫 <b>' + e2(i.o.municipality || i.o.name) + '</b> (' + e2(i.o.iata_code || '') + ') → 🛬 <b>' + e2(i.d.municipality || i.d.name) + '</b> (' + e2(i.d.iata_code || '') + ') · ' + Math.round(tot).toLocaleString() + ' km' + (i.airline ? ' · ' + e2(i.airline) : '') + '<br>' + Math.round(rem).toLocaleString() + ' km left' + (eta != null && eta < 30 ? ' · about ' + Math.floor(eta) + ' h ' + Math.round((eta % 1) * 60) + ' min to arrive (estimate)' : '') + '<br><span style="opacity:.7">The yellow arc is the planned route (great-circle), not the exact path.</span>'; }
+  else if (i.loading || i.id !== a.id) h += '<br>⏳ Loading route and photo…'; else h += '<br>Route or photo is not available for this flight.';
+  return h; }
+$('#glMd').onclick = async () => { const b = $('#glMd'); if (glMode === 'sat') { glMode = 'air'; glSel = null; glTrail = []; glPos = []; glAirSel = null; b.textContent = '🛰 Satellites'; airStartWorld(); }
+  else { glMode = 'sat'; airStopWorld(); b.textContent = '✈ Planes'; glTrail = []; glLast = 0; glAirSel = null;
+    if (!glSats.length) { try { await skyLoadLib(); glSats = skyParse(await skyTle()); } catch (e) { alert('Could not load satellite data. Check internet.'); } } glSel = glSats.find(q2 => /ISS \(ZARYA\)/i.test(q2.name)) || glSats[0] || null; if (glSel) glMakeTrail(); } };
+function glQLabel(){ const q = window.NQ_Q; $('#glQ').textContent = '🔍 ' + (q === '4k' ? '4K' : q === 'fast' ? 'Fast' : 'Full HD'); }
+$('#glQ').onclick = () => { const order = ['fast', 'hd', '4k']; window.NQ_Q = order[(order.indexOf(window.NQ_Q) + 1) % 3]; try { localStorage.setItem('nq_q', window.NQ_Q); } catch (e) {} glQLabel(); glTouch(); };
+glQLabel();
+$('#arGlobe').onclick = () => { glWantAir = true; asTab('globe'); $('#glOpen').click(); };
 const AS_TL = [
   ['1957', 'Sputnik 1 (USSR), the first artificial satellite, 4 October.'],
   ['1961', 'Yuri Gagarin becomes the first human in space, 12 April.'],
