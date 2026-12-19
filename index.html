@@ -495,6 +495,12 @@ input[type=range]{width:100%}
   <textarea id="bzOut" rows="6" style="display:none;width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px"></textarea>
   <div class="acts"><button class="ib" id="bzClose">Close</button><button class="ib" id="bzCopy" hidden>📋 કોપી</button><button class="ib" id="bzDl" hidden>⬇ ડાઉનલોડ</button><button class="ib" id="bzSh" hidden>📤 શેર</button></div>
 </dialog>
+<dialog id="sd" style="padding:0;width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;background:#070b18;color:#eaf0ff">
+  <div style="display:flex;flex-direction:column;height:100%">
+    <div id="sdHead" style="padding:14px;flex:none"><div style="display:flex;justify-content:space-between"><button class="ib" id="sdBack" style="display:none">← Back</button><button class="ib" id="sdX" style="margin-left:auto">✕ Close</button></div><div id="sdT" style="margin-top:8px"></div><div id="sdChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div></div>
+    <div id="sdB" style="flex:1;overflow:auto;padding:4px 14px 24px"></div>
+  </div>
+</dialog>
 <dialog id="kc">
   <h3>🧮 Exact Calculator</h3>
   <input id="kcIn" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. (12+8)*3/4, sqrt(2)^2, sin(30), 5!, 20% of 850" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:18px">
@@ -523,14 +529,14 @@ input[type=range]{width:100%}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · ISRO</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 52 · ✈ planes + 4K/8K</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 53 · ✈ planes + 4K/8K</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
 </dialog>
 <dialog id="as">
   <h3>🚀 Aerospace Lab</h3>
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px" id="asTabs"><button class="ib" data-t="learn">🎓 Learn</button><button class="ib" data-t="calc">🧮 Calc</button><button class="ib" data-t="sim">🎯 Launch Sim</button><button class="ib" data-t="live">🌌 Live</button><button class="ib" data-t="sky">📡 Sky Tracker</button><button class="ib" data-t="globe">🌍 3D Globe</button><button class="ib" data-t="launch">🗓 Launches</button><button class="ib" data-t="solar">🪐 Solar System</button><button class="ib" data-t="isro">🇮🇳 ISRO Hub</button><button class="ib" data-t="ctry">🏳 Countries</button><button class="ib" data-t="air">✈ Air Traffic</button><button class="ib" data-t="time">🛰 Missions</button><button class="ib" data-t="path">🧭 Path</button></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px" id="asTabs"><button class="ib" data-t="learn">🎓 Learn</button><button class="ib" data-t="calc">🧮 Calc</button><button class="ib" data-t="sim">🎯 Launch Sim</button><button class="ib" data-t="live">🌌 Live</button><button class="ib" data-t="sky">📡 Sky Tracker</button><button class="ib" data-t="globe">🌍 3D Globe</button><button class="ib" data-t="launch">🗓 Launches</button><button class="ib" data-t="solar">🪐 Solar System</button><button class="ib" data-t="stn">🛰 Stations</button><button class="ib" data-t="ctry">🏳 Countries</button><button class="ib" data-t="air">✈ Air Traffic</button><button class="ib" data-t="time">🛰 Missions</button><button class="ib" data-t="path">🧭 Path</button></div>
   <div id="as_learn">
     <label class="l">Pick a topic, the AI tutor explains it</label>
     <select id="asTopic"><option value="how rockets work (thrust, Newton's third law, staging)">How rockets work</option><option value="orbits and why satellites do not fall (orbital velocity, LEO, GEO)">Orbits &amp; satellites</option><option value="how an aeroplane flies (lift, drag, thrust, weight, aerofoil)">How planes fly</option><option value="types of rocket engines (solid, liquid, cryogenic, electric/ion)">Rocket engines</option><option value="how ISRO launches satellites (PSLV, GSLV, LVM3) and why launches are from Sriharikota">ISRO launch vehicles</option><option value="how Chandrayaan and Mangalyaan reached the Moon and Mars (transfer orbits, gravity assist)">Moon &amp; Mars missions</option><option value="spacecraft re-entry, heat shields and landing">Re-entry &amp; landing</option><option value="rocket equation and delta-v budget, explained with a simple example">Rocket equation</option><option value="drones and UAV basics: how multicopters and fixed-wing drones fly">Drones basics</option><option value="careers in aerospace in India after class 12: courses, exams, institutes (tell me to verify on official sites)">Careers after 12th</option></select>
@@ -578,6 +584,12 @@ input[type=range]{width:100%}
   <div id="as_solar" hidden>
     <p class="note">All 8 planets at their real positions right now, computed from NASA/JPL orbital elements (no internet needed). Drag to rotate, tap a planet for distance and light-travel time, speed up time to watch them orbit.</p>
     <button class="ib" id="syOpen" style="width:100%">🪐 Open Solar System</button>
+  </div>
+  <div id="as_stn" hidden>
+    <p class="note">Every space station, past, present and planned, with their modules, ships and famous satellites. Tap any card to open its full page.</p>
+    <input id="stQ" type="search" placeholder="🔎 Search (ISS, Mir, Hubble, India…)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);margin-bottom:6px">
+    <div id="stChips" style="display:flex;gap:6px;overflow:auto;margin-bottom:8px"><button class="ib" data-f="all">All</button><button class="ib" data-f="stn">🛰 Stations</button><button class="ib" data-f="sat">🌌 Satellites</button><button class="ib" data-f="mod">🧩 Modules</button><button class="ib" data-f="Active">Active</button><button class="ib" data-f="Past">Past</button><button class="ib" data-f="Planned">Planned</button></div>
+    <div id="stList" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
   </div>
   <div id="as_isro" hidden>
     <p class="note">🇮🇳 India's space story, made simple. Tap a mission and the AI explains it in your language. This is an independent student project, not an official ISRO app.</p>
@@ -2992,7 +3004,7 @@ $('#kcEmi').onclick = () => { const P = +$('#kcP').value, R = +$('#kcR').value /
 const AS = $('#as');
 function openAS(){ if (!AS.open) AS.showModal(); asTab('learn'); }
 $('#asClose').onclick = () => AS.close();
-function asTab(t){ ['learn','calc','sim','live','sky','globe','launch','solar','isro','ctry','air','time','path'].forEach(k => { $('#as_' + k).hidden = k !== t; }); document.querySelectorAll('#asTabs button').forEach(b => b.style.opacity = b.dataset.t === t ? 1 : .6); if (t === 'time') asFill(); if (t === 'isro') isroFill(); if (t === 'launch' && !window.lcDone) lcLoad(''); if (t !== 'sky') skyStop(); if (t !== 'air') airStop(); if (t === 'path') asFillPath(); }
+function asTab(t){ ['learn','calc','sim','live','sky','globe','launch','solar','stn','isro','ctry','air','time','path'].forEach(k => { $('#as_' + k).hidden = k !== t; }); document.querySelectorAll('#asTabs button').forEach(b => b.style.opacity = b.dataset.t === t ? 1 : .6); if (t === 'time') asFill(); if (t === 'stn') stFill(); if (t === 'isro') isroFill(); if (t === 'launch' && !window.lcDone) lcLoad(''); if (t !== 'sky') skyStop(); if (t !== 'air') airStop(); if (t === 'path') asFillPath(); }
 document.querySelectorAll('#asTabs button').forEach(b => b.onclick = () => asTab(b.dataset.t));
 document.querySelectorAll('#as [data-as]').forEach(bt => bt.onclick = () => {
   const topic = $('#asTopic').value, k = bt.dataset.as, lt = window.langTail ? window.langTail() : '';
@@ -3169,7 +3181,7 @@ $('#glOpen').onclick = async () => {
   const o = $('#glOpen'); glMode = glWantAir ? 'air' : 'sat'; glWantAir = false; o.textContent = '⏳ Loading…'; glLoadTex(); glAll = false; $('#glSet').textContent = '🛰 Bright';
   try { await skyLoadLib(); glSats = skyParse(await skyTle()); if (!glSats.length) throw new Error('no data'); }
   catch (e) { if (glMode !== 'air') { o.textContent = '🌍 Open 3D Globe'; alert('Could not load satellite data. Check internet and try again.'); return; } }
-  o.textContent = '🌍 Open 3D Globe'; AS.close(); $('#glIn').textContent = glIndia ? '🇮🇳 India: ON' : '🇮🇳 India: OFF'; glIss = glSats.find(x => /ISS \(ZARYA\)/i.test(x.name)) || null; glSel = glIss; glSpeed = 1; glT0 = Date.now(); glW0 = Date.now(); glLast = 0;
+  o.textContent = '🌍 Open 3D Globe'; AS.close(); $('#glIn').textContent = glIndia ? '🇮🇳 India: ON' : '🇮🇳 India: OFF'; glIss = glSats.find(x => /ISS \(ZARYA\)/i.test(x.name)) || null; glSel = (window.glPickRe && glSats.find(x => window.glPickRe.test(x.name))) || glIss; window.glPickRe = null; glSpeed = 1; glT0 = Date.now(); glW0 = Date.now(); glLast = 0;
   $('#glSp').textContent = '⏱ ×1'; $('#glMd').textContent = glMode === 'air' ? '🛰 Satellites' : '✈ Planes'; if (!GL.open) GL.showModal(); glRun = true; glLoop(); if (glMode === 'air') airStartWorld(); else airStopWorld();
 };
 
@@ -3436,7 +3448,7 @@ $('#isShare').onclick = async () => { const t = 'Did you know? India\'s Chandray
 // ======== 🚀 Space Hub (home of all space tools) ========
 const HUB = $('#hub');
 const HUB_ITEMS = [['🌍', '3D Globe', 'Real satellites on Earth', 'globe', '#2f6fd0'], ['🪐', 'Solar System', 'Planets, moons, orbiters', 'solar', '#c1583a'], ['📡', 'Sky Tracker', 'What is above you now', 'sky', '#14a37f'], ['✈', 'Air Traffic', 'Planes & helicopters live', 'air', '#0c8ec9'],
-  ['🏳', 'Countries', 'Satellites by country', 'ctry', '#7a4be0'], ['🗓', 'Launches', 'Upcoming rockets', 'launch', '#d97706'], ['🇮🇳', 'ISRO Hub', 'India\'s space story', 'isro', '#ff9933'], ['🎓', 'Learn & Calc', 'AI tutor, calculators', 'learn', '#16a34a'],
+  ['🏳', 'Countries', 'Satellites by country', 'ctry', '#7a4be0'], ['🗓', 'Launches', 'Upcoming rockets', 'launch', '#d97706'], ['🛰', 'Space Stations', 'All stations & satellites', 'stn', '#0ea5e9'], ['🎓', 'Learn & Calc', 'AI tutor, calculators', 'learn', '#16a34a'],
   ['🎯', 'Launch Sim', 'Fire your own rocket', 'sim', '#dc2626'], ['⚫', 'Black Hole', 'Watch it spin', 'bh', '#111827']];
 $('#hubG').innerHTML = HUB_ITEMS.map((h, i) => '<button data-h="' + i + '" style="all:unset;cursor:pointer;box-sizing:border-box;padding:14px 12px;border-radius:16px;background:linear-gradient(145deg,' + h[4] + '55,#0b1022 70%);border:1px solid ' + h[4] + '88;box-shadow:0 0 18px ' + h[4] + '33;min-height:98px;display:flex;flex-direction:column;gap:3px"><span style="font-size:30px">' + h[0] + '</span><b style="font-size:15px">' + h[1] + '</b><span style="font-size:12px;opacity:.75">' + h[2] + '</span></button>').join('');
 function openHub(){ if (!HUB.open) HUB.showModal(); hubRun = true; hubLoop(); }
@@ -3538,6 +3550,134 @@ function glQLabel(){ const q = window.NQ_Q; $('#glQ').textContent = '🔍 ' + (q
 $('#glQ').onclick = () => { const order = ['fast', 'hd', '4k', '8k']; window.NQ_Q = order[(order.indexOf(window.NQ_Q) + 1) % 4]; try { localStorage.setItem('nq_q', window.NQ_Q); } catch (e) {} glQLabel(); glTouch(); };
 glQLabel();
 $('#arGlobe').onclick = () => { glWantAir = true; asTab('globe'); $('#glOpen').click(); };
+// ======== 🛰 Space Stations & Satellites catalogue (all tap-through) ========
+const SPC = {
+ iss: {e:'🛰', n:'International Space Station (ISS)', k:'Station', c:'USA · Russia · Europe · Japan · Canada', st:'Active', col:'#2f6fd0', yr:'1998–', re:/ISS \(ZARYA\)/i, live:1, orb:[420,51.6], wiki:'International_Space_Station',
+  stats:[['First module','Zarya, 20 Nov 1998'],['Crewed since','2 Nov 2000 (continuously)'],['Mass','about 420 tonnes'],['Size','about 109 m × 73 m'],['Typical crew','7 astronauts'],['Orbit','about 400–420 km, 51.6° tilt']],
+  d:'The largest structure humans have built in space. Five space agencies run it together, and scientists do experiments in microgravity on board. It circles Earth about every 93 minutes, so the crew sees about 16 sunrises a day.',
+  parts:['zarya','unity','zvezda','destiny','columbus','kibo','cupola','nauka','dragon','soyuz','progress','cygnus']},
+ tg: {e:'🏯', n:'Tiangong Space Station', k:'Station', c:'China', st:'Active', col:'#d9363e', yr:'2021–', re:/TIANHE|CSS \(/i, orb:[390,41.5], wiki:'Tiangong_space_station',
+  stats:[['Core module','Tianhe, 29 Apr 2021'],['Mass','about 100 tonnes (T-shape)'],['Typical crew','3 (6 during handover)'],['Orbit','about 340–450 km, 41.5° tilt'],['Operator','China Manned Space Agency']],
+  d:'China\'s own modular space station. It has three main modules and is visited by Shenzhou crew ships and Tianzhou cargo ships.',
+  parts:['tianhe','wentian','mengtian','shenzhou','tianzhou','xuntian']},
+ mir: {e:'🏚', n:'Mir', k:'Station', c:'USSR / Russia', st:'Past', col:'#8a5a44', yr:'1986–2001', orb:[350,51.6], wiki:'Mir',
+  stats:[['Core module launched','19 Feb 1986'],['Ended','Controlled re-entry, 23 Mar 2001'],['Mass','about 130 tonnes'],['Orbit','about 350–390 km, 51.6° tilt']],
+  d:'The first modular space station, built piece by piece over about ten years. It hosted long stays and many international visitors and taught the world how to build the ISS.',parts:[]},
+ sky: {e:'🏭', n:'Skylab', k:'Station', c:'USA', st:'Past', col:'#b08d3c', yr:'1973–1979', orb:[435,50], wiki:'Skylab',
+  stats:[['Launched','14 May 1973'],['Crews','3 crews (the last stayed about 84 days)'],['Mass','about 77 tonnes'],['Ended','Re-entered 11 Jul 1979']],
+  d:'The first American space station, built from the upper stage of a Saturn V rocket. It studied the Sun and how humans live in space for long periods.',parts:[]},
+ sal1: {e:'🧱', n:'Salyut 1', k:'Station', c:'USSR', st:'Past', col:'#a34a4a', yr:'1971', orb:[220,51.6], wiki:'Salyut_1',
+  stats:[['Launched','19 Apr 1971'],['Significance','The world\'s first space station'],['Ended','Deorbited 11 Oct 1971']],
+  d:'The first space station ever launched. Its first crew could not enter it, and its only successful crew was lost on return, a heavy lesson in space safety.',parts:[]},
+ tg1: {e:'🏮', n:'Tiangong-1 and Tiangong-2', k:'Station', c:'China', st:'Past', col:'#c2410c', yr:'2011–2019', orb:[350,42.8], wiki:'Tiangong-1',
+  stats:[['Tiangong-1','Launched 29 Sep 2011, re-entered 2 Apr 2018'],['Tiangong-2','Launched 15 Sep 2016, deorbited 19 Jul 2019']],
+  d:'China\'s small test space labs. They proved docking and crew stays before the larger Tiangong station was built.',parts:[]},
+ axs: {e:'🔷', n:'Axiom Station', k:'Station', c:'USA (commercial)', st:'Planned', col:'#7c3aed', yr:'planned', wiki:'Axiom_Space',
+  stats:[['Type','Commercial modules, planned to attach to the ISS first'],['Status','Plans and dates change often']],
+  d:'A planned private station. Its first module is meant to join the ISS and later separate to fly on its own. Check Axiom Space for the latest dates.',parts:[]},
+ slab: {e:'🌐', n:'Starlab', k:'Station', c:'USA · Europe (commercial)', st:'Planned', col:'#0891b2', yr:'planned', wiki:'Starlab_Space',
+  stats:[['Type','Commercial single-launch station concept'],['Status','Plans and dates change often']],
+  d:'A planned commercial station designed to launch in one piece on a heavy rocket. Check the company for the latest news.',parts:[]},
+ orb: {e:'🎡', n:'Orbital Reef', k:'Station', c:'USA (commercial)', st:'Planned', col:'#059669', yr:'planned', wiki:'Orbital_Reef',
+  stats:[['Type','Commercial "mixed-use business park" concept'],['Status','Plans and dates change often']],
+  d:'A planned commercial station concept led by two US companies, meant for research, manufacturing and tourism.',parts:[]},
+ hav: {e:'🏝', n:'Vast Haven-1', k:'Station', c:'USA (commercial)', st:'Planned', col:'#db2777', yr:'planned', wiki:'Haven-1',
+  stats:[['Type','Small commercial station, one module'],['Status','Plans and dates change often']],
+  d:'A planned small private station that would be visited by crew vehicles. Check the company for the latest news.',parts:[]},
+ gate: {e:'🌙', n:'Lunar Gateway', k:'Station', c:'NASA · ESA · JAXA · CSA', st:'Planned', col:'#64748b', yr:'planned', wiki:'Lunar_Gateway',
+  stats:[['Where','Planned orbit around the Moon'],['Status','Plans are being revised, check NASA']],
+  d:'A planned small station orbiting the Moon, meant as a stop for Artemis missions. Its schedule and design have changed over time.',parts:[]},
+ bas: {e:'🇮🇳', n:'Bharatiya Antariksh Station (BAS)', k:'Station', c:'India (ISRO)', st:'Planned', col:'#ff9933', yr:'planned', wiki:'Bharatiya_Antariksh_Station',
+  stats:[['Goal','India\'s own space station, announced for about 2035'],['First module','Targeted around 2028'],['Related','Gaganyaan human spaceflight programme'],['Status','Dates can change, check isro.gov.in']],
+  d:'India\'s planned space station. ISRO has said the first module could be launched around 2028 and the full station is targeted for about 2035. These are targets, not promises.',parts:['gagan']},
+ ros: {e:'🔴', n:'Russian Orbital Station (ROS)', k:'Station', c:'Russia', st:'Planned', col:'#be123c', yr:'planned', wiki:'Russian_Orbital_Service_Station',
+  stats:[['Status','Planned successor of Russia\'s ISS segment, dates change']],
+  d:'Russia\'s planned next national station. Plans and dates have changed several times.',parts:[]},
+ zarya:{e:'🧩',n:'Zarya',k:'Module',c:'Russia (built) · USA (funded)',st:'Active',col:'#2f6fd0',yr:'1998',stats:[['Launched','20 Nov 1998'],['Role','First ISS module: power, propulsion, storage']],d:'The first piece of the ISS. It gave the early station power and steering until other modules arrived.',parts:[]},
+ unity:{e:'🔗',n:'Unity (Node 1)',k:'Module',c:'USA',st:'Active',col:'#2f6fd0',yr:'1998',stats:[['Launched','Dec 1998 (STS-88)'],['Role','Connecting node for modules']],d:'The first US-built module. It joins the American and Russian parts of the ISS.',parts:[]},
+ zvezda:{e:'🏠',n:'Zvezda',k:'Module',c:'Russia',st:'Active',col:'#2f6fd0',yr:'2000',stats:[['Launched','Jul 2000'],['Role','Crew living quarters, life support, engines']],d:'The Russian service module that made the ISS livable for the first crews.',parts:[]},
+ destiny:{e:'🔬',n:'Destiny (US Laboratory)',k:'Module',c:'USA',st:'Active',col:'#2f6fd0',yr:'2001',stats:[['Launched','Feb 2001'],['Role','Main US research laboratory']],d:'The main US science lab on the ISS, where experiments in biology, physics and materials run.',parts:[]},
+ columbus:{e:'🇪🇺',n:'Columbus',k:'Module',c:'Europe (ESA)',st:'Active',col:'#2f6fd0',yr:'2008',stats:[['Launched','Feb 2008'],['Role','European research laboratory']],d:'ESA\'s laboratory on the ISS for experiments in fluids, materials and life science.',parts:[]},
+ kibo:{e:'🇯🇵',n:'Kibo',k:'Module',c:'Japan (JAXA)',st:'Active',col:'#2f6fd0',yr:'2008–2009',stats:[['Launched','2008–2009 in parts'],['Role','Japan\'s lab with an outside exposed platform']],d:'Japan\'s science module. Its outside platform lets experiments face open space, and small satellites can be released from it.',parts:[]},
+ cupola:{e:'🪟',n:'Cupola',k:'Module',c:'Europe (ESA)',st:'Active',col:'#2f6fd0',yr:'2010',stats:[['Launched','Feb 2010'],['Role','Seven-window observation dome']],d:'A dome of windows where astronauts watch Earth and guide the robotic arm.',parts:[]},
+ nauka:{e:'🧪',n:'Nauka',k:'Module',c:'Russia',st:'Active',col:'#2f6fd0',yr:'2021',stats:[['Launched','Jul 2021'],['Role','Russian multipurpose laboratory']],d:'Russia\'s newest ISS laboratory module, added in 2021.',parts:[]},
+ dragon:{e:'🐉',n:'Crew Dragon',k:'Vehicle',c:'USA (SpaceX)',st:'Active',col:'#0ea5e9',yr:'2020–',stats:[['First crewed flight','30 May 2020'],['Role','Carries astronauts to and from the ISS']],d:'A reusable capsule that carries astronauts to the ISS and back.',parts:[]},
+ soyuz:{e:'🚀',n:'Soyuz',k:'Vehicle',c:'Russia',st:'Active',col:'#0ea5e9',yr:'1967–',stats:[['First flight','1967'],['Role','Crew transport and lifeboat']],d:'One of the longest-serving crewed spacecraft in history. It carries crews to the ISS.',parts:[]},
+ progress:{e:'📦',n:'Progress',k:'Vehicle',c:'Russia',st:'Active',col:'#0ea5e9',yr:'1978–',stats:[['Role','Uncrewed cargo ship (fuel, food, supplies)']],d:'An automatic cargo ship that brings supplies to the ISS and burns up with trash on the way down.',parts:[]},
+ cygnus:{e:'🛸',n:'Cygnus',k:'Vehicle',c:'USA (Northrop Grumman)',st:'Active',col:'#0ea5e9',yr:'2013–',stats:[['Role','Uncrewed cargo spacecraft']],d:'A cargo spacecraft that delivers supplies to the ISS.',parts:[]},
+ tianhe:{e:'🔴',n:'Tianhe',k:'Module',c:'China',st:'Active',col:'#d9363e',yr:'2021',stats:[['Launched','29 Apr 2021'],['Role','Core module: living space and control']],d:'The core module of Tiangong, where the crew lives and the station is controlled.',parts:[]},
+ wentian:{e:'🔭',n:'Wentian',k:'Module',c:'China',st:'Active',col:'#d9363e',yr:'2022',stats:[['Launched','24 Jul 2022'],['Role','Laboratory module and backup control']],d:'A science lab module with an airlock for spacewalks.',parts:[]},
+ mengtian:{e:'🧫',n:'Mengtian',k:'Module',c:'China',st:'Active',col:'#d9363e',yr:'2022',stats:[['Launched','31 Oct 2022'],['Role','Laboratory module with exposed experiments']],d:'The third main Tiangong module, completing the T-shape.',parts:[]},
+ shenzhou:{e:'🧑‍🚀',n:'Shenzhou',k:'Vehicle',c:'China',st:'Active',col:'#0ea5e9',yr:'2003–',stats:[['First crewed flight','Oct 2003 (Shenzhou 5)'],['Role','Crew transport']],d:'China\'s crew spacecraft. Yang Liwei flew the first one in 2003.',parts:[]},
+ tianzhou:{e:'📦',n:'Tianzhou',k:'Vehicle',c:'China',st:'Active',col:'#0ea5e9',yr:'2017–',stats:[['Role','Uncrewed cargo ship']],d:'China\'s cargo ship for Tiangong.',parts:[]},
+ xuntian:{e:'🔭',n:'Xuntian (CSST) telescope',k:'Satellite',c:'China',st:'Planned',col:'#d9363e',yr:'planned',stats:[['Role','Space telescope planned to fly near Tiangong']],d:'A planned large space telescope designed to fly in the same area as Tiangong and visit it for service. Dates have changed, check official news.',parts:[]},
+ gagan:{e:'🧑‍🚀',n:'Gaganyaan',k:'Vehicle',c:'India (ISRO)',st:'Planned',col:'#ff9933',yr:'planned',stats:[['Goal','India\'s first crewed spaceflight'],['Status','Uncrewed test flights first, dates change']],d:'India\'s human spaceflight programme. ISRO plans uncrewed tests before a crew flies. Check isro.gov.in for the latest.',parts:[]},
+ hubble:{e:'🔭',n:'Hubble Space Telescope',k:'Satellite',c:'NASA · ESA',st:'Active',col:'#6366f1',yr:'1990–',re:/HST|HUBBLE/i,orb:[540,28.5],wiki:'Hubble_Space_Telescope',stats:[['Launched','24 Apr 1990'],['Mirror','2.4 m'],['Orbit','about 540 km, 28.5° tilt']],d:'A space telescope that has taken some of the most famous pictures of the universe, and it helped measure how fast the universe is expanding.',parts:[]},
+ jwst:{e:'🌟',n:'James Webb Space Telescope',k:'Satellite',c:'NASA · ESA · CSA',st:'Active',col:'#f59e0b',yr:'2021–',wiki:'James_Webb_Space_Telescope',stats:[['Launched','25 Dec 2021'],['Mirror','6.5 m, gold coated'],['Where','Around the Sun-Earth L2 point, about 1.5 million km from Earth']],d:'The largest space telescope. It sees infrared light, so it can look at the first galaxies and at planets around other stars. It does not orbit Earth.',parts:[]},
+ gps:{e:'📍',n:'GPS satellites',k:'Satellite',c:'USA',st:'Active',col:'#14b8a6',yr:'1978–',orb:[20200,55],wiki:'Global_Positioning_System',stats:[['Orbit','about 20,200 km, 55° tilt'],['Period','about 12 hours'],['Count','about 30 working satellites']],d:'Your phone finds its position by timing signals from several of these satellites.',parts:[]},
+ navic:{e:'🧭',n:'NavIC (IRNSS)',k:'Satellite',c:'India (ISRO)',st:'Active',col:'#ff9933',yr:'2013–',wiki:'Indian_Regional_Navigation_Satellite_System',stats:[['Type','Regional navigation system for India'],['Coverage','India and about 1,500 km around it']],d:'India\'s own navigation satellite system, similar to GPS but regional.',parts:[]},
+ starlink:{e:'📡',n:'Starlink',k:'Satellite',c:'USA (SpaceX)',st:'Active',col:'#0ea5e9',yr:'2019–',orb:[550,53],wiki:'Starlink',stats:[['Orbit','about 550 km, 53° tilt'],['Count','thousands of satellites'],['Use','Internet from space']],d:'The largest satellite group in orbit. They give internet to places without cables.',parts:[]},
+ goes:{e:'🌦',n:'Geostationary weather satellite',k:'Satellite',c:'Many countries (GOES, INSAT)',st:'Active',col:'#22c55e',yr:'1970s–',orb:[35786,0],wiki:'Geostationary_orbit',stats:[['Orbit','35,786 km above the equator'],['Period','24 hours, so it stays over one spot']],d:'Satellites in this orbit stay above the same place, so they watch the weather and carry TV and communication signals.',parts:[]},
+ cartosat:{e:'🗺',n:'Cartosat-3',k:'Satellite',c:'India (ISRO)',st:'Active',col:'#ff9933',yr:'2019–',orb:[509,97.5],wiki:'Cartosat',stats:[['Launched','27 Nov 2019'],['Role','High-resolution Earth imaging and mapping'],['Orbit','about 509 km, near-polar']],d:'An Indian satellite that takes sharp pictures for maps, cities and planning.',parts:[]},
+ astrosat:{e:'🌌',n:'AstroSat',k:'Satellite',c:'India (ISRO)',st:'Active',col:'#ff9933',yr:'2015–',orb:[650,6],wiki:'AstroSat',stats:[['Launched','28 Sep 2015'],['Role','India\'s first dedicated astronomy satellite'],['Orbit','about 650 km, 6° tilt']],d:'A space observatory that studies stars and black holes in X-ray and ultraviolet light.',parts:[]},
+ aditya:{e:'☀',n:'Aditya-L1',k:'Satellite',c:'India (ISRO)',st:'Active',col:'#ff9933',yr:'2023–',wiki:'Aditya-L1',stats:[['Launched','2 Sep 2023'],['Where','Around the Sun-Earth L1 point, about 1.5 million km from Earth'],['Role','Studies the Sun']],d:'India\'s first space mission to study the Sun. It stays at a point where it can watch the Sun without Earth blocking the view.',parts:[]},
+ ch3:{e:'🌕',n:'Chandrayaan-3',k:'Mission',c:'India (ISRO)',st:'Past',col:'#ff9933',yr:'2023',wiki:'Chandrayaan-3',stats:[['Launched','14 Jul 2023'],['Landing','23 Aug 2023, near the Moon\'s south polar region'],['Result','India became the fourth country to soft-land on the Moon']],d:'The Vikram lander and Pragyan rover landed near the lunar south pole and made measurements on the surface.',parts:[]},
+ mom:{e:'🔴',n:'Mangalyaan (Mars Orbiter Mission)',k:'Mission',c:'India (ISRO)',st:'Past',col:'#ff9933',yr:'2013–2022',wiki:'Mars_Orbiter_Mission',stats:[['Launched','5 Nov 2013'],['Reached Mars orbit','24 Sep 2014, on the first attempt'],['Contact lost','2022']],d:'India\'s first mission to Mars. It made India the first Asian country to reach Mars orbit.',parts:[]},
+ aryab:{e:'🥇',n:'Aryabhata',k:'Satellite',c:'India (ISRO)',st:'Past',col:'#ff9933',yr:'1975',wiki:'Aryabhata_(satellite)',stats:[['Launched','19 Apr 1975'],['Significance','India\'s first satellite']],d:'India\'s first satellite, named after the ancient Indian mathematician and astronomer.',parts:[]},
+ sputnik:{e:'⚪',n:'Sputnik 1',k:'Satellite',c:'USSR',st:'Past',col:'#94a3b8',yr:'1957',orb:[590,65],wiki:'Sputnik_1',stats:[['Launched','4 Oct 1957'],['Size','58 cm sphere, about 83.6 kg'],['Significance','First artificial satellite']],d:'The beeping metal ball that started the Space Age.',parts:[]}
+};
+const SPC_STN = ['iss','tg','bas','mir','sky','sal1','tg1','axs','slab','orb','hav','gate','ros'], SPC_SAT = ['hubble','jwst','gps','navic','starlink','goes','cartosat','astrosat','aditya','ch3','mom','aryab','sputnik','gagan','xuntian'];
+let stFilter = 'all', stStack = [], stAnim = 0, stCur = null, stLive = null, stLiveT = null;
+const stEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stBadge = s => ({Active:'#16a34a', Past:'#64748b', Planned:'#d97706'}[s] || '#64748b');
+function stFill(){
+  const qv = ($('#stQ').value || '').toLowerCase(), all = Object.keys(SPC);
+  let ids = stFilter === 'stn' ? SPC_STN : stFilter === 'sat' ? SPC_SAT : stFilter === 'mod' ? all.filter(i => SPC[i].k === 'Module' || SPC[i].k === 'Vehicle') : all.filter(i => SPC[i].k === 'Station' || SPC_SAT.indexOf(i) >= 0);
+  if (stFilter === 'Active' || stFilter === 'Past' || stFilter === 'Planned') ids = all.filter(i => SPC[i].st === stFilter && (SPC[i].k === 'Station' || SPC_SAT.indexOf(i) >= 0));
+  if (qv) ids = all.filter(i => (SPC[i].n + ' ' + SPC[i].c + ' ' + SPC[i].d).toLowerCase().indexOf(qv) >= 0);
+  document.querySelectorAll('#stChips button').forEach(b => { b.style.opacity = b.dataset.f === stFilter ? 1 : .55; });
+  $('#stList').innerHTML = ids.map(i => { const s = SPC[i]; return '<button data-i="' + i + '" style="all:unset;cursor:pointer;box-sizing:border-box;padding:12px;border-radius:16px;background:linear-gradient(145deg,' + s.col + '55,#0b1022 75%);border:1px solid ' + s.col + '88;display:flex;flex-direction:column;gap:3px;min-height:112px"><span style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:28px">' + s.e + '</span><span style="font-size:10px;padding:2px 7px;border-radius:99px;background:' + stBadge(s.st) + ';color:#fff">' + s.st + '</span></span><b style="font-size:14px;line-height:1.2">' + stEsc(s.n) + '</b><span style="font-size:11px;opacity:.75">' + stEsc(s.k) + ' · ' + stEsc(s.c) + ' · ' + stEsc(s.yr) + '</span></button>'; }).join('') || '<div class="note">Nothing found.</div>';
+  document.querySelectorAll('#stList [data-i]').forEach(b => b.onclick = () => { stStack = []; stOpen(b.dataset.i); });
+}
+function stFillTab(){ stFill(); }
+const SPC_G = 3.986004418e14, SPC_RE = 6371000;
+function stPhys(alt){ const r = SPC_RE + alt * 1000, v = Math.sqrt(SPC_G / r), T = 2 * Math.PI * r / v / 60; return {v: v / 1000, T}; }
+function stOpen(id){ const s = SPC[id]; if (!s) return; stCur = id; const SD = $('#sd'); if (!SD.open) SD.showModal();
+  $('#sdHead').style.background = 'linear-gradient(135deg,' + s.col + ',#0b1022 80%)';
+  $('#sdT').innerHTML = '<span style="font-size:40px">' + s.e + '</span><br><b style="font-size:20px">' + stEsc(s.n) + '</b>';
+  $('#sdChips').innerHTML = [s.k, s.c, s.yr].map(t => '<span style="font-size:11px;padding:3px 9px;border-radius:99px;background:#ffffff22">' + stEsc(t) + '</span>').join('') + '<span style="font-size:11px;padding:3px 9px;border-radius:99px;background:' + stBadge(s.st) + '">' + s.st + '</span>';
+  let h = '<p style="line-height:1.5;margin:8px 0">' + stEsc(s.d) + '</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' + s.stats.map(r => '<div style="padding:8px;border-radius:10px;background:#ffffff0d"><div style="font-size:11px;opacity:.7">' + stEsc(r[0]) + '</div><b style="font-size:13px">' + stEsc(r[1]) + '</b></div>').join('') + '</div>';
+  if (s.orb) { const p = stPhys(s.orb[0]); h += '<div style="margin-top:10px"><b>🌐 Orbit (animation, not to scale)</b><canvas id="sdC" width="320" height="220" style="width:100%;max-width:420px;display:block;margin:6px auto;border-radius:14px;background:#02030a"></canvas><div style="font-size:12px;opacity:.85">Height about ' + s.orb[0].toLocaleString() + ' km · tilt ' + s.orb[1] + '° · speed ≈ ' + p.v.toFixed(2) + ' km/s · one lap ≈ ' + (p.T < 180 ? p.T.toFixed(1) + ' minutes' : (p.T / 60).toFixed(1) + ' hours') + '<br><span style="opacity:.7">Speed and lap time are calculated from the height with Kepler\'s law, so they are approximate for real orbits that are not perfect circles.</span></div></div>'; }
+  if (s.live) h += '<div id="sdLive" style="margin-top:10px;padding:10px;border-radius:12px;background:#0b2a4a;font-size:13px">📡 Loading live position…</div>';
+  if (s.parts && s.parts.length) h += '<div style="margin-top:12px"><b>🧩 Parts, modules and ships (tap one)</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' + s.parts.map(p => '<button data-p="' + p + '" style="all:unset;cursor:pointer;box-sizing:border-box;padding:9px;border-radius:12px;background:' + SPC[p].col + '33;border:1px solid ' + SPC[p].col + '77;font-size:13px">' + SPC[p].e + ' <b>' + stEsc(SPC[p].n) + '</b><br><span style="font-size:11px;opacity:.7">' + stEsc(SPC[p].k) + '</span></button>').join('') + '</div></div>';
+  const within = Object.keys(SPC).filter(i => SPC[i].parts && SPC[i].parts.indexOf(id) >= 0);
+  if (within.length) h += '<div style="margin-top:10px;font-size:13px">Part of: ' + within.map(i => '<a href="#" data-p="' + i + '" style="color:#8fb4ff">' + stEsc(SPC[i].n) + '</a>').join(', ') + '</div>';
+  h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px"><button class="ib" id="sdAi">🤖 Ask AI to explain</button><button class="ib" id="sdQz">❓ Quiz me</button>' + (s.re ? '<button class="ib" id="sdGl">🌍 Show on 3D globe</button>' : '') + (s.wiki ? '<a class="ib" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/' + s.wiki + '">📖 Read more</a>' : '') + '<button class="ib" id="sdSh">📤 Share</button></div><div class="note" style="margin-top:8px">Facts are from public information. Plans and dates of future stations change often. Verify on official NASA, ESA, CNSA, ISRO sites. Not affiliated with any space agency.</div>';
+  $('#sdB').innerHTML = h; $('#sdB').scrollTop = 0; $('#sdBack').style.display = stStack.length ? '' : 'none';
+  $('#sdB').querySelectorAll('[data-p]').forEach(b => b.onclick = e => { e.preventDefault(); stStack.push(id); stOpen(b.dataset.p); });
+  const lt = () => window.langTail ? window.langTail() : '';
+  $('#sdAi').onclick = () => { $('#sd').close(); AS.close(); setMode('chat'); q.value = 'Explain "' + s.n + '" (' + s.k + ', ' + s.c + ') for a school student: what it is, why it matters, 3 interesting facts and how it works. Use simple words and only well-known facts; say "please verify on the official site" if unsure.' + lt(); q.dispatchEvent(new Event('input')); go(); };
+  $('#sdQz').onclick = () => { $('#sd').close(); AS.close(); setMode('chat'); q.value = 'Ask me 5 multiple-choice questions (A, B, C, D) about "' + s.n + '". Put the answers with a short reason at the end. Use only well-known facts.' + lt(); q.dispatchEvent(new Event('input')); go(); };
+  if ($('#sdGl')) $('#sdGl').onclick = () => { window.glPickRe = s.re; $('#sd').close(); asTab('globe'); $('#glOpen').click(); };
+  $('#sdSh').onclick = async () => { const t = s.n + ': ' + s.d + ' Explore all space stations and satellites for free in NAIQORA: ' + location.href.split('#')[0]; try { if (navigator.share) await navigator.share({text: t}); else { await navigator.clipboard.writeText(t); alert('Copied.'); } } catch (e) {} };
+  cancelAnimationFrame(stAnim); if (s.orb) stDraw(s);
+  clearInterval(stLiveT); if (s.live) { stLiveFetch(); stLiveT = setInterval(stLiveFetch, 5000); }
+}
+async function stLiveFetch(){ const el = $('#sdLive'); if (!el || !$('#sd').open) { clearInterval(stLiveT); return; }
+  try { const r = await fetch('https://api.wheretheiss.at/v1/satellites/25544'); const j = await r.json(); el.innerHTML = '📡 <b>Live ISS position</b><br>Latitude ' + j.latitude.toFixed(2) + '° · Longitude ' + j.longitude.toFixed(2) + '°<br>Height ' + j.altitude.toFixed(0) + ' km · Speed ' + Math.round(j.velocity).toLocaleString() + ' km/h · ' + stEsc(j.visibility); }
+  catch (e) { el.textContent = '📡 Live position not available now (needs internet).'; } }
+function stDraw(s){ const c = $('#sdC'); if (!c) return; const x = c.getContext('2d'), W = c.width, H = c.height, cx = W / 2, cy = H / 2, alt = s.orb[0], r = 52 + 24 * Math.log10(1 + alt / 400), p = stPhys(alt), T = 3 + 1.2 * Math.sqrt(p.T), t0 = performance.now(), tilt = Math.min(1, Math.cos(s.orb[1] * Math.PI / 180)) , ry = Math.max(.18, 1 - s.orb[1] / 100);
+  const stars = Array.from({length: 40}, (_, i) => [(i * 73) % W, (i * 131) % H]);
+  (function f(){ if (!$('#sdC') || !$('#sd').open) return; const t = (performance.now() - t0) / 1000, a = t / T * 6.283; x.clearRect(0, 0, W, H); x.fillStyle = '#fff'; stars.forEach((q2, i) => { x.globalAlpha = .3 + .4 * Math.abs(Math.sin(t + i)); x.fillRect(q2[0], q2[1], 1.4, 1.4); }); x.globalAlpha = 1;
+    const g = x.createRadialGradient(cx - 10, cy - 10, 4, cx, cy, 40); g.addColorStop(0, '#6fb7ff'); g.addColorStop(.6, '#1c5fb8'); g.addColorStop(1, '#0a2a5c'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 38, 0, 7); x.fill();
+    x.strokeStyle = s.col; x.globalAlpha = .6; x.lineWidth = 1.4; x.setLineDash([5, 4]); x.beginPath(); x.ellipse(cx, cy, r * 1.3, r * ry * 1.6 + 4, -0.3, 0, 7); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+    const px = r * 1.3 * Math.cos(a), py = (r * ry * 1.6 + 4) * Math.sin(a), co = Math.cos(-0.3), si = Math.sin(-0.3); x.fillStyle = '#ffe066'; x.beginPath(); x.arc(cx + px * co - py * si, cy + px * si + py * co, 5, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '10px sans-serif'; const dx0 = cx + px * co - py * si; x.textAlign = dx0 > cx ? 'right' : 'left'; x.fillText(s.n.split(' (')[0].slice(0, 16), dx0 + (dx0 > cx ? -8 : 8), cy + px * si + py * co - 8); x.textAlign = 'left';
+    stAnim = requestAnimationFrame(f); })(); }
+$('#sdX').onclick = () => { cancelAnimationFrame(stAnim); clearInterval(stLiveT); $('#sd').close(); };
+$('#sd').addEventListener('close', () => { cancelAnimationFrame(stAnim); clearInterval(stLiveT); });
+$('#sdBack').onclick = () => { const p = stStack.pop(); if (p) stOpen(p); };
+document.querySelectorAll('#stChips button').forEach(b => b.onclick = () => { stFilter = b.dataset.f; $('#stQ').value = ''; stFill(); });
+$('#stQ').oninput = stFill;
 const AS_TL = [
   ['1957', 'Sputnik 1 (USSR), the first artificial satellite, 4 October.'],
   ['1961', 'Yuri Gagarin becomes the first human in space, 12 April.'],
