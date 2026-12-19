@@ -199,6 +199,9 @@ input[type=range]{width:100%}
 </style>
 </head>
 <body>
+<style id="nqBH">#bh{position:fixed;inset:0;z-index:2147483000;background:#000;transition:opacity 1s;touch-action:manipulation}#bh canvas{width:100%;height:100%;display:block}#bhT{position:absolute;left:0;right:0;bottom:12%;text-align:center;color:#fff;font-family:system-ui,sans-serif;letter-spacing:.35em;font-size:clamp(22px,5vw,44px);font-weight:700;text-shadow:0 0 24px #ff9a3c;opacity:0;transition:opacity 1.4s}#bhS{position:absolute;left:0;right:0;bottom:7%;text-align:center;color:#ffd9a8;font-family:system-ui,sans-serif;font-size:13px;opacity:0;transition:opacity 1.6s}#bhK{position:absolute;right:14px;top:12px;color:#aaa;font:12px system-ui,sans-serif}</style>
+<div id="bh" hidden><canvas id="bhC"></canvas><div id="bhT">NAIQORA</div><div id="bhS">Explore space · Learn · Create</div><div id="bhK">tap to skip</div></div>
+
 <div id="iv" hidden>
   <div class="ivtop"><button class="ivx" id="ivX" aria-label="Close">✕</button></div>
   <div class="ivimg"><img id="ivImg" alt=""></div>
@@ -507,12 +510,12 @@ input[type=range]{width:100%}
 </dialog>
 <dialog id="gl" style="padding:0;width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;background:#02040d">
   <canvas id="glC" style="width:100%;height:100%;display:block;touch-action:none"></canvas>
-  <div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="ib" id="glX">✕</button><button class="ib" id="glZi">＋</button><button class="ib" id="glZo">－</button><button class="ib" id="glSp">⏱ ×1</button><button class="ib" id="glRot">⟳ Auto</button></div>
+  <div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="ib" id="glX">✕</button><button class="ib" id="glZi">＋</button><button class="ib" id="glZo">－</button><button class="ib" id="glSp">⏱ ×1</button><button class="ib" id="glRot">⟳ Auto</button><button class="ib" id="glSet">🛰 Bright</button></div>
   <div id="glInfo" style="position:absolute;left:10px;right:10px;bottom:10px;color:#e8eeff;font-size:13px;line-height:1.4;text-shadow:0 1px 3px #000"></div>
 </dialog>
 <dialog id="sy" style="padding:0;width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;background:#02040d">
   <canvas id="syC" style="width:100%;height:100%;display:block;touch-action:none"></canvas>
-  <div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="ib" id="syX">✕</button><button class="ib" id="syZi">＋</button><button class="ib" id="syZo">－</button><button class="ib" id="sySp">⏱ Live</button><button class="ib" id="syNow">⟲ Now</button></div>
+  <div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="ib" id="syX">✕</button><button class="ib" id="syZi">＋</button><button class="ib" id="syZo">－</button><button class="ib" id="sySp">⏱ Live</button><button class="ib" id="syNow">⟲ Now</button><button class="ib" id="syPv">🔭 Planet view</button></div>
   <div id="syInfo" style="position:absolute;left:10px;right:10px;bottom:10px;color:#e8eeff;font-size:13px;line-height:1.4;text-shadow:0 1px 3px #000"></div>
 </dialog>
 <dialog id="as">
@@ -574,7 +577,7 @@ input[type=range]{width:100%}
     <div id="asPath" style="max-height:55vh;overflow:auto;font-size:14px;line-height:1.55"></div>
   </div>
   <p class="note" style="margin-top:10px">ℹ️ AI can make mistakes. Check important numbers with NASA/ISRO sites. For safety this lab teaches science, simulation and certified model-rocketry only, never fuel or explosive recipes.</p>
-  <div class="acts"><button class="ib" id="asClose">Close</button></div>
+  <div class="acts"><button class="ib" id="asBH">⚫ Black hole</button><button class="ib" id="asClose">Close</button></div>
 </dialog>
 <dialog id="st">
   <h3>📚 અભ્યાસ (ગુજરાતી માધ્યમ)</h3>
@@ -3062,6 +3065,24 @@ $('#skyGo').onclick = async () => {
 // ---- 🌍 3D Globe: real satellites on a rotating Earth (own canvas 3D, no library for drawing) ----
 const GL = $('#gl'); let glRun = false, glSats = [], glYaw = 1.2, glPitch = .35, glZoom = 1, glSpeed = 1, glAuto = true, glT0 = 0, glW0 = 0, glPos = [], glSel = null, glTrail = [], glLast = 0, glIss = null, glDrag = null;
 const GL_SITES = [['Sriharikota (ISRO)', 13.72, 80.23], ['Cape Canaveral (NASA)', 28.5, -80.6], ['Kourou (ESA)', 5.24, -52.77], ['Baikonur', 45.96, 63.3], ['Jiuquan', 40.96, 100.3]];
+
+let glAll = false, glTex = null, glTexTried = false, glBuf = null;
+const GL_TEX_URLS = ['https://cdn.jsdelivr.net/gh/mrdoob/three.js@r150/examples/textures/planets/earth_atmos_2048.jpg', 'https://raw.githubusercontent.com/mrdoob/three.js/r150/examples/textures/planets/earth_atmos_2048.jpg', 'earth.jpg'];
+function glLoadTex(){ if (glTexTried) return; glTexTried = true; let i = 0; const next = () => { if (i >= GL_TEX_URLS.length) return; const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => { try { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 1024, 512); glTex = g.getImageData(0, 0, 1024, 512); window.EARTH_TEX = glTex; } catch (e) { i++; next(); } };
+  im.onerror = () => { i++; next(); }; im.src = GL_TEX_URLS[i]; }; next(); }
+// Renders a lit, textured sphere (orthographic) from an equirectangular map. Used by the globe and the planet view.
+function drawTexSphere(x, tex, cx, cy, R, yaw, pitch, sunLat, sunLon, maxN){
+  const n = Math.max(80, Math.min(Math.round(2 * R), maxN || 380)); if (!glBuf || glBuf.width !== n) { glBuf = document.createElement('canvas'); glBuf.width = n; glBuf.height = n; }
+  const g = glBuf.getContext('2d'), im = g.createImageData(n, n), D = im.data, T = tex.data, TW = tex.width, TH = tex.height, ca = Math.cos(pitch), sa = Math.sin(pitch), sdr = sunLat * Math.PI / 180, slr = sunLon * Math.PI / 180, sX = Math.cos(sdr) * Math.sin(slr), sY = Math.sin(sdr), sZ = Math.cos(sdr) * Math.cos(slr), TAU = 2 * Math.PI;
+  for (let j = 0; j < n; j++) { const ny = 1 - 2 * (j + .5) / n; for (let i = 0; i < n; i++) { const nx = 2 * (i + .5) / n - 1, rr = nx * nx + ny * ny, o = (j * n + i) * 4; if (rr > 1) continue;
+    const nz = Math.sqrt(1 - rr), y0 = ny * ca + nz * sa, z0 = -ny * sa + nz * ca, lon = Math.atan2(nx, z0) + yaw, cl = Math.sqrt(Math.max(0, 1 - y0 * y0)), lat = Math.asin(y0);
+    let u = lon / TAU + .5; u -= Math.floor(u); const tx = (u * TW) | 0, ty = Math.min(TH - 1, Math.max(0, ((.5 - lat / Math.PI) * TH) | 0)), t = (ty * TW + tx) * 4;
+    let l = (cl * Math.sin(lon) * sX + y0 * sY + cl * Math.cos(lon) * sZ) * 1.25 + .12; l = l < .07 ? .07 : l > 1 ? 1 : l; const rim = Math.pow(1 - nz, 3) * 70;
+    D[o] = Math.min(255, T[t] * l + rim * .35); D[o + 1] = Math.min(255, T[t + 1] * l + rim * .6); D[o + 2] = Math.min(255, T[t + 2] * l + rim); D[o + 3] = 255; } }
+  g.putImageData(im, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(glBuf, cx - R, cy - R, 2 * R, 2 * R);
+}
+function glDrawEarth(x, cx, cy, R, dec, sl){ drawTexSphere(x, glTex, cx, cy, R, glYaw, glPitch, dec, sl, 380); }
 const GL_SP = [1, 60, 600, 3600];
 function glInfoOf(n){ n = n.toUpperCase(); const R = [
   [/ISS|ZARYA|ZVEZDA|NAUKA/, 'International Space Station', 'Space station (USA, Russia, Europe, Japan, Canada)'],
@@ -3087,12 +3108,21 @@ const GL_LAND = {
 const GL_COUNTRY = [['India',22,79],['USA',39,-98],['China',35,103],['Russia',60,95],['Brazil',-10,-52],['Australia',-25,134],['Canada',58,-106],['Africa',3,20],['Europe',50,12],['Japan',36,138]];
 
 $('#glOpen').onclick = async () => {
-  const o = $('#glOpen'); o.textContent = '⏳ Loading satellites…';
+  const o = $('#glOpen'); o.textContent = '⏳ Loading satellites…'; glLoadTex(); glAll = false; $('#glSet').textContent = '🛰 Bright';
   try { await skyLoadLib(); glSats = skyParse(await skyTle()); if (!glSats.length) throw new Error('no data'); }
   catch (e) { o.textContent = '🌍 Open 3D Globe'; alert('Could not load satellite data. Check internet and try again.'); return; }
   o.textContent = '🌍 Open 3D Globe'; AS.close(); glIss = glSats.find(x => /ISS \(ZARYA\)/i.test(x.name)) || null; glSel = glIss; glSpeed = 1; glT0 = Date.now(); glW0 = Date.now(); glLast = 0;
   $('#glSp').textContent = '⏱ ×1'; if (!GL.open) GL.showModal(); glRun = true; glLoop();
 };
+
+async function skyTleGroup(g){
+  const key = 'nq_tle_' + g; try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < 6 * 3600e3 && c.d) return c.d; } catch (e) {}
+  const r = await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=' + g + '&FORMAT=tle'); if (!r.ok) throw new Error('tle ' + r.status); const t = await r.text();
+  try { localStorage.setItem(key, JSON.stringify({t: Date.now(), d: t})); } catch (e) {} return t; }
+$('#glSet').onclick = async () => { const b = $('#glSet'); b.disabled = true; const prev = glAll;
+  try { b.textContent = '⏳'; glAll = !glAll; const list = skyParse(glAll ? await skyTleGroup('active') : await skyTle()); if (!list.length) throw new Error('none'); glSats = list; glLast = 0; glPos = []; glTrail = []; glSel = glSats.find(q2 => /ISS \(ZARYA\)/i.test(q2.name)) || glSats[0]; glMakeTrail(); b.textContent = glAll ? '🌐 All active' : '🛰 Bright'; }
+  catch (e) { glAll = prev; b.textContent = glAll ? '🌐 All active' : '🛰 Bright'; alert('Could not load that satellite list. Check internet and try again.'); }
+  b.disabled = false; };
 $('#glX').onclick = () => { glRun = false; GL.close(); };
 GL.addEventListener('close', () => { glRun = false; });
 $('#glZi').onclick = () => { glZoom = Math.min(4, glZoom * 1.3); }; $('#glZo').onclick = () => { glZoom = Math.max(.25, glZoom / 1.3); };
@@ -3106,25 +3136,26 @@ function glMakeTrail(){ glTrail = []; if (!glSel) return; const d0 = glNow().get
 function glLoop(){
   if (!glRun) return; const c = $('#glC'), dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
   const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const R = Math.min(W, H) / 2 / 1.25 * glZoom; if (glAuto && !glDrag) glYaw += .0025;
-  const d = glNow(); if (!glLast || Date.now() - glLast > 400) { glPos = glCompute(d); glLast = Date.now(); if (!glTrail.length || Math.random() < .02) glMakeTrail(); }
+  const d = glNow(); if (!glLast || Date.now() - glLast > (glSats.length > 2000 ? 1200 : 400)) { glPos = glCompute(d); glLast = Date.now(); if (!glTrail.length || Math.random() < .02) glMakeTrail(); }
   x.fillStyle = '#02040d'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 70; i++) { const sx = (Math.sin(i * 91.7) * .5 + .5) * W, sy = (Math.sin(i * 37.1 + 3) * .5 + .5) * H; x.fillStyle = 'rgba(255,255,255,' + (.3 + (i % 5) * .12) + ')'; x.fillRect(sx, sy, 1.3, 1.3); }
   const cx = W / 2, cy = H / 2, gr = x.createRadialGradient(cx, cy, R * .9, cx, cy, R * 1.18); gr.addColorStop(0, 'rgba(39,196,255,.45)'); gr.addColorStop(1, 'rgba(39,196,255,0)'); x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, R * 1.18, 0, 7); x.fill();
-  const bg = x.createRadialGradient(cx - R * .35, cy - R * .35, R * .1, cx, cy, R); bg.addColorStop(0, '#173a7a'); bg.addColorStop(1, '#06122e'); x.fillStyle = bg; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
-  x.lineWidth = .6; x.strokeStyle = 'rgba(120,180,255,.28)';
+  const sd = new Date(d), doy = (sd - Date.UTC(sd.getUTCFullYear(), 0, 0)) / 864e5, dec = -23.44 * Math.cos(2 * Math.PI * (doy + 10) / 365), sl = -((sd.getUTCHours() + sd.getUTCMinutes() / 60) - 12) * 15;
+  if (glTex) glDrawEarth(x, cx, cy, R, dec, sl); else { const bg = x.createRadialGradient(cx - R * .35, cy - R * .35, R * .1, cx, cy, R); bg.addColorStop(0, '#173a7a'); bg.addColorStop(1, '#06122e'); x.fillStyle = bg; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill(); }
+  x.lineWidth = .6; x.strokeStyle = glTex ? 'rgba(160,200,255,.12)' : 'rgba(120,180,255,.28)';
   for (let la = -60; la <= 60; la += 30) { x.beginPath(); let st = false; for (let lo = -180; lo <= 180; lo += 5) { const p = glPrj(la, lo, 1, W, H, R); if (p.front && Math.hypot(p.x - cx, p.y - cy) <= R + 1) { st ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); st = true; } else st = false; } x.stroke(); }
   for (let lo = -180; lo < 180; lo += 30) { x.beginPath(); let st = false; for (let la = -90; la <= 90; la += 5) { const p = glPrj(la, lo, 1, W, H, R); if (p.front && Math.hypot(p.x - cx, p.y - cy) <= R + 1) { st ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); st = true; } else st = false; } x.stroke(); }
-  x.fillStyle = 'rgba(60,150,90,.38)'; x.strokeStyle = 'rgba(120,220,150,.6)'; x.lineWidth = 1;
-  for (const k in GL_LAND) { const pts = GL_LAND[k].map(q3 => glPrj(q3[0], q3[1], 1, W, H, R)); if (pts.filter(q3 => q3.front).length < pts.length) continue; x.beginPath(); pts.forEach((q3, i) => i ? x.lineTo(q3.x, q3.y) : x.moveTo(q3.x, q3.y)); x.closePath(); x.fill(); x.stroke(); }
+  if (!glTex) {x.fillStyle = 'rgba(60,150,90,.38)'; x.strokeStyle = 'rgba(120,220,150,.6)'; x.lineWidth = 1;
+  for (const k in GL_LAND) { const pts = GL_LAND[k].map(q3 => glPrj(q3[0], q3[1], 1, W, H, R)); if (pts.filter(q3 => q3.front).length < pts.length) continue; x.beginPath(); pts.forEach((q3, i) => i ? x.lineTo(q3.x, q3.y) : x.moveTo(q3.x, q3.y)); x.closePath(); x.fill(); x.stroke(); } }
   if (glZoom >= .7) { x.font = '11px sans-serif'; x.fillStyle = 'rgba(230,255,235,.9)'; GL_COUNTRY.forEach(c2 => { const p = glPrj(c2[1], c2[2], 1, W, H, R); if (p.front && Math.hypot(p.x - cx, p.y - cy) < R * .92) x.fillText(c2[0], p.x - 10, p.y); }); }
   // day/night: darken the side away from the Sun (approximate sub-solar point)
-  const sd = new Date(d), doy = (sd - Date.UTC(sd.getUTCFullYear(), 0, 0)) / 864e5, dec = -23.44 * Math.cos(2 * Math.PI * (doy + 10) / 365), sl = -((sd.getUTCHours() + sd.getUTCMinutes() / 60) - 12) * 15, sp = glPrj(dec, sl, 1, W, H, R);
-  const dv = Math.hypot(sp.x - cx, sp.y - cy); void dv; x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.clip(); const sg = x.createRadialGradient(sp.x, sp.y, R * .1, cx - (sp.x - cx), cy - (sp.y - cy), R * 1.2); sg.addColorStop(0, 'rgba(255,220,120,.10)'); sg.addColorStop(.5, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,10,.55)'); x.fillStyle = sg; x.fillRect(0, 0, W, H); x.restore();
+  const sp = glPrj(dec, sl, 1, W, H, R);
+  if (!glTex) { const dv = Math.hypot(sp.x - cx, sp.y - cy); void dv; x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.clip(); const sg = x.createRadialGradient(sp.x, sp.y, R * .1, cx - (sp.x - cx), cy - (sp.y - cy), R * 1.2); sg.addColorStop(0, 'rgba(255,220,120,.10)'); sg.addColorStop(.5, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,10,.55)'); x.fillStyle = sg; x.fillRect(0, 0, W, H); x.restore(); }
   GL_SITES.forEach(s3 => { const p = glPrj(s3[1], s3[2], 1, W, H, R); if (p.front) { x.fillStyle = '#ffb347'; x.fillRect(p.x - 2, p.y - 2, 4, 4); if (glZoom > .9) { x.font = '10px sans-serif'; x.fillStyle = '#ffd9a0'; x.fillText(s3[0], p.x + 5, p.y + 3); } } });
   if (glTrail.length) { x.strokeStyle = 'rgba(255,230,120,.85)'; x.lineWidth = 1.3; x.beginPath(); let st = false; glTrail.forEach(t => { const p = glPrj(t[0], t[1], 1 + t[2] / 6371, W, H, R); if (p.front) { st ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); st = true; } else st = false; }); x.stroke(); }
-  const hit = []; glPos.forEach(sat => { const p = glPrj(sat.lat, sat.lon, 1 + sat.alt / 6371, W, H, R); if (!p.front) return; const isI = glSel && sat.n === (glSel.name || (glSel.s && glSel.s.name)); x.fillStyle = isI ? '#ffe066' : '#7fe3ff'; x.beginPath(); x.arc(p.x, p.y, isI ? 4 : 2, 0, 7); x.fill(); hit.push([p.x, p.y, sat]); });
+  const hit = []; glPos.forEach(sat => { const p = glPrj(sat.lat, sat.lon, 1 + sat.alt / 6371, W, H, R); if (!p.front) return; const isI = glSel && sat.n === (glSel.name || (glSel.s && glSel.s.name)); x.fillStyle = isI ? '#ffe066' : '#7fe3ff'; if (isI || glSats.length < 2000) { x.beginPath(); x.arc(p.x, p.y, isI ? 4 : 2, 0, 7); x.fill(); } else x.fillRect(p.x - .7, p.y - .7, 1.5, 1.5); hit.push([p.x, p.y, sat]); });
   window.glHit = hit; const sel = glPos.find(q2 => glSel && q2.n === (glSel.name || (glSel.s && glSel.s.name)));
-  $('#glInfo').innerHTML = '<b>🌍 NAIQORA 3D Globe</b> · ' + glPos.length + ' real satellites · UTC ' + d.toISOString().slice(0, 19).replace('T', ' ') + (glSpeed > 1 ? ' (⏩ ×' + glSpeed + ')' : ' (live)') + (sel ? '<br>🛰 <b>' + sel.n.replace(/[<>&]/g, '') + '</b> · ' + glInfoOf(sel.n).t + ' · ' + sel.alt.toFixed(0) + ' km high · ' + sel.lat.toFixed(1) + '°, ' + sel.lon.toFixed(1) + '° · tap a dot to select' : '<br>Tap a dot to select a satellite') + '<br><span style="opacity:.7">Orbit data: CelesTrak · positions computed on your phone · country/type is a name-based guess · continent outline is approximate</span>';
+  $('#glInfo').innerHTML = '<b>🌍 NAIQORA 3D Globe</b> · ' + glPos.length + ' real satellites ' + (glAll ? '(all active in the public catalogue) ' : '(bright ones) ') + '· UTC ' + d.toISOString().slice(0, 19).replace('T', ' ') + (glSpeed > 1 ? ' (⏩ ×' + glSpeed + ')' : ' (live)') + (sel ? '<br>🛰 <b>' + sel.n.replace(/[<>&]/g, '') + '</b> · ' + glInfoOf(sel.n).t + ' · ' + sel.alt.toFixed(0) + ' km high · ' + sel.lat.toFixed(1) + '°, ' + sel.lon.toFixed(1) + '° · tap a dot to select' : '<br>Tap a dot to select a satellite') + '<br><span style="opacity:.7">Orbit data: CelesTrak · positions computed on your phone · country/type is a name-based guess · continent outline is approximate</span>';
   requestAnimationFrame(glLoop);
 }
 (function(){ const c = $('#glC'); let lx, ly, moved;
@@ -3165,17 +3196,82 @@ function syPos(el, ms){ const T = (ms / 864e5 + 2440587.5 - 2451545) / 36525, D 
   let E = M + e * Math.sin(M); for (let i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
   const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E), cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I);
   return [(cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp, (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp, (sw * sI) * xp + (cw * sI) * yp]; }
+
+// ---- 🔭 Planet view: each planet with its real moons and the satellites/orbiters around it (and around the Moon) ----
+let syMode = 'sys', syBody = 'Earth', syStack = [], syBHit = [], sySelB = null;
+const SY_GM = {Earth: 398600.4, Moon: 4902.8, Mars: 42828.4, Jupiter: 126686534};
+const SY_R = {Mercury: 2440, Venus: 6052, Earth: 6371, Moon: 1737, Mars: 3390, Jupiter: 69911, Saturn: 58232, Uranus: 25362, Neptune: 24622};
+const SY_LOOK = { // base colour, bands [y0, y1, colour, alpha], rings, craters, caps
+  Mercury: {base: '#8d8680', crat: 1}, Venus: {base: '#e3c58a', bands: [[.1, .22, '#f3dfb0', .5], [.35, .5, '#c9a468', .5], [.62, .78, '#f0d9a0', .45]]},
+  Earth: {base: '#2f6fd0'}, Moon: {base: '#a8a8a8', crat: 1}, Mars: {base: '#c1583a', bands: [[.3, .42, '#a2432b', .5], [.55, .66, '#d98a62', .4]], caps: 1},
+  Jupiter: {base: '#d8b184', bands: [[.08, .16, '#b4764f', .8], [.2, .3, '#f0dcbc', .8], [.34, .44, '#a9693f', .8], [.47, .56, '#ecd2a8', .8], [.6, .68, '#b07a52', .8], [.72, .8, '#e6c79c', .7], [.84, .9, '#b88a63', .6]], spot: 1},
+  Saturn: {base: '#e3cc92', bands: [[.12, .2, '#c9ac70', .6], [.3, .38, '#f0e0b0', .6], [.5, .6, '#cdb078', .6], [.7, .78, '#e8d6a0', .5]], rings: 1},
+  Uranus: {base: '#8fdde0', bands: [[.42, .5, '#a8ecee', .4]]}, Neptune: {base: '#3f63e6', bands: [[.25, .33, '#2f4bc0', .6], [.55, .62, '#6d8cff', .5]]}
+};
+const SY_MOONS = {
+  Earth: [['Moon', 384400, 27.3217, 1737, '#bdbdbd']], Mars: [['Phobos', 9376, .3189, 11, '#a1917f'], ['Deimos', 23463, 1.263, 6, '#b3a393']],
+  Jupiter: [['Io', 421700, 1.769, 1822, '#e8d27a'], ['Europa', 671034, 3.551, 1561, '#dcd2bd'], ['Ganymede', 1070412, 7.155, 2634, '#a89f94'], ['Callisto', 1882709, 16.689, 2410, '#6f6a63']],
+  Saturn: [['Mimas', 185539, .942, 198, '#bbb'], ['Enceladus', 238037, 1.370, 252, '#f4f4f4'], ['Tethys', 294619, 1.888, 531, '#ddd'], ['Dione', 377396, 2.737, 561, '#ccc'], ['Rhea', 527108, 4.518, 764, '#d0cfcb'], ['Titan', 1221870, 15.945, 2575, '#e0a84a'], ['Iapetus', 3560820, 79.33, 734, '#a09a8e']],
+  Uranus: [['Miranda', 129390, 1.413, 236, '#bbb'], ['Ariel', 191020, 2.520, 579, '#c9c9c9'], ['Umbriel', 266300, 4.144, 585, '#8b8b8b'], ['Titania', 435910, 8.706, 789, '#b9b2aa'], ['Oberon', 583520, 13.463, 761, '#9a928a']],
+  Neptune: [['Triton', 354759, -5.877, 1353, '#e6d8d0']]
+};
+const SY_SATS = { // [name, altitude km (illustrative circular orbit), colour]
+  Earth: [['ISS', 420, '#ffe066'], ['Hubble', 535, '#9fe3ff'], ['Starlink', 550, '#ffffff'], ['GPS (navigation)', 20200, '#7dff9a'], ['Geostationary comsat', 35786, '#ff9d6c']],
+  Moon: [['LRO (NASA)', 50, '#9fe3ff'], ['Chandrayaan-2 orbiter (ISRO)', 100, '#ffb347'], ['Danuri (Korea)', 130, '#ff9d6c']],
+  Mars: [['MRO (NASA)', 300, '#9fe3ff'], ['Mars Odyssey (NASA)', 400, '#7dff9a'], ['ExoMars TGO (ESA)', 410, '#ffffff'], ['Hope (UAE)', 22000, '#ffb347']]
+};
+function syBodyList(name){ const R = SY_R[name], gm = SY_GM[name], list = [];
+  (SY_MOONS[name] || []).forEach((m, i) => list.push({n: m[0], d: m[1] / R, P: Math.abs(m[2]), dir: m[2] < 0 ? -1 : 1, rad: m[3], col: m[4], kind: 'moon', i}));
+  (SY_SATS[name] || []).forEach((q, i) => { const a = R + q[1], P = 2 * Math.PI * Math.sqrt(a * a * a / gm) / 86400; list.push({n: q[0], d: a / R, P, dir: 1, rad: 0, col: q[2], kind: 'sat', alt: q[1], i}); });
+  return list; }
+const syF = d => 1.2 + .8 * Math.pow(Math.max(0, d - 1), .35);
+function syDrawBall(x, cx, cy, r, look, name){
+  x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip();
+  if (name === 'Earth' && window.EARTH_TEX) { x.restore(); const ms = syNow();
+    drawTexSphere(x, window.EARTH_TEX, cx, cy, r, ((ms / 864e5) % 1) * 2 * Math.PI + syYaw, Math.min(1.2, syPitch - .6), 18, ((ms / 864e5) % 1) * 360 + syYaw * 57.3 - 55, 300); return; }
+  x.fillStyle = look.base; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+  (look.bands || []).forEach(b => { x.globalAlpha = b[3]; x.fillStyle = b[2]; x.beginPath(); const y0 = cy - r + b[0] * 2 * r, y1 = cy - r + b[1] * 2 * r; x.moveTo(cx - r, y0); for (let k = 0; k <= 20; k++) x.lineTo(cx - r + k / 20 * 2 * r, y0 + Math.sin(k * .9 + b[0] * 30) * r * .012); x.lineTo(cx + r, y1); x.lineTo(cx - r, y1); x.closePath(); x.fill(); }); x.globalAlpha = 1;
+  if (look.spot) { x.fillStyle = 'rgba(190,80,50,.85)'; x.beginPath(); x.ellipse(cx + r * .25, cy + r * .28, r * .16, r * .09, 0, 0, 7); x.fill(); }
+  if (look.caps) { x.fillStyle = 'rgba(255,255,255,.8)'; x.beginPath(); x.ellipse(cx, cy - r * .95, r * .35, r * .14, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(cx, cy + r * .95, r * .3, r * .12, 0, 0, 7); x.fill(); }
+  if (look.crat) for (let i = 0; i < 16; i++) { const a = Math.sin(i * 12.9898) * 43758.5453, u = a - Math.floor(a), b2 = Math.sin(i * 78.233) * 12345.6789, v = b2 - Math.floor(b2), px = cx + (u - .5) * r * 1.7, py = cy + (v - .5) * r * 1.7, cr = r * (.05 + (i % 4) * .03); x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.arc(px, py, cr, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 1; x.stroke(); }
+  const sh = x.createRadialGradient(cx - r * .45, cy - r * .4, r * .1, cx, cy, r * 1.05); sh.addColorStop(0, 'rgba(255,255,255,.18)'); sh.addColorStop(.45, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,12,.82)'); x.fillStyle = sh; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); x.restore();
+  const at = x.createRadialGradient(cx, cy, r * .96, cx, cy, r * 1.12); at.addColorStop(0, 'rgba(160,200,255,.28)'); at.addColorStop(1, 'rgba(160,200,255,0)'); x.fillStyle = at; x.beginPath(); x.arc(cx, cy, r * 1.12, 0, 7); x.fill();
+}
+function syRings(x, cx, cy, r, cp, front){ x.save(); x.lineWidth = r * .09; [[1.55, .5], [1.75, .65], [1.95, .4], [2.2, .3]].forEach(q => { x.strokeStyle = 'rgba(224,205,150,' + q[1] + ')'; x.beginPath(); x.ellipse(cx, cy, r * q[0], r * q[0] * Math.max(.12, cp * .9), -.18, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI); x.stroke(); }); x.restore(); }
+function syBodyFrame(){
+  const c = $('#syC'), dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const ms = syNow(), look = SY_LOOK[syBody], list = syBodyList(syBody), cx = W / 2, cy = H / 2 - 20, M = Math.min(W, H), cp = Math.cos(syPitch), sp = Math.sin(syPitch);
+  const dmax = Math.max(1.5, ...list.map(o => o.d)), r0 = Math.min(.16 * M, .44 * M / syF(dmax)) * syZoom;
+  x.fillStyle = '#02040d'; x.fillRect(0, 0, W, H); for (let i = 0; i < 80; i++) { const sx = (Math.sin(i * 91.7) * .5 + .5) * W, sy3 = (Math.sin(i * 37.1 + 3) * .5 + .5) * H; x.fillStyle = 'rgba(255,255,255,' + (.25 + (i % 5) * .12) + ')'; x.fillRect(sx, sy3, 1.3, 1.3); }
+  const objs = list.map(o => { let th; if (o.n === 'Moon' && syBody === 'Earth') th = ((218.316 + 13.176396 * (ms / 864e5 + 2440587.5 - 2451545)) % 360) * Math.PI / 180; else th = o.dir * 2 * Math.PI * (ms / 864e5) / o.P + (o.i + 1) * 2.17 + (o.kind === 'sat' ? 1 : 0); const s2 = r0 * syF(o.d), X = Math.cos(th + syYaw) * s2, Y = Math.sin(th + syYaw) * s2; return {o, s2, th: th + syYaw, X, Y, sx: cx + X, sy: cy + Y * sp, depth: Y}; });
+  list.forEach((o, i) => { const s2 = r0 * syF(o.d); x.strokeStyle = o.kind === 'sat' ? 'rgba(255,230,140,.16)' : 'rgba(150,180,255,.2)'; x.lineWidth = .8; x.beginPath(); x.ellipse(cx, cy, s2, s2 * sp, 0, 0, 7); x.stroke(); });
+  syBHit = []; const back = objs.filter(q => q.depth < 0), frontO = objs.filter(q => q.depth >= 0);
+  const drawO = q => { const o = q.o, isSel = sySelB === o.n, rr = o.kind === 'moon' ? Math.max(2.5, Math.min(r0 * .32, Math.sqrt(o.rad / SY_R[syBody]) * r0 * .55 + 2)) : 2.5; x.shadowColor = o.col; x.shadowBlur = isSel ? 12 : 4; x.fillStyle = o.col;
+    if (o.kind === 'sat') x.fillRect(q.sx - 2.2, q.sy - 2.2, 4.4, 4.4); else { x.beginPath(); x.arc(q.sx, q.sy, rr, 0, 7); x.fill(); } x.shadowBlur = 0; x.font = (isSel ? 'bold ' : '') + '10px sans-serif'; x.fillStyle = isSel ? '#ffe066' : (o.kind === 'sat' ? '#ffe9a8' : '#cfe0ff'); x.fillText(o.n, q.sx + rr + 3, q.sy + 3); syBHit.push([q.sx, q.sy, o]); };
+  if (look.rings) syRings(x, cx, cy, r0, sp, false); back.forEach(drawO); syDrawBall(x, cx, cy, r0, look, syBody); if (look.rings) syRings(x, cx, cy, r0, sp, true); frontO.forEach(drawO);
+  let info = '<b>🔭 ' + syBody + '</b> · ' + new Date(ms).toISOString().slice(0, 19).replace('T', ' ') + ' UTC' + (sySpd ? ' (⏩ ' + SY_SPD[sySpI][1] + ')' : ' (live)');
+  const o = list.find(q => q.n === sySelB); if (o) info += '<br><b>' + o.n + '</b> · ' + (o.kind === 'moon' ? 'natural moon · ' + (o.rad * 2).toLocaleString() + ' km wide · ' + Math.round(o.d * SY_R[syBody]).toLocaleString() + ' km from ' + syBody + ' · one orbit ' + (o.P < 2 ? (o.P * 24).toFixed(1) + ' h' : o.P.toFixed(2) + ' days') + (o.dir < 0 ? ' (moves backwards)' : '') : 'artificial satellite · about ' + o.alt.toLocaleString() + ' km above the surface · one orbit ' + (o.P * 24).toFixed(2) + ' h (orbit size from real altitude; position illustrative)');
+  else info += '<br>Tap a moon or satellite for details.' + (syBody === 'Earth' ? ' Tap the Moon to see the satellites around it.' : '');
+  info += '<br><span style="opacity:.7">Moons use real distances and periods (Earth\'s Moon also its real position). Distances are compressed so everything fits. Satellite lists show only a few well-known examples.</span>'; $('#syInfo').innerHTML = info;
+}
+function syBodyTap(px, py){ let best = null, bd = 28; syBHit.forEach(h => { const dd = Math.hypot(h[0] - px, h[1] - py); if (dd < bd) { bd = dd; best = h[2]; } });
+  if (!best) return; if (sySelB === best.n && best.n === 'Moon' && syBody === 'Earth') { syStack.push(syBody); syBody = 'Moon'; sySelB = null; syPvUi(); return; } sySelB = best.n; }
+function syPvUi(){ $('#syPv').textContent = syStack.length ? '⟵ ' + syStack[syStack.length - 1] : '⟵ System'; }
+$('#syPv').onclick = () => {
+  if (syMode === 'sys') { syMode = 'body'; syBody = SY_P[sySel][0]; syStack = []; sySelB = null; glLoadTex(); sySpI = 1; sySpd = SY_SPD[1][0]; syT0 = syNow(); syW0 = Date.now(); $('#sySp').textContent = '⏱ ' + SY_SPD[1][1]; syPvUi(); }
+  else if (syStack.length) { syBody = syStack.pop(); sySelB = null; syPvUi(); } else { syMode = 'sys'; $('#syPv').textContent = '🔭 Planet view'; }
+};
 let syRun = false, syYaw = 0, syPitch = 1.0, syZoom = 1, sySpd = 0, syT0 = 0, syW0 = 0, syNowMs = 0, sySel = 2, syDrag = null, syHit = [];
-const SY_SPD = [[0, 'Live'], [86400, '1 day/s'], [864000, '10 days/s'], [31557600, '1 year/s']];
+const SY_SPD = [[0, 'Live'], [3600, '1 hour/s'], [86400, '1 day/s'], [864000, '10 days/s'], [31557600, '1 year/s']];
 let sySpI = 0;
 function syNow(){ syNowMs = syT0 + (Date.now() - syW0) * (sySpd || 1); return syNowMs; }
-$('#syOpen').onclick = () => { AS.close(); syT0 = Date.now(); syW0 = Date.now(); sySpI = 0; sySpd = 0; $('#sySp').textContent = '⏱ Live'; if (!$('#sy').open) $('#sy').showModal(); syRun = true; syLoop(); };
+$('#syOpen').onclick = () => { AS.close(); syMode = 'sys'; $('#syPv').textContent = '🔭 Planet view'; glLoadTex(); syT0 = Date.now(); syW0 = Date.now(); sySpI = 0; sySpd = 0; $('#sySp').textContent = '⏱ Live'; if (!$('#sy').open) $('#sy').showModal(); syRun = true; syLoop(); };
 $('#syX').onclick = () => { syRun = false; $('#sy').close(); }; $('#sy').addEventListener('close', () => { syRun = false; });
 $('#syZi').onclick = () => { syZoom = Math.min(8, syZoom * 1.35); }; $('#syZo').onclick = () => { syZoom = Math.max(.4, syZoom / 1.35); };
 $('#syNow').onclick = () => { syT0 = Date.now(); syW0 = Date.now(); sySpI = 0; sySpd = 0; $('#sySp').textContent = '⏱ Live'; };
 $('#sySp').onclick = () => { const m = syNow(); sySpI = (sySpI + 1) % SY_SPD.length; sySpd = SY_SPD[sySpI][0]; syT0 = m; syW0 = Date.now(); $('#sySp').textContent = '⏱ ' + SY_SPD[sySpI][1]; };
 function syLoop(){
-  if (!syRun) return; const c = $('#syC'), dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+  if (!syRun) return; if (syMode === 'body') { syBodyFrame(); requestAnimationFrame(syLoop); return; } const c = $('#syC'), dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
   const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const R0 = Math.min(W, H) / 2 * .78 * syZoom, cx = W / 2, cy = H / 2 - 20, ms = syNow(), cp = Math.cos(syPitch), sp = Math.sin(syPitch), cy2 = Math.cos(syYaw), sy2 = Math.sin(syYaw);
   const sc = r => Math.sqrt(r / 30) * R0; // square-root scale so inner planets stay visible
   const prj = p => { const r = Math.hypot(p[0], p[1], p[2]) || 1e-9, k = sc(r) / r, X = p[0] * k, Y = p[1] * k, Z = p[2] * k * 6, x1 = X * cy2 - Y * sy2, y1 = X * sy2 + Y * cy2; return [cx + x1, cy - (y1 * sp + Z * cp) * 1, y1 * cp - Z * sp]; };
@@ -3199,8 +3295,45 @@ function syLoop(){
 (function(){ const c = $('#syC'); let lx, ly, mv;
   c.addEventListener('pointerdown', e => { syDrag = true; lx = e.clientX; ly = e.clientY; mv = 0; c.setPointerCapture(e.pointerId); });
   c.addEventListener('pointermove', e => { if (!syDrag) return; const dx = e.clientX - lx, dy = e.clientY - ly; mv += Math.abs(dx) + Math.abs(dy); lx = e.clientX; ly = e.clientY; syYaw += dx * .006; syPitch = Math.max(.15, Math.min(1.5, syPitch - dy * .006)); });
-  c.addEventListener('pointerup', e => { syDrag = null; if (mv < 8) { const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let best = null, bd = 30; syHit.forEach(h => { const dd = Math.hypot(h[0] - px, h[1] - py); if (dd < bd) { bd = dd; best = h[2]; } }); if (best != null) sySel = best; } });
+  c.addEventListener('pointerup', e => { syDrag = null; if (mv < 8) { const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; if (syMode === 'body') { syBodyTap(px, py); return; } let best = null, bd = 30; syHit.forEach(h => { const dd = Math.hypot(h[0] - px, h[1] - py); if (dd < bd) { bd = dd; best = h[2]; } }); if (best != null) sySel = best; } });
   c.addEventListener('wheel', e => { e.preventDefault(); syZoom = Math.max(.4, Math.min(8, syZoom * (e.deltaY < 0 ? 1.1 : .9))); }, {passive: false}); })();
+
+// ---- ⚫ Black hole intro (animated, real-looking: accretion disk, lensed light, photon ring) ----
+(function(){
+  const bh = document.getElementById('bh'), cv = document.getElementById('bhC'); let run = false, raf = 0, t0 = 0, parts = [];
+  function end(){ if (!run) return; run = false; cancelAnimationFrame(raf); bh.style.opacity = 0; setTimeout(() => { bh.hidden = true; bh.style.opacity = 1; }, 1000); }
+  window.playBlackHole = function(force){
+    try { if (!force && sessionStorage.getItem('nq_bh')) return; sessionStorage.setItem('nq_bh', '1'); } catch (e) {}
+    if (!force && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    bh.hidden = false; bh.style.opacity = 1; run = true; t0 = performance.now(); const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const cx = W / 2, cy = H * .46, base = Math.min(W, H) * .13;
+    parts = []; for (let i = 0; i < 1100; i++) { const u = Math.random(); parts.push({a: Math.random() * 6.283, r: 1.55 + Math.pow(u, 1.6) * 3.6, w: .6 + Math.random() * .8, s: Math.random()}); }
+    const stars = []; for (let i = 0; i < 160; i++) stars.push([Math.random(), Math.random(), Math.random()]);
+    $('#bhT').style.opacity = 0; $('#bhS').style.opacity = 0; setTimeout(() => { $('#bhT').style.opacity = 1; }, 1800); setTimeout(() => { $('#bhS').style.opacity = .9; }, 2600);
+    const frame = now => { if (!run) return; const t = (now - t0) / 1000, R = base * (.75 + Math.min(1, t / 3) * .25), tilt = .26;
+      x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+      stars.forEach(q => { const dx = q[0] * W - cx, dy = q[1] * H - cy, d = Math.hypot(dx, dy) + 1, bend = 1 + (R * 1.6) / d * 1.2; x.fillStyle = 'rgba(255,255,255,' + (.25 + q[2] * .6) + ')'; x.fillRect(cx + dx * bend, cy + dy * bend, 1.3, 1.3); });
+      const halo = x.createRadialGradient(cx, cy, R * .9, cx, cy, R * 5); halo.addColorStop(0, 'rgba(255,150,60,.35)'); halo.addColorStop(.35, 'rgba(160,60,20,.12)'); halo.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = halo; x.fillRect(0, 0, W, H);
+      const disk = (front) => { x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+        for (let k = 0; k < 46; k++) { const f = k / 45, r = R * (1.45 + f * 2.9), hot = 1 - f, a = (.07 + hot * .2) * (front ? 1 : .85), lw = R * (.075 + f * .05), sp = 14 * Math.pow(1.6 / (1.45 + f * 2.9), 1.5);
+          const gr = x.createLinearGradient(cx - r, 0, cx + r, 0); const c1 = 'rgba(255,' + Math.floor(190 + hot * 60) + ',' + Math.floor(90 + hot * 140) + ',' + a.toFixed(3) + ')', c2 = 'rgba(255,' + Math.floor(100 + hot * 50) + ',' + Math.floor(30 + hot * 40) + ',' + (a * .3).toFixed(3) + ')'; gr.addColorStop(0, c1); gr.addColorStop(.55, c1); gr.addColorStop(1, c2); x.strokeStyle = gr; x.lineWidth = lw;
+          x.setLineDash([r * 1.1, r * .04, r * .5, r * .03]); x.lineDashOffset = -t * sp * R * .1 * (front ? 1 : 1);
+          x.beginPath(); x.ellipse(cx, cy, r, r * tilt, 0, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI); x.stroke();
+          if (!front && k < 34) { const rl = R * (1.1 + f * 1.6); x.lineWidth = lw * .9; x.beginPath(); x.ellipse(cx, cy, rl, rl * 1.0, 0, Math.PI * 1.02, Math.PI * 1.98); x.stroke(); } }
+        x.setLineDash([]); x.globalCompositeOperation = 'source-over'; };
+      const drawP = disk;
+      drawP(false);
+      x.fillStyle = '#000'; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
+      const ring = x.createRadialGradient(cx, cy, R * .98, cx, cy, R * 1.22); ring.addColorStop(0, 'rgba(255,240,210,.95)'); ring.addColorStop(.25, 'rgba(255,170,80,.5)'); ring.addColorStop(1, 'rgba(255,120,30,0)'); x.fillStyle = ring; x.beginPath(); x.arc(cx, cy, R * 1.22, 0, 7); x.fill();
+      x.fillStyle = '#000'; x.beginPath(); x.arc(cx, cy, R * .97, 0, 7); x.fill();
+      drawP(true);
+      if (t > 4.6) end(); else raf = requestAnimationFrame(frame); };
+    raf = requestAnimationFrame(frame);
+  };
+  bh.addEventListener('click', end); document.addEventListener('keydown', e => { if (run) end(); });
+  const bb = document.getElementById('asBH'); if (bb) bb.onclick = () => { AS.close(); window.playBlackHole(true); };
+  if (document.readyState === 'complete') window.playBlackHole(); else addEventListener('load', () => window.playBlackHole());
+})();
 const AS_TL = [
   ['1957', 'Sputnik 1 (USSR), the first artificial satellite, 4 October.'],
   ['1961', 'Yuri Gagarin becomes the first human in space, 12 April.'],
