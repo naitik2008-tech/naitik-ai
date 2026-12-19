@@ -372,6 +372,22 @@ async function handle(request, env) {
       if (env.DB) { try { await schema(env.DB); await env.DB.prepare("INSERT INTO errlog (ts,msg) VALUES (?,?)").bind(Date.now(), String(body.msg || "").slice(0, 300)).run(); } catch (e) {} }
       return reply({ ok: true });
     }
+    if (body.mode == "air") {
+      if (limited(request, "air", 120, 3600e3)) return reply({ error: "too many requests" }, 429);
+      var la = Number(body.lat), lo = Number(body.lon), nm = Math.max(5, Math.min(250, Number(body.nm) || 54));
+      if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return reply({ error: "bad position" }, 400);
+      var srcs = ["https://api.adsb.lol/v2/point/", "https://api.airplanes.live/v2/point/", "https://opendata.adsb.fi/api/v2/lat/"];
+      for (var si = 0; si < srcs.length; si++) {
+        try {
+          var u = si == 2 ? srcs[si] + la.toFixed(3) + "/lon/" + lo.toFixed(3) + "/dist/" + Math.round(nm) : srcs[si] + la.toFixed(3) + "/" + lo.toFixed(3) + "/" + Math.round(nm);
+          var ar = await fetch(u, { headers: { "User-Agent": "NAIQORA/1.0 (student project)" } });
+          if (!ar.ok) continue;
+          var aj = await ar.json();
+          return reply({ ac: aj.ac || aj.aircraft || [], src: si });
+        } catch (e) {}
+      }
+      return reply({ error: "no aircraft source reachable" }, 502);
+    }
     if (!env.GEMINI_KEY) return reply({ error: "GEMINI_KEY missing" }, 500);
     var kind = body.mode == "track" ? "track" : body.mode == "image" || body.mode == "edit" ? "photo" : "chat";
     var LIM = { track: [6, 3600e3], photo: [40, 3600e3], chat: [120, 3600e3] }[kind];

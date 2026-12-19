@@ -523,7 +523,7 @@ input[type=range]{width:100%}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · ISRO</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 51 · ✈ planes + 4K/8K</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 52 · ✈ planes + 4K/8K</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -3470,7 +3470,8 @@ $('#ctGo').onclick = async () => { const o = $('#ctO'), esc5 = t => String(t == 
 // ---- backup live-aircraft sources (free, no key): adsb.lol and airplanes.live ----
 const AD_SRC = ['https://api.adsb.lol/v2/point/', 'https://api.airplanes.live/v2/point/'];
 function adNorm(a){ const c = a.category || '', gnd = a.alt_baro === 'ground'; return {id: a.hex, call: (a.flight || '').trim() || a.r || a.hex, ctry: a.r || a.t || '', lon: a.lon, lat: a.lat, alt: gnd ? 0 : (typeof a.alt_baro === 'number' ? a.alt_baro / 3.281 : (a.alt_geom != null ? a.alt_geom / 3.281 : null)), gnd, v: a.gs != null ? a.gs * 0.5144 : null, trk: a.track || 0, vr: a.baro_rate, cat: c === 'A7' ? 8 : (c === 'B6' ? 14 : c === 'A5' ? 5 : c === 'A1' ? 2 : 0)}; }
-async function adPoint(lat, lon, nm){ let err = null; for (const base of AD_SRC) { try { const r = await fetch(base + lat.toFixed(3) + '/' + lon.toFixed(3) + '/' + Math.min(250, Math.round(nm))); if (!r.ok) throw new Error('error ' + r.status); const j = await r.json(); return (j.ac || j.aircraft || []).filter(a => a.lat != null && a.lon != null).map(adNorm); } catch (e) { err = e; } } throw err || new Error('no source'); }
+async function adPoint(lat, lon, nm){ let err = null;
+  if (typeof WORKER === 'string' && WORKER) { try { const r = await fetch(WORKER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({mode: 'air', lat, lon, nm: Math.min(250, Math.round(nm))})}); if (r.ok) { const j = await r.json(); return (j.ac || []).filter(a => a.lat != null && a.lon != null).map(adNorm); } err = new Error('server ' + r.status); } catch (e) { err = e; } } for (const base of AD_SRC) { try { const r = await fetch(base + lat.toFixed(3) + '/' + lon.toFixed(3) + '/' + Math.min(250, Math.round(nm))); if (!r.ok) throw new Error('error ' + r.status); const j = await r.json(); return (j.ac || j.aircraft || []).filter(a => a.lat != null && a.lon != null).map(adNorm); } catch (e) { err = e; } } throw err || new Error('no source'); }
 // ======== ✈ Air traffic radar (OpenSky ADS-B) ========
 let arTimer = null, arPos = null, arList = [];
 function airStop(){ if (arTimer) { clearInterval(arTimer); arTimer = null; } }
