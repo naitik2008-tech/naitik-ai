@@ -523,6 +523,7 @@ input[type=range]{width:100%}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · ISRO</div></div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 50 · ✈ planes + 4K/8K</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -3119,7 +3120,7 @@ function glLoadTex(){ if (glTexTried) return; glTexTried = true; let i = 0; cons
   im.onerror = () => { i++; next(); }; im.src = GL_TEX_URLS[i]; }; next(); }
 // Renders a lit, textured sphere (orthographic). Fast while moving; sharp (Full HD / 4K) when still. Results are cached.
 window.NQ_Q = (function(){ try { return localStorage.getItem('nq_q') || 'hd'; } catch (e) { return 'hd'; } })();
-const NQ_QCAP = {fast: 380, hd: 1100, '4k': 2200}; const tsCache = {};
+const NQ_QCAP = {fast: 380, hd: 1100, '4k': 2200, '8k': 4096}; const tsCache = {};
 function drawTexSphere(x, tex, cx, cy, R, yaw, pitch, sunLat, sunLon, maxN, idle, slot){
   const dpr = Math.min(3, window.devicePixelRatio || 1), want = Math.round(2 * R * dpr), cap = idle ? NQ_QCAP[window.NQ_Q] || 1100 : Math.min(380, maxN || 380), n = Math.max(80, Math.min(want, cap));
   const key = [n, yaw.toFixed(3), pitch.toFixed(3), Math.round(sunLat), Math.round(sunLon)].join('|'), sl = slot || 'g'; let ce = tsCache[sl];
@@ -3518,8 +3519,8 @@ function airInfoHtml(){
 $('#glMd').onclick = async () => { const b = $('#glMd'); if (glMode === 'sat') { glMode = 'air'; glSel = null; glTrail = []; glPos = []; glAirSel = null; b.textContent = '🛰 Satellites'; airStartWorld(); }
   else { glMode = 'sat'; airStopWorld(); b.textContent = '✈ Planes'; glTrail = []; glLast = 0; glAirSel = null;
     if (!glSats.length) { try { await skyLoadLib(); glSats = skyParse(await skyTle()); } catch (e) { alert('Could not load satellite data. Check internet.'); } } glSel = glSats.find(q2 => /ISS \(ZARYA\)/i.test(q2.name)) || glSats[0] || null; if (glSel) glMakeTrail(); } };
-function glQLabel(){ const q = window.NQ_Q; $('#glQ').textContent = '🔍 ' + (q === '4k' ? '4K' : q === 'fast' ? 'Fast' : 'Full HD'); }
-$('#glQ').onclick = () => { const order = ['fast', 'hd', '4k']; window.NQ_Q = order[(order.indexOf(window.NQ_Q) + 1) % 3]; try { localStorage.setItem('nq_q', window.NQ_Q); } catch (e) {} glQLabel(); glTouch(); };
+function glQLabel(){ const q = window.NQ_Q; $('#glQ').textContent = '🔍 ' + (q === '8k' ? '8K' : q === '4k' ? '4K' : q === 'fast' ? 'Fast' : 'Full HD'); }
+$('#glQ').onclick = () => { const order = ['fast', 'hd', '4k', '8k']; window.NQ_Q = order[(order.indexOf(window.NQ_Q) + 1) % 4]; try { localStorage.setItem('nq_q', window.NQ_Q); } catch (e) {} glQLabel(); glTouch(); };
 glQLabel();
 $('#arGlobe').onclick = () => { glWantAir = true; asTab('globe'); $('#glOpen').click(); };
 const AS_TL = [
