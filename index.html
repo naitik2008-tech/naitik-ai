@@ -239,7 +239,7 @@ input[type=range]{width:100%}
       <button class="card c9 wide" data-act="study"><span class="ic">📚</span><b>અભ્યાસ ✨ નવું</b><small>ધોરણ 9–12 · પાઠ સમજાવો · પ્રશ્નોત્તરી · મહત્વના પ્રશ્નો · દાખલા</small></button>
       <button class="card c12 wide" data-act="biz"><span class="ic">🏪</span><b>દુકાન પેક ✨ નવું</b><small>તમારી દુકાન માટે ઓફર પોસ્ટર · ભાવપત્રક · વોટ્સએપ સંદેશ</small></button>
       <button class="card c3 wide" data-act="calc"><span class="ic">🧮</span><b>Exact Calculator ✨ New</b><small>Scientific, percent, EMI, units · works offline, no server</small></button>
-      <button class="card c3 wide" data-act="aero"><span class="ic">🚀</span><b>Aerospace Lab ✨ New</b><small>Rockets, orbits, ISRO &amp; NASA missions · calculators · AI space tutor</small></button>
+      <button class="card c3 wide" data-act="aero"><span class="ic">🚀</span><b>Space Hub ✨ New</b><small>Live satellites · planets · launches · air traffic · ISRO</small></button>
       <button class="card c3 wide" data-act="story"><span class="ic">📖</span><b>વાર્તા શો ✨ નવું</b><small>ચિત્રો સાથે, ગુજરાતી અવાજમાં વાર્તા સંભળાવે · ગમે તે વિષય કે પાઠ પરથી</small></button>
       <button class="card c9 wide" data-act="python"><span class="ic">🐍</span><b>Python Lab</b><small>Python કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા</small></button>
       <button class="card c12 wide" data-act="paper"><span class="ic">📖</span><b>કાગળ સમજાવ ✨ નવું</b><small>કોઈ પણ કાગળ, બિલ, દવાની ચિઠ્ઠી, સરકારી નોટિસનો ફોટો પાડો: AI વાંચીને સરળ ગુજરાતીમાં બોલીને સમજાવે</small></button>
@@ -518,9 +518,18 @@ input[type=range]{width:100%}
   <div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="ib" id="syX">✕</button><button class="ib" id="syZi">＋</button><button class="ib" id="syZo">－</button><button class="ib" id="sySp">⏱ Live</button><button class="ib" id="syNow">⟲ Now</button><button class="ib" id="syPv">🔭 Planet view</button></div>
   <div id="syInfo" style="position:absolute;left:10px;right:10px;bottom:10px;color:#e8eeff;font-size:13px;line-height:1.4;text-shadow:0 1px 3px #000"></div>
 </dialog>
+<dialog id="hub" style="padding:0;width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;background:#02030a;color:#eaf0ff">
+  <canvas id="hubC" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+  <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
+    <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
+    <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · ISRO</div></div>
+    <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
+    <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
+  </div>
+</dialog>
 <dialog id="as">
   <h3>🚀 Aerospace Lab</h3>
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px" id="asTabs"><button class="ib" data-t="learn">🎓 Learn</button><button class="ib" data-t="calc">🧮 Calc</button><button class="ib" data-t="sim">🎯 Launch Sim</button><button class="ib" data-t="live">🌌 Live</button><button class="ib" data-t="sky">📡 Sky Tracker</button><button class="ib" data-t="globe">🌍 3D Globe</button><button class="ib" data-t="launch">🗓 Launches</button><button class="ib" data-t="solar">🪐 Solar System</button><button class="ib" data-t="isro">🇮🇳 ISRO Hub</button><button class="ib" data-t="time">🛰 Missions</button><button class="ib" data-t="path">🧭 Path</button></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px" id="asTabs"><button class="ib" data-t="learn">🎓 Learn</button><button class="ib" data-t="calc">🧮 Calc</button><button class="ib" data-t="sim">🎯 Launch Sim</button><button class="ib" data-t="live">🌌 Live</button><button class="ib" data-t="sky">📡 Sky Tracker</button><button class="ib" data-t="globe">🌍 3D Globe</button><button class="ib" data-t="launch">🗓 Launches</button><button class="ib" data-t="solar">🪐 Solar System</button><button class="ib" data-t="isro">🇮🇳 ISRO Hub</button><button class="ib" data-t="ctry">🏳 Countries</button><button class="ib" data-t="air">✈ Air Traffic</button><button class="ib" data-t="time">🛰 Missions</button><button class="ib" data-t="path">🧭 Path</button></div>
   <div id="as_learn">
     <label class="l">Pick a topic, the AI tutor explains it</label>
     <select id="asTopic"><option value="how rockets work (thrust, Newton's third law, staging)">How rockets work</option><option value="orbits and why satellites do not fall (orbital velocity, LEO, GEO)">Orbits &amp; satellites</option><option value="how an aeroplane flies (lift, drag, thrust, weight, aerofoil)">How planes fly</option><option value="types of rocket engines (solid, liquid, cryogenic, electric/ion)">Rocket engines</option><option value="how ISRO launches satellites (PSLV, GSLV, LVM3) and why launches are from Sriharikota">ISRO launch vehicles</option><option value="how Chandrayaan and Mangalyaan reached the Moon and Mars (transfer orbits, gravity assist)">Moon &amp; Mars missions</option><option value="spacecraft re-entry, heat shields and landing">Re-entry &amp; landing</option><option value="rocket equation and delta-v budget, explained with a simple example">Rocket equation</option><option value="drones and UAV basics: how multicopters and fixed-wing drones fly">Drones basics</option><option value="careers in aerospace in India after class 12: courses, exams, institutes (tell me to verify on official sites)">Careers after 12th</option></select>
@@ -575,6 +584,17 @@ input[type=range]{width:100%}
     <label class="l">Official ISRO and Indian space sites</label>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><a class="ib" target="_blank" rel="noopener" href="https://www.isro.gov.in">ISRO</a><a class="ib" target="_blank" rel="noopener" href="https://bhuvan.nrsc.gov.in">Bhuvan (India maps)</a><a class="ib" target="_blank" rel="noopener" href="https://www.inspace.gov.in">IN-SPACe</a><a class="ib" target="_blank" rel="noopener" href="https://www.iist.ac.in">IIST (space university)</a></div>
   </div>
+  <div id="as_ctry" hidden>
+    <p class="note">Satellites by country: active satellites now, launched in the last 12 months, and upcoming launches. Public catalogue data (CelesTrak and The Space Devs).</p>
+    <button class="ib" id="ctGo" style="width:100%">🔄 Load live data</button>
+    <div id="ctO" style="max-height:52vh;overflow:auto;font-size:13px;line-height:1.45;margin-top:8px"></div>
+  </div>
+  <div id="as_air" hidden>
+    <p class="note">Live aircraft and helicopters around you (ADS-B data from the OpenSky Network). Drones appear only if they broadcast ADS-B; most small drones do not. Your location stays on your phone.</p>
+    <button class="ib" id="arGo" style="width:100%">📡 Start radar</button>
+    <canvas id="arC" width="340" height="340" style="width:100%;max-width:420px;display:block;margin:8px auto;border-radius:50%;background:radial-gradient(circle,#06251b,#020a08)"></canvas>
+    <div id="arO" style="font-size:13px;line-height:1.45"></div>
+  </div>
   <div id="as_time" hidden>
     <div id="asTl" style="max-height:48vh;overflow:auto;font-size:14px;line-height:1.5"></div>
     <label class="l">Free official sources (open in browser)</label>
@@ -584,7 +604,7 @@ input[type=range]{width:100%}
     <div id="asPath" style="max-height:55vh;overflow:auto;font-size:14px;line-height:1.55"></div>
   </div>
   <p class="note" style="margin-top:10px">ℹ️ AI can make mistakes. Check important numbers with NASA/ISRO sites. For safety this lab teaches science, simulation and certified model-rocketry only, never fuel or explosive recipes.</p>
-  <div class="acts"><button class="ib" id="asBH">⚫ Black hole</button><button class="ib" id="asClose">Close</button></div>
+  <div class="acts"><button class="ib" id="asHub">🏠 Space Hub</button><button class="ib" id="asBH">⚫ Black hole</button><button class="ib" id="asClose">Close</button></div>
 </dialog>
 <dialog id="st">
   <h3>📚 અભ્યાસ (ગુજરાતી માધ્યમ)</h3>
@@ -801,7 +821,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'aivideo') return openAV();
   if (a === 'greet') return openGS();
   if (a === 'study') return openST();
-  if (a === 'aero') return openAS();
+  if (a === 'aero') return openHub();
   if (a === 'calc') return openKC();
   if (a === 'biz') return openBZ();
   if (a === 'story') return openSW();
@@ -2967,7 +2987,7 @@ $('#kcEmi').onclick = () => { const P = +$('#kcP').value, R = +$('#kcR').value /
 const AS = $('#as');
 function openAS(){ if (!AS.open) AS.showModal(); asTab('learn'); }
 $('#asClose').onclick = () => AS.close();
-function asTab(t){ ['learn','calc','sim','live','sky','globe','launch','solar','isro','time','path'].forEach(k => { $('#as_' + k).hidden = k !== t; }); document.querySelectorAll('#asTabs button').forEach(b => b.style.opacity = b.dataset.t === t ? 1 : .6); if (t === 'time') asFill(); if (t === 'isro') isroFill(); if (t === 'launch' && !window.lcDone) lcLoad(''); if (t !== 'sky') skyStop(); if (t === 'path') asFillPath(); }
+function asTab(t){ ['learn','calc','sim','live','sky','globe','launch','solar','isro','ctry','air','time','path'].forEach(k => { $('#as_' + k).hidden = k !== t; }); document.querySelectorAll('#asTabs button').forEach(b => b.style.opacity = b.dataset.t === t ? 1 : .6); if (t === 'time') asFill(); if (t === 'isro') isroFill(); if (t === 'launch' && !window.lcDone) lcLoad(''); if (t !== 'sky') skyStop(); if (t !== 'air') airStop(); if (t === 'path') asFillPath(); }
 document.querySelectorAll('#asTabs button').forEach(b => b.onclick = () => asTab(b.dataset.t));
 document.querySelectorAll('#as [data-as]').forEach(bt => bt.onclick = () => {
   const topic = $('#asTopic').value, k = bt.dataset.as, lt = window.langTail ? window.langTail() : '';
@@ -3310,6 +3330,20 @@ function syLoop(){
 (function(){
   const bh = document.getElementById('bh'), cv = document.getElementById('bhC'); let run = false, raf = 0, t0 = 0, parts = [];
   function end(){ if (!run) return; run = false; cancelAnimationFrame(raf); bh.style.opacity = 0; setTimeout(() => { bh.hidden = true; bh.style.opacity = 1; }, 1000); }
+  const bhImg = new Image(); bhImg.src = 'blackhole.jpg';
+  // Photo-real black hole (the picture) made live: slow camera push-in, swirling accretion streaks, pulsing glow, twinkling stars.
+  function bhImgFrame(x, W, H, t){
+    const iw = bhImg.naturalWidth, ih = bhImg.naturalHeight, hx = 424, hy = 985, hr = 143, ease = Math.min(1, t / 5.2), sc = Math.max(W / iw, H / ih) * (1 + .18 * ease), cx = W / 2, cy = H * .47;
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.globalAlpha = Math.min(1, t / .8); x.drawImage(bhImg, cx - hx * sc, cy - hy * sc, iw * sc, ih * sc); x.globalAlpha = 1;
+    const R = hr * sc; x.save(); x.beginPath(); x.rect(0, 0, W, H); x.moveTo(cx + R * 1.03, cy); x.arc(cx, cy, R * 1.03, 0, Math.PI * 2, false); x.clip('evenodd');
+    x.globalCompositeOperation = 'lighter'; x.lineCap = 'round'; const rot = -.43;
+    for (let k = 0; k < 34; k++) { const f = k / 33, r = R * (1.3 + f * 3.4), sp = 22 * Math.pow(1.6 / (1.3 + f * 3.4), 1.5), a = (.018 + (1 - f) * .05) * Math.min(1, t / 1.2);
+      const gr = x.createLinearGradient(cx - r, cy, cx + r, cy); gr.addColorStop(0, 'rgba(255,225,170,' + a.toFixed(3) + ')'); gr.addColorStop(.6, 'rgba(255,150,60,' + (a * .8).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(160,60,20,' + (a * .3).toFixed(3) + ')');
+      x.strokeStyle = gr; x.lineWidth = R * (.03 + f * .03); x.setLineDash([r * .18, r * .05, r * .32, r * .08, r * .1, r * .06]); x.lineDashOffset = -t * sp * R * .06;
+      x.save(); x.translate(cx, cy); x.rotate(rot); x.beginPath(); x.ellipse(0, 0, r, r * .27, 0, 0, 7); x.stroke(); x.restore(); }
+    x.setLineDash([]); const pul = .5 + .5 * Math.sin(t * 2.2), gl = x.createRadialGradient(cx, cy, R * .98, cx, cy, R * 1.55); gl.addColorStop(0, 'rgba(255,190,110,' + (.16 + pul * .1).toFixed(3) + ')'); gl.addColorStop(1, 'rgba(255,120,30,0)'); x.fillStyle = gl; x.fillRect(0, 0, W, H); x.restore();
+    for (let i = 0; i < 40; i++) { const sx = (Math.sin(i * 91.7) * .5 + .5) * W, sy = (Math.sin(i * 37.1 + 3) * .5 + .5) * H, tw = Math.max(0, Math.sin(t * (1 + i % 5 * .6) + i)); x.fillStyle = 'rgba(255,255,255,' + (tw * .7).toFixed(3) + ')'; x.fillRect(sx, sy, 1.6, 1.6); }
+    x.globalCompositeOperation = 'source-over'; }
   window.playBlackHole = function(force){
     try { if (!force && sessionStorage.getItem('nq_bh')) return; sessionStorage.setItem('nq_bh', '1'); } catch (e) {}
     if (!force && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -3319,6 +3353,7 @@ function syLoop(){
     const stars = []; for (let i = 0; i < 160; i++) stars.push([Math.random(), Math.random(), Math.random()]);
     $('#bhT').style.opacity = 0; $('#bhS').style.opacity = 0; setTimeout(() => { $('#bhT').style.opacity = 1; }, 1800); setTimeout(() => { $('#bhS').style.opacity = .9; }, 2600);
     const frame = now => { if (!run) return; const t = (now - t0) / 1000, R = base * (.75 + Math.min(1, t / 3) * .25), tilt = .26;
+      if (bhImg.naturalWidth) { bhImgFrame(x, W, H, t); if (t > 5.2) end(); else raf = requestAnimationFrame(frame); return; }
       x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
       stars.forEach(q => { const dx = q[0] * W - cx, dy = q[1] * H - cy, d = Math.hypot(dx, dy) + 1, bend = 1 + (R * 1.6) / d * 1.2; x.fillStyle = 'rgba(255,255,255,' + (.25 + q[2] * .6) + ')'; x.fillRect(cx + dx * bend, cy + dy * bend, 1.3, 1.3); });
       const halo = x.createRadialGradient(cx, cy, R * .9, cx, cy, R * 5); halo.addColorStop(0, 'rgba(255,150,60,.35)'); halo.addColorStop(.35, 'rgba(160,60,20,.12)'); halo.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = halo; x.fillRect(0, 0, W, H);
@@ -3366,6 +3401,59 @@ $('#isQuiz').onclick = () => { const lt = window.langTail ? window.langTail() : 
 $('#isLaunch').onclick = () => { asTab('launch'); lcLoad('Indian Space Research Organization'); };
 $('#isGlobe').onclick = () => { glIndia = true; $('#glIn').textContent = '🇮🇳 India: ON'; asTab('globe'); $('#glOpen').click(); };
 $('#isShare').onclick = async () => { const t = 'Did you know? India\'s Chandrayaan-3 landed near the Moon\'s south pole on 23 August 2023, and Mangalyaan reached Mars on its first attempt. Explore live satellites, planets and ISRO missions for free in NAIQORA: ' + location.href.split('#')[0]; try { if (navigator.share) await navigator.share({text: t}); else { await navigator.clipboard.writeText(t); alert('Copied. Paste it in WhatsApp.'); } } catch (e) {} };
+
+// ======== 🚀 Space Hub (home of all space tools) ========
+const HUB = $('#hub');
+const HUB_ITEMS = [['🌍', '3D Globe', 'Real satellites on Earth', 'globe', '#2f6fd0'], ['🪐', 'Solar System', 'Planets, moons, orbiters', 'solar', '#c1583a'], ['📡', 'Sky Tracker', 'What is above you now', 'sky', '#14a37f'], ['✈', 'Air Traffic', 'Planes & helicopters live', 'air', '#0c8ec9'],
+  ['🏳', 'Countries', 'Satellites by country', 'ctry', '#7a4be0'], ['🗓', 'Launches', 'Upcoming rockets', 'launch', '#d97706'], ['🇮🇳', 'ISRO Hub', 'India\'s space story', 'isro', '#ff9933'], ['🎓', 'Learn & Calc', 'AI tutor, calculators', 'learn', '#16a34a'],
+  ['🎯', 'Launch Sim', 'Fire your own rocket', 'sim', '#dc2626'], ['⚫', 'Black Hole', 'Watch it spin', 'bh', '#111827']];
+$('#hubG').innerHTML = HUB_ITEMS.map((h, i) => '<button data-h="' + i + '" style="all:unset;cursor:pointer;box-sizing:border-box;padding:14px 12px;border-radius:16px;background:linear-gradient(145deg,' + h[4] + '55,#0b1022 70%);border:1px solid ' + h[4] + '88;box-shadow:0 0 18px ' + h[4] + '33;min-height:98px;display:flex;flex-direction:column;gap:3px"><span style="font-size:30px">' + h[0] + '</span><b style="font-size:15px">' + h[1] + '</b><span style="font-size:12px;opacity:.75">' + h[2] + '</span></button>').join('');
+function openHub(){ if (!HUB.open) HUB.showModal(); hubRun = true; hubLoop(); }
+function hubGo(t){ hubRun = false; HUB.close(); if (t === 'bh') { window.playBlackHole(true); return; } if (!AS.open) AS.showModal(); asTab(t); }
+document.querySelectorAll('#hubG [data-h]').forEach(b => b.onclick = () => hubGo(HUB_ITEMS[+b.dataset.h][3]));
+$('#hubX').onclick = () => { hubRun = false; HUB.close(); }; HUB.addEventListener('close', () => { hubRun = false; });
+$('#hubLang').onclick = () => { hubRun = false; HUB.close(); const d = document.getElementById('dlg'); if (d && !d.open) d.showModal(); setTimeout(() => { const u = document.getElementById('uilang'); if (u) { u.scrollIntoView({block: 'center'}); u.focus(); } }, 150); };
+$('#asHub').onclick = () => { AS.close(); openHub(); };
+let hubRun = false; function hubLoop(){ if (!hubRun) return; const c = $('#hubC'), dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; } const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const t = performance.now() / 1000;
+  const g = x.createRadialGradient(W * .8, H * .1, 10, W * .5, H * .5, Math.max(W, H)); g.addColorStop(0, '#1b1450'); g.addColorStop(.5, '#070a1e'); g.addColorStop(1, '#02030a'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 120; i++) { const sx = (Math.sin(i * 91.7) * .5 + .5) * W, sy = (((Math.sin(i * 37.1 + 3) * .5 + .5) * H + t * (3 + i % 5)) % H), tw = .35 + .65 * Math.abs(Math.sin(t * (.6 + i % 7 * .2) + i)); x.fillStyle = 'rgba(255,255,255,' + tw * .8 + ')'; x.fillRect(sx, sy, 1.4, 1.4); }
+  const ph = (t * .12) % 1; x.strokeStyle = 'rgba(255,255,255,' + (1 - ph) * .7 + ')'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(W * (.1 + ph * .8), H * (.05 + ph * .3)); x.lineTo(W * (.1 + ph * .8) - 40, H * (.05 + ph * .3) - 18); x.stroke();
+  requestAnimationFrame(hubLoop); }
+
+// ======== 🏳 Countries: satellites by country (active, launched in 12 months, upcoming) ========
+const CT_NAME = {US: ['United States', '🇺🇸'], CIS: ['Russia / CIS', '🇷🇺'], PRC: ['China', '🇨🇳'], IND: ['India', '🇮🇳'], JPN: ['Japan', '🇯🇵'], UK: ['United Kingdom', '🇬🇧'], FR: ['France', '🇫🇷'], GER: ['Germany', '🇩🇪'], CA: ['Canada', '🇨🇦'], ITAL: ['Italy', '🇮🇹'], SKOR: ['South Korea', '🇰🇷'], ISRA: ['Israel', '🇮🇱'], UAE: ['United Arab Emirates', '🇦🇪'], TURK: ['Turkey', '🇹🇷'], BRAZ: ['Brazil', '🇧🇷'], AUS: ['Australia', '🇦🇺'], SPN: ['Spain', '🇪🇸'], LUXE: ['Luxembourg', '🇱🇺'], NETH: ['Netherlands', '🇳🇱'], SWED: ['Sweden', '🇸🇪'], NOR: ['Norway', '🇳🇴'], SING: ['Singapore', '🇸🇬'], THAI: ['Thailand', '🇹🇭'], INDO: ['Indonesia', '🇮🇩'], ARGN: ['Argentina', '🇦🇷'], MEX: ['Mexico', '🇲🇽'], EGYP: ['Egypt', '🇪🇬'], SAUD: ['Saudi Arabia', '🇸🇦'], PAKI: ['Pakistan', '🇵🇰'], ROC: ['Taiwan', '🇹🇼'], VTNM: ['Vietnam', '🇻🇳'], NIG: ['Nigeria', '🇳🇬'], IRAN: ['Iran', '🇮🇷'], NKOR: ['North Korea', '🇰🇵'], DEN: ['Denmark', '🇩🇰'], FIN: ['Finland', '🇫🇮'], POL: ['Poland', '🇵🇱'], UKR: ['Ukraine', '🇺🇦'], KAZ: ['Kazakhstan', '🇰🇿'], MALA: ['Malaysia', '🇲🇾'], CHLE: ['Chile', '🇨🇱'], PER: ['Peru', '🇵🇪'], COL: ['Colombia', '🇨🇴'], SAFR: ['South Africa', '🇿🇦'], NZ: ['New Zealand', '🇳🇿'], BEL: ['Belgium', '🇧🇪'], AUST: ['Austria', '🇦🇹'], SWTZ: ['Switzerland', '🇨🇭'], GREC: ['Greece', '🇬🇷'], POR: ['Portugal', '🇵🇹'], HUN: ['Hungary', '🇭🇺'], CZCH: ['Czechia', '🇨🇿'], ESA: ['European Space Agency', '🇪🇺'], EUTE: ['Eutelsat (Europe)', '🇪🇺'], EUME: ['EUMETSAT (Europe)', '🇪🇺'], SES: ['SES (Luxembourg)', '🇱🇺'], ISS: ['International Space Station', '🌐'], NATO: ['NATO', '🌐'], AB: ['Arab Satellite Org.', '🌐'], ITSO: ['Intelsat (international)', '🌐'], IRID: ['Iridium (USA)', '🇺🇸'], ORB: ['ORBCOMM (USA)', '🇺🇸'], GLOB: ['Globalstar (USA)', '🇺🇸'], O3B: ['O3b/SES', '🌐'], ASRA: ['Austria', '🇦🇹'], ABS: ['Asia Broadcast Satellite', '🌐'], ARGN2: ['Argentina', '🇦🇷'], CHBZ: ['China / Brazil', '🇨🇳'], STCT: ['Singapore / Taiwan', '🌐'], SGJP: ['Singapore / Japan', '🌐'], TMMC: ['Turkmenistan / Monaco', '🌐'], USBZ: ['USA / Brazil', '🌐']};
+const CT_LL = {USA: 'United States', IND: 'India', CHN: 'China', RUS: 'Russia / CIS', JPN: 'Japan', FRA: 'France', GBR: 'United Kingdom', NZL: 'New Zealand', KOR: 'South Korea', ISR: 'Israel', IRN: 'Iran', PRK: 'North Korea', AUS: 'Australia', DEU: 'Germany', ITA: 'Italy', CAN: 'Canada', BRA: 'Brazil', UKR: 'Ukraine', ESP: 'Spain', KAZ: 'Kazakhstan', ARE: 'United Arab Emirates', TUR: 'Turkey'};
+function ctNameOf(code){ const c = CT_NAME[code]; return c ? c[0] : code; }
+$('#ctGo').onclick = async () => { const o = $('#ctO'), esc5 = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); o.textContent = 'Loading…';
+  try {
+    const r = await fetch('https://celestrak.org/satcat/records.php?GROUP=active&FORMAT=json'); if (!r.ok) throw new Error('satcat ' + r.status); const J = await r.json(), rows = {}, cut = Date.now() - 365 * 864e5; let total = 0;
+    J.forEach(q2 => { if (q2.OBJECT_TYPE && q2.OBJECT_TYPE !== 'PAY') return; const n = ctNameOf(q2.OWNER || '?'), e = rows[n] || (rows[n] = {n, f: (CT_NAME[q2.OWNER] || ['', '🌐'])[1], act: 0, yr: 0, up: []}); e.act++; total++; if (q2.LAUNCH_DATE && Date.parse(q2.LAUNCH_DATE) > cut) e.yr++; });
+    let upErr = false; try { const r2 = await fetch('https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=40'); if (!r2.ok) throw 0; const U = (await r2.json()).results || [];
+      U.forEach(l => { const cc = l.launch_service_provider && l.launch_service_provider.country_code, n = CT_LL[cc] || cc || 'Other', k = Object.keys(rows).find(z => z === n) || n; const e = rows[k] || (rows[k] = {n: k, f: '🌐', act: 0, yr: 0, up: []}); e.up.push(l); }); } catch (e) { upErr = true; }
+    const list = Object.values(rows).sort((a, b) => b.act - a.act || b.up.length - a.up.length);
+    o.innerHTML = '<div class="note">' + total.toLocaleString() + ' active satellites in the public catalogue · ' + list.length + ' owners/countries' + (upErr ? ' · upcoming launches could not load (free limit), try again later' : '') + '</div><table style="width:100%;border-collapse:collapse"><tr style="opacity:.7"><td>Country</td><td align="right">Active</td><td align="right">Last 12 mo</td><td align="right">Upcoming</td></tr>' +
+      list.map((e, i) => '<tr data-i="' + i + '" style="border-top:1px solid var(--line);cursor:pointer"><td>' + e.f + ' ' + esc5(e.n) + '</td><td align="right"><b>' + e.act.toLocaleString() + '</b></td><td align="right">' + e.yr.toLocaleString() + '</td><td align="right">' + e.up.length + '</td></tr><tr id="ctd' + i + '" hidden><td colspan="4" style="opacity:.85;padding:4px 0 8px">' + (e.up.length ? e.up.slice(0, 6).map(l => '🚀 ' + esc5(l.name) + ' · ' + (l.net ? new Date(l.net).toLocaleDateString() : 'TBD')).join('<br>') : 'No launches in the next list.') + '</td></tr>').join('') + '</table><div class="note">Active = working satellites. A satellite is counted under its registered owner. Starlink counts under United States. Secret military satellites are not in public data.</div>';
+    o.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => { const d = document.getElementById('ctd' + tr.dataset.i); d.hidden = !d.hidden; });
+  } catch (e) { o.innerHTML = 'Could not load (needs internet; free services limit requests). Try again later.'; } };
+
+// ======== ✈ Air traffic radar (OpenSky ADS-B) ========
+let arTimer = null, arPos = null, arList = [];
+function airStop(){ if (arTimer) { clearInterval(arTimer); arTimer = null; } }
+AS.addEventListener('close', airStop);
+const AR_CAT = {0: 'Aircraft', 1: 'Aircraft', 2: 'Light aircraft', 3: 'Small aircraft', 4: 'Large aircraft', 5: 'Heavy aircraft', 6: 'Heavy aircraft', 7: 'High performance', 8: 'Helicopter', 9: 'Glider', 10: 'Balloon', 11: 'Skydiver', 12: 'Ultralight', 14: 'Drone / UAV', 15: 'Space vehicle'};
+async function arFetch(){ const o = $('#arO'), c = $('#arC'), x = c.getContext('2d'), RK = 100, dLat = RK / 111, dLon = RK / (111 * Math.cos(arPos.lat * Math.PI / 180));
+  try { const r = await fetch('https://opensky-network.org/api/states/all?extended=1&lamin=' + (arPos.lat - dLat) + '&lamax=' + (arPos.lat + dLat) + '&lomin=' + (arPos.lon - dLon) + '&lomax=' + (arPos.lon + dLon)); if (!r.ok) throw new Error(r.status === 429 ? 'free limit reached, wait a few minutes' : 'error ' + r.status); const j = await r.json();
+    arList = (j.states || []).filter(a => a[5] != null && a[6] != null).map(a => ({id: a[0], call: (a[1] || '').trim() || a[0], ctry: a[2], lon: a[5], lat: a[6], alt: a[7] != null ? a[7] : a[13], gnd: a[8], v: a[9], trk: a[10] || 0, vr: a[11], cat: a[17] || 0, dx: (a[5] - arPos.lon) * 111 * Math.cos(arPos.lat * Math.PI / 180), dy: (a[6] - arPos.lat) * 111})).map(a => (a.d = Math.hypot(a.dx, a.dy), a)).sort((a, b) => a.d - b.d); arDraw(); }
+  catch (e) { o.textContent = 'Could not load aircraft: ' + (e.message || e) + '. Needs internet.'; } }
+function arDraw(){ const c = $('#arC'), x = c.getContext('2d'), W = c.width, cx = W / 2, R = W / 2 - 6, RK = 100; x.clearRect(0, 0, W, W); x.strokeStyle = 'rgba(80,255,170,.25)'; x.lineWidth = 1; [.25, .5, .75, 1].forEach(f => { x.beginPath(); x.arc(cx, cx, R * f, 0, 7); x.stroke(); }); x.beginPath(); x.moveTo(cx, cx - R); x.lineTo(cx, cx + R); x.moveTo(cx - R, cx); x.lineTo(cx + R, cx); x.stroke();
+  x.fillStyle = 'rgba(160,255,200,.6)'; x.font = '10px sans-serif'; x.fillText('25', cx + 3, cx - R * .25); x.fillText('50', cx + 3, cx - R * .5); x.fillText('100 km', cx + 3, cx - R * .98); x.fillText('N', cx - 3, 12);
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cx, 3, 0, 7); x.fill();
+  arList.forEach((a, i) => { if (a.d > RK) return; const px = cx + a.dx / RK * R, py = cx - a.dy / RK * R, th = a.trk * Math.PI / 180, col = a.cat === 8 ? '#ffb347' : a.cat === 14 ? '#ff4d6d' : a.gnd ? '#7a8b99' : '#7dffb0'; x.save(); x.translate(px, py); x.rotate(th); x.fillStyle = col; x.beginPath(); x.moveTo(0, -6); x.lineTo(4, 5); x.lineTo(0, 3); x.lineTo(-4, 5); x.closePath(); x.fill(); x.restore(); if (i < 14) { x.fillStyle = col; x.font = '9px sans-serif'; x.fillText(a.call, px + 6, py + 3); } });
+  const esc6 = t => String(t == null ? '' : t).replace(/[&<>"]/g, c2 => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c2])); const heli = arList.filter(a => a.cat === 8).length, uav = arList.filter(a => a.cat === 14).length, air = arList.filter(a => !a.gnd).length;
+  $('#arO').innerHTML = '<b>' + air + ' flying</b> · ' + arList.length + ' total in 100 km · 🚁 ' + heli + ' helicopters · 🛸 ' + uav + ' drones broadcasting<br><span style="opacity:.7">Updated ' + new Date().toLocaleTimeString() + ' · refreshes every 20 s</span><br>' + arList.slice(0, 10).map(a => '<div style="border-top:1px solid var(--line);padding:3px 0">' + (a.cat === 8 ? '🚁' : a.cat === 14 ? '🛸' : '✈') + ' <b>' + esc6(a.call) + '</b> · ' + esc6(a.ctry) + ' · ' + a.d.toFixed(0) + ' km · ' + (a.gnd ? 'on ground' : (a.alt != null ? Math.round(a.alt * 3.281).toLocaleString() + ' ft' : '?') + ' · ' + (a.v != null ? Math.round(a.v * 3.6) + ' km/h' : '?') + ' · heading ' + Math.round(a.trk) + '°') + ' · ' + (AR_CAT[a.cat] || 'Aircraft') + '</div>').join('') || 'No aircraft in range right now.'; }
+$('#arGo').onclick = async () => { airStop(); $('#arO').textContent = '📍 Getting your location…';
+  try { const pos = await new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, {timeout: 15000, maximumAge: 600000}) : no(new Error('geo'))); arPos = {lat: pos.coords.latitude, lon: pos.coords.longitude}; $('#arO').textContent = '📡 Scanning…'; await arFetch(); arTimer = setInterval(arFetch, 20000); }
+  catch (e) { $('#arO').textContent = 'Could not start: allow location permission and check internet.'; } };
 const AS_TL = [
   ['1957', 'Sputnik 1 (USSR), the first artificial satellite, 4 October.'],
   ['1961', 'Yuri Gagarin becomes the first human in space, 12 April.'],
@@ -3843,8 +3931,8 @@ const NQ_LANGS = [["en","English","English"],["gu","ગુજરાતી","Guja
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const HAS_GU = /[઀-૿]/;
   let LANG = ls.get('naiqora_lang');
-  // New visitors start in English. People who already used the app (they have a saved name) keep Gujarati.
-  if (!LANG) { LANG = ls.get('naiqora_name') ? 'gu' : 'en'; ls.set('naiqora_lang', LANG); }
+  // The whole app starts in English for everyone. The chosen language is remembered only after the person picks one.
+  if (!LANG || !ls.get('naiqora_lang_set')) { LANG = 'en'; ls.set('naiqora_lang', LANG); }
   const LNAME = c => { const f = NQ_LANGS.find(x => x[0] === c); return f ? f[2] : 'English'; };
   window.UILANG = () => LANG;
   window.langName = () => LNAME(LANG);
@@ -3886,10 +3974,10 @@ const NQ_LANGS = [["en","English","English"],["gu","ગુજરાતી","Guja
     const orig = (n.__out !== undefined && v === n.__out) ? n.__gu : v;
     const gu = HAS_GU.test(orig);
     // English words of the app itself (Settings, Close, AI Chat...) are translated too when a world language is chosen
-    const enOK = !gu && LANG !== 'en' && LANG !== 'gu' && /[a-z]{2}/.test(orig) && orig.length <= 90 && !p.closest(NOEN);
+    const enOK = !gu && LANG !== 'en' && /[a-z]{2}/.test(orig) && orig.length <= 180 && !p.closest(NOEN);
     if (!gu && !enOK) { if (n.__out !== undefined && v === n.__out && orig !== v) n.nodeValue = orig; n.__gu = undefined; n.__out = undefined; return; }
     n.__gu = orig;
-    const out = LANG === 'gu' ? orig : enOK ? orig.replace(orig.trim(), () => tgt(orig.trim())) : (exactOnly(p) ? trExact(orig) : trStr(orig));
+    const out = (LANG === 'gu' && gu) ? orig : enOK ? orig.replace(orig.trim(), () => tgt(orig.trim())) : (exactOnly(p) ? trExact(orig) : trStr(orig));
     n.__out = out;
     if (out !== v) n.nodeValue = out;
   }
@@ -3901,10 +3989,10 @@ const NQ_LANGS = [["en","English","English"],["gu","ગુજરાતી","Guja
       const ko = '__o_' + a, kt = '__t_' + a;
       const orig = (e[ko] !== undefined && v === e[kt]) ? e[ko] : v;
       const gu = HAS_GU.test(orig);
-      const enOK = !gu && LANG !== 'en' && LANG !== 'gu' && /[a-z]{2}/.test(orig) && orig.length <= 90 && a !== 'alt';
+      const enOK = !gu && LANG !== 'en' && /[a-z]{2}/.test(orig) && orig.length <= 180 && a !== 'alt';
       if (!gu && !enOK) { if (e[ko] !== undefined && v === e[kt] && orig !== v) e.setAttribute(a, orig); e[ko] = undefined; e[kt] = undefined; return; }
       e[ko] = orig;
-      const out = LANG === 'gu' ? orig : enOK ? tgt(orig.trim()) : trStr(orig);
+      const out = (LANG === 'gu' && gu) ? orig : enOK ? tgt(orig.trim()) : trStr(orig);
       e[kt] = out;
       if (out !== v) e.setAttribute(a, out);
     });
@@ -3965,7 +4053,7 @@ const NQ_LANGS = [["en","English","English"],["gu","ગુજરાતી","Guja
   const RTL = ['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'ug', 'yi', 'dv'];
   function setLang(c) {
     if (!NQ_LANGS.some(x => x[0] === c)) c = 'en';
-    LANG = c; ls.set('naiqora_lang', c); loadTR(); pending.clear(); fails = 0;
+    LANG = c; ls.set('naiqora_lang', c); ls.set('naiqora_lang_set', '1'); loadTR(); pending.clear(); fails = 0;
     document.documentElement.lang = c; document.documentElement.dir = RTL.includes(c) ? 'rtl' : 'ltr';
     ['uilang', 'uilang2'].forEach(id => { const s = document.getElementById(id); if (s) s.value = c; });
     walk(document.body);
