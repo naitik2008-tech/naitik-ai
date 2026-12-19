@@ -523,7 +523,7 @@ input[type=range]{width:100%}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · ISRO</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 50 · ✈ planes + 4K/8K</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 51 · ✈ planes + 4K/8K</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -3466,15 +3466,22 @@ $('#ctGo').onclick = async () => { const o = $('#ctO'), esc5 = t => String(t == 
     o.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => { const d = document.getElementById('ctd' + tr.dataset.i); d.hidden = !d.hidden; });
   } catch (e) { o.innerHTML = 'Could not load (needs internet; free services limit requests). Try again later.'; } };
 
+
+// ---- backup live-aircraft sources (free, no key): adsb.lol and airplanes.live ----
+const AD_SRC = ['https://api.adsb.lol/v2/point/', 'https://api.airplanes.live/v2/point/'];
+function adNorm(a){ const c = a.category || '', gnd = a.alt_baro === 'ground'; return {id: a.hex, call: (a.flight || '').trim() || a.r || a.hex, ctry: a.r || a.t || '', lon: a.lon, lat: a.lat, alt: gnd ? 0 : (typeof a.alt_baro === 'number' ? a.alt_baro / 3.281 : (a.alt_geom != null ? a.alt_geom / 3.281 : null)), gnd, v: a.gs != null ? a.gs * 0.5144 : null, trk: a.track || 0, vr: a.baro_rate, cat: c === 'A7' ? 8 : (c === 'B6' ? 14 : c === 'A5' ? 5 : c === 'A1' ? 2 : 0)}; }
+async function adPoint(lat, lon, nm){ let err = null; for (const base of AD_SRC) { try { const r = await fetch(base + lat.toFixed(3) + '/' + lon.toFixed(3) + '/' + Math.min(250, Math.round(nm))); if (!r.ok) throw new Error('error ' + r.status); const j = await r.json(); return (j.ac || j.aircraft || []).filter(a => a.lat != null && a.lon != null).map(adNorm); } catch (e) { err = e; } } throw err || new Error('no source'); }
 // ======== ✈ Air traffic radar (OpenSky ADS-B) ========
 let arTimer = null, arPos = null, arList = [];
 function airStop(){ if (arTimer) { clearInterval(arTimer); arTimer = null; } }
 AS.addEventListener('close', airStop);
 const AR_CAT = {0: 'Aircraft', 1: 'Aircraft', 2: 'Light aircraft', 3: 'Small aircraft', 4: 'Large aircraft', 5: 'Heavy aircraft', 6: 'Heavy aircraft', 7: 'High performance', 8: 'Helicopter', 9: 'Glider', 10: 'Balloon', 11: 'Skydiver', 12: 'Ultralight', 14: 'Drone / UAV', 15: 'Space vehicle'};
-async function arFetch(){ const o = $('#arO'), c = $('#arC'), x = c.getContext('2d'), RK = 100, dLat = RK / 111, dLon = RK / (111 * Math.cos(arPos.lat * Math.PI / 180));
-  try { const r = await fetch('https://opensky-network.org/api/states/all?extended=1&lamin=' + (arPos.lat - dLat) + '&lamax=' + (arPos.lat + dLat) + '&lomin=' + (arPos.lon - dLon) + '&lomax=' + (arPos.lon + dLon)); if (!r.ok) throw new Error(r.status === 429 ? 'free limit reached, wait a few minutes' : 'error ' + r.status); const j = await r.json();
-    arList = (j.states || []).filter(a => a[5] != null && a[6] != null).map(a => ({id: a[0], call: (a[1] || '').trim() || a[0], ctry: a[2], lon: a[5], lat: a[6], alt: a[7] != null ? a[7] : a[13], gnd: a[8], v: a[9], trk: a[10] || 0, vr: a[11], cat: a[17] || 0, dx: (a[5] - arPos.lon) * 111 * Math.cos(arPos.lat * Math.PI / 180), dy: (a[6] - arPos.lat) * 111})).map(a => (a.d = Math.hypot(a.dx, a.dy), a)).sort((a, b) => a.d - b.d); arDraw(); }
-  catch (e) { o.textContent = 'Could not load aircraft: ' + (e.message || e) + '. Needs internet.'; } }
+async function arFetch(){ const o = $('#arO'), RK = 100, dLat = RK / 111, dLon = RK / (111 * Math.cos(arPos.lat * Math.PI / 180)); let L = null, why = '';
+  try { const r = await fetch('https://opensky-network.org/api/states/all?extended=1&lamin=' + (arPos.lat - dLat) + '&lamax=' + (arPos.lat + dLat) + '&lomin=' + (arPos.lon - dLon) + '&lomax=' + (arPos.lon + dLon)); if (!r.ok) throw new Error('error ' + r.status); const j = await r.json();
+    L = (j.states || []).filter(a => a[5] != null && a[6] != null).map(a => ({id: a[0], call: (a[1] || '').trim() || a[0], ctry: a[2], lon: a[5], lat: a[6], alt: a[7] != null ? a[7] : a[13], gnd: a[8], v: a[9], trk: a[10] || 0, vr: a[11], cat: a[17] || 0})); } catch (e) { why = e.message || String(e); }
+  if (!L || !L.length) { try { const B = await adPoint(arPos.lat, arPos.lon, RK / 1.852 + 2); if (B.length || !L) L = B; } catch (e) { if (!L) why += ' / ' + (e.message || e); } }
+  if (!L) { o.textContent = 'Could not load aircraft (' + why + '). Check internet and try again in a minute.'; return; }
+  arList = L.map(a => ({...a, dx: (a.lon - arPos.lon) * 111 * Math.cos(arPos.lat * Math.PI / 180), dy: (a.lat - arPos.lat) * 111})).map(a => (a.d = Math.hypot(a.dx, a.dy), a)).sort((a, b) => a.d - b.d); arDraw(); }
 function arDraw(){ const c = $('#arC'), x = c.getContext('2d'), W = c.width, cx = W / 2, R = W / 2 - 6, RK = 100; x.clearRect(0, 0, W, W); x.strokeStyle = 'rgba(80,255,170,.25)'; x.lineWidth = 1; [.25, .5, .75, 1].forEach(f => { x.beginPath(); x.arc(cx, cx, R * f, 0, 7); x.stroke(); }); x.beginPath(); x.moveTo(cx, cx - R); x.lineTo(cx, cx + R); x.moveTo(cx - R, cx); x.lineTo(cx + R, cx); x.stroke();
   x.fillStyle = 'rgba(160,255,200,.6)'; x.font = '10px sans-serif'; x.fillText('25', cx + 3, cx - R * .25); x.fillText('50', cx + 3, cx - R * .5); x.fillText('100 km', cx + 3, cx - R * .98); x.fillText('N', cx - 3, 12);
   x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cx, 3, 0, 7); x.fill();
@@ -3495,7 +3502,10 @@ async function airFetchWorld(){ if (glAirBusy) return; glAirBusy = true; glAirMs
   try { const r = await fetch('https://opensky-network.org/api/states/all?extended=1'); if (!r.ok) throw new Error(r.status === 429 ? 'free limit reached, try again in a few minutes' : 'error ' + r.status); const j = await r.json();
     glAir = (j.states || []).filter(a => a[5] != null && a[6] != null && !a[8]).map(a => ({id: a[0], call: (a[1] || '').trim() || a[0], ctry: a[2], lon: a[5], lat: a[6], alt: a[7] != null ? a[7] : (a[13] || 0), v: a[9], trk: a[10] || 0, vr: a[11], cat: a[17] || 0}));
     glPos = glAir.map(a => ({n: a.id, lat: a.lat, lon: a.lon, alt: (a.alt || 0) / 1000, s: a})); glAirMsg = 'updated ' + new Date().toLocaleTimeString(); }
-  catch (e) { glAirMsg = 'could not load: ' + (e.message || e); } glAirBusy = false; }
+  catch (e) { glAirMsg = 'backup source…';
+    try { const H = [[28.6,77.2],[51.5,-0.5],[50,8.6],[40.6,-73.8],[34,-118.4],[33.9,-84.4],[25.2,55.4],[1.35,103.9],[35.5,139.8],[-33.9,151.2],[-23.5,-46.6],[-26.1,28.2],[55.9,37.4],[19.4,72.9],[22.3,114.2],[41,29],[30,31]], seen = {}; glAir = [];
+      for (const h of H) { if (!glRun || glMode !== 'air') break; try { (await adPoint(h[0], h[1], 250)).forEach(a => { if (!a.gnd && !seen[a.id]) { seen[a.id] = 1; glAir.push(a); } }); } catch (e2) {} glPos = glAir.map(a => ({n: a.id, lat: a.lat, lon: a.lon, alt: (a.alt || 0) / 1000, s: a})); await new Promise(r => setTimeout(r, 1100)); }
+      glAirMsg = glAir.length ? 'backup source (busy regions)' : 'could not load: ' + (e.message || e); } catch (e3) { glAirMsg = 'could not load: ' + (e.message || e); } } glAirBusy = false; }
 function airSelect(a){ glAirSel = a; glSel = {name: a.id}; glTrail = []; glAirInfo = {loading: true, id: a.id}; const call = encodeURIComponent(a.call), id = a.id;
   Promise.all([fetch('https://api.adsbdb.com/v0/aircraft/' + id).then(r => r.json()).catch(() => null), fetch('https://api.adsbdb.com/v0/callsign/' + call).then(r => r.json()).catch(() => null)]).then(([ac, cs]) => {
     if (!glAirSel || glAirSel.id !== id) return; const i = {id}, A = ac && ac.response && ac.response.aircraft, F = cs && cs.response && cs.response.flightroute;
