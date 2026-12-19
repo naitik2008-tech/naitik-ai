@@ -561,6 +561,7 @@ input[type=range]{width:100%}
   </div>
   <div id="as_sky" hidden>
     <p class="note">See which satellites (ISS, bright satellites) are above you right now, and when the ISS passes next. Your location stays on this phone and is never sent to us.</p>
+    <label class="l">📍 My place</label><select class="nqLoc" style="width:100%;margin-bottom:6px"></select>
     <button class="ib" id="skyGo" style="width:100%">📡 Start tracking</button>
     <div id="skyO" style="font-size:14px;line-height:1.5;margin-top:8px"></div>
   </div>
@@ -591,6 +592,7 @@ input[type=range]{width:100%}
   </div>
   <div id="as_air" hidden>
     <p class="note">Live aircraft and helicopters around you (ADS-B data from the OpenSky Network). Drones appear only if they broadcast ADS-B; most small drones do not. Your location stays on your phone.</p>
+    <label class="l">📍 My place</label><select class="nqLoc" style="width:100%;margin-bottom:6px"></select>
     <button class="ib" id="arGo" style="width:100%">📡 Start radar</button>
     <canvas id="arC" width="340" height="340" style="width:100%;max-width:420px;display:block;margin:8px auto;border-radius:50%;background:radial-gradient(circle,#06251b,#020a08)"></canvas>
     <div id="arO" style="font-size:13px;line-height:1.45"></div>
@@ -3077,16 +3079,32 @@ function skyDraw(){
     h += '<br><b>Next good ISS pass (above 10°):</b> ' + (skyIssNext ? skyIssNext.toLocaleString() : 'not in the next 36 hours'); }
   $('#skyO').innerHTML = h + '<div class="note">Computed from public orbit data (CelesTrak). Positions are accurate to a few km. Whether you can actually see a satellite also needs a dark sky and sunlight on it.</div>';
 }
-let skyIssNext = null;
+
+// ---- shared location helper: GPS if allowed, otherwise a city you choose (works even when location permission is blocked) ----
+const NQ_CITIES = [['Ahmedabad', 23.03, 72.58], ['Surat', 21.17, 72.83], ['Vadodara', 22.31, 73.18], ['Rajkot', 22.30, 70.80], ['Gandhinagar', 23.22, 72.65], ['Bhavnagar', 21.76, 72.15], ['Mumbai', 19.08, 72.88], ['Pune', 18.52, 73.86], ['Delhi', 28.61, 77.21], ['Jaipur', 26.91, 75.79], ['Lucknow', 26.85, 80.95], ['Bhopal', 23.26, 77.41], ['Kolkata', 22.57, 88.36], ['Bengaluru', 12.97, 77.59], ['Hyderabad', 17.39, 78.48], ['Chennai', 13.08, 80.27], ['Thiruvananthapuram', 8.52, 76.94], ['Sriharikota (ISRO)', 13.72, 80.23]];
+function nqLocGet(){ try { return localStorage.getItem('nq_loc') || 'gps'; } catch (e) { return 'gps'; } }
+function nqLocSet(v){ try { localStorage.setItem('nq_loc', v); } catch (e) {} document.querySelectorAll('.nqLoc').forEach(x => { if (x.value !== v && [...x.options].some(o => o.value === v)) x.value = v; }); }
+function nqLocFill(){ document.querySelectorAll('.nqLoc').forEach(sel => { sel.innerHTML = '<option value="gps">📍 Use my phone GPS</option>' + NQ_CITIES.map((c2, i) => '<option value="c' + i + '">🏙 ' + c2[0] + '</option>').join('') + '<option value="custom">✏ Type latitude, longitude…</option>'; const v = nqLocGet(); if (v.startsWith('x:')) { const o = document.createElement('option'); o.value = v; o.textContent = '✏ ' + v.slice(2); sel.insertBefore(o, sel.lastChild); } sel.value = [...sel.options].some(o => o.value === v) ? v : 'gps';
+  sel.onchange = () => { if (sel.value === 'custom') { const t = prompt('Type latitude, longitude (example: 23.03, 72.58)'); const m = t && t.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/); if (!m || Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) { sel.value = nqLocGet(); return; } nqLocSet('x:' + m[1] + ',' + m[2]); nqLocFill(); } else nqLocSet(sel.value); }; }); }
+async function nqPos(){
+  const v = nqLocGet(); let m;
+  if (/^c\d+$/.test(v) && NQ_CITIES[+v.slice(1)]) { const c2 = NQ_CITIES[+v.slice(1)]; return {coords: {latitude: c2[1], longitude: c2[2], altitude: 0}}; }
+  if ((m = v.match(/^x:(-?[\d.]+),(-?[\d.]+)$/))) return {coords: {latitude: +m[1], longitude: +m[2], altitude: 0}};
+  const fail = t => { const e = new Error(t); e.nq = 1; throw e; };
+  if (!navigator.geolocation) fail('This phone or app does not give location. Please choose your city from the list under the button, then press again.');
+  try { return await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, {timeout: 12000, maximumAge: 600000, enableHighAccuracy: false})); }
+  catch (e) { const code = e && e.code; fail((code === 1 ? 'Location permission is blocked for this app. ' : code === 3 ? 'Location took too long. ' : 'Location is not available. ') + 'Please choose your city from the list under the button (or type latitude, longitude) and press again. To use GPS: Android Settings → Apps → this app or Chrome → Permissions → Location → Allow.'); }
+}
+let skyIssNext = null; nqLocFill();
 $('#skyGo').onclick = async () => {
   const o = $('#skyO'); o.textContent = '📍 Getting your location…'; skyStop();
   try {
-    const pos = await new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, {timeout: 15000, maximumAge: 600000}) : no(new Error('geo')));
+    const pos = await nqPos();
     o.textContent = '📡 Loading satellite data…'; await skyLoadLib();
     skySats = skyParse(await skyTle()); if (!skySats.length) throw new Error('none');
     skyObs = {latitude: satellite.degreesToRadians(pos.coords.latitude), longitude: satellite.degreesToRadians(pos.coords.longitude), height: (pos.coords.altitude || 0) / 1000};
     skyIssNext = null; skyDraw(); skyTimer = setInterval(skyDraw, 5000);
-  } catch (e) { o.textContent = 'Could not start: allow location permission, and check internet. (' + (e && e.message || e) + ')'; }
+  } catch (e) { o.textContent = e && e.nq ? e.message : 'Could not start: check internet and try again. (' + (e && e.message || e) + ')'; }
 };
 
 // ---- 🌍 3D Globe: real satellites on a rotating Earth (own canvas 3D, no library for drawing) ----
@@ -3452,8 +3470,8 @@ function arDraw(){ const c = $('#arC'), x = c.getContext('2d'), W = c.width, cx 
   const esc6 = t => String(t == null ? '' : t).replace(/[&<>"]/g, c2 => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c2])); const heli = arList.filter(a => a.cat === 8).length, uav = arList.filter(a => a.cat === 14).length, air = arList.filter(a => !a.gnd).length;
   $('#arO').innerHTML = '<b>' + air + ' flying</b> · ' + arList.length + ' total in 100 km · 🚁 ' + heli + ' helicopters · 🛸 ' + uav + ' drones broadcasting<br><span style="opacity:.7">Updated ' + new Date().toLocaleTimeString() + ' · refreshes every 20 s</span><br>' + arList.slice(0, 10).map(a => '<div style="border-top:1px solid var(--line);padding:3px 0">' + (a.cat === 8 ? '🚁' : a.cat === 14 ? '🛸' : '✈') + ' <b>' + esc6(a.call) + '</b> · ' + esc6(a.ctry) + ' · ' + a.d.toFixed(0) + ' km · ' + (a.gnd ? 'on ground' : (a.alt != null ? Math.round(a.alt * 3.281).toLocaleString() + ' ft' : '?') + ' · ' + (a.v != null ? Math.round(a.v * 3.6) + ' km/h' : '?') + ' · heading ' + Math.round(a.trk) + '°') + ' · ' + (AR_CAT[a.cat] || 'Aircraft') + '</div>').join('') || 'No aircraft in range right now.'; }
 $('#arGo').onclick = async () => { airStop(); $('#arO').textContent = '📍 Getting your location…';
-  try { const pos = await new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, {timeout: 15000, maximumAge: 600000}) : no(new Error('geo'))); arPos = {lat: pos.coords.latitude, lon: pos.coords.longitude}; $('#arO').textContent = '📡 Scanning…'; await arFetch(); arTimer = setInterval(arFetch, 20000); }
-  catch (e) { $('#arO').textContent = 'Could not start: allow location permission and check internet.'; } };
+  try { const pos = await nqPos(); arPos = {lat: pos.coords.latitude, lon: pos.coords.longitude}; $('#arO').textContent = '📡 Scanning…'; await arFetch(); arTimer = setInterval(arFetch, 20000); }
+  catch (e) { $('#arO').textContent = e && e.nq ? e.message : 'Could not start: check internet and try again.'; } };
 const AS_TL = [
   ['1957', 'Sputnik 1 (USSR), the first artificial satellite, 4 October.'],
   ['1961', 'Yuri Gagarin becomes the first human in space, 12 April.'],
