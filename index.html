@@ -510,7 +510,7 @@ input[type=range]{width:100%}
 </dialog>
 <dialog id="gl" style="padding:0;width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;background:#02040d">
   <canvas id="glC" style="width:100%;height:100%;display:block;touch-action:none"></canvas>
-  <div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="ib" id="glX">✕</button><button class="ib" id="glZi">＋</button><button class="ib" id="glZo">－</button><button class="ib" id="glSp">⏱ ×1</button><button class="ib" id="glRot">⟳ Auto</button><button class="ib" id="glSet">🛰 Bright</button></div>
+  <div style="position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="ib" id="glX">✕</button><button class="ib" id="glZi">＋</button><button class="ib" id="glZo">－</button><button class="ib" id="glSp">⏱ ×1</button><button class="ib" id="glRot">⟳ Auto</button><button class="ib" id="glSet">🛰 Bright</button><button class="ib" id="glIn">🇮🇳 India: OFF</button></div>
   <div id="glInfo" style="position:absolute;left:10px;right:10px;bottom:10px;color:#e8eeff;font-size:13px;line-height:1.4;text-shadow:0 1px 3px #000"></div>
 </dialog>
 <dialog id="sy" style="padding:0;width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;background:#02040d">
@@ -520,7 +520,7 @@ input[type=range]{width:100%}
 </dialog>
 <dialog id="as">
   <h3>🚀 Aerospace Lab</h3>
-  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px" id="asTabs"><button class="ib" data-t="learn">🎓 Learn</button><button class="ib" data-t="calc">🧮 Calc</button><button class="ib" data-t="sim">🎯 Launch Sim</button><button class="ib" data-t="live">🌌 Live</button><button class="ib" data-t="sky">📡 Sky Tracker</button><button class="ib" data-t="globe">🌍 3D Globe</button><button class="ib" data-t="launch">🗓 Launches</button><button class="ib" data-t="solar">🪐 Solar System</button><button class="ib" data-t="time">🛰 Missions</button><button class="ib" data-t="path">🧭 Path</button></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px" id="asTabs"><button class="ib" data-t="learn">🎓 Learn</button><button class="ib" data-t="calc">🧮 Calc</button><button class="ib" data-t="sim">🎯 Launch Sim</button><button class="ib" data-t="live">🌌 Live</button><button class="ib" data-t="sky">📡 Sky Tracker</button><button class="ib" data-t="globe">🌍 3D Globe</button><button class="ib" data-t="launch">🗓 Launches</button><button class="ib" data-t="solar">🪐 Solar System</button><button class="ib" data-t="isro">🇮🇳 ISRO Hub</button><button class="ib" data-t="time">🛰 Missions</button><button class="ib" data-t="path">🧭 Path</button></div>
   <div id="as_learn">
     <label class="l">Pick a topic, the AI tutor explains it</label>
     <select id="asTopic"><option value="how rockets work (thrust, Newton's third law, staging)">How rockets work</option><option value="orbits and why satellites do not fall (orbital velocity, LEO, GEO)">Orbits &amp; satellites</option><option value="how an aeroplane flies (lift, drag, thrust, weight, aerofoil)">How planes fly</option><option value="types of rocket engines (solid, liquid, cryogenic, electric/ion)">Rocket engines</option><option value="how ISRO launches satellites (PSLV, GSLV, LVM3) and why launches are from Sriharikota">ISRO launch vehicles</option><option value="how Chandrayaan and Mangalyaan reached the Moon and Mars (transfer orbits, gravity assist)">Moon &amp; Mars missions</option><option value="spacecraft re-entry, heat shields and landing">Re-entry &amp; landing</option><option value="rocket equation and delta-v budget, explained with a simple example">Rocket equation</option><option value="drones and UAV basics: how multicopters and fixed-wing drones fly">Drones basics</option><option value="careers in aerospace in India after class 12: courses, exams, institutes (tell me to verify on official sites)">Careers after 12th</option></select>
@@ -567,6 +567,13 @@ input[type=range]{width:100%}
   <div id="as_solar" hidden>
     <p class="note">All 8 planets at their real positions right now, computed from NASA/JPL orbital elements (no internet needed). Drag to rotate, tap a planet for distance and light-travel time, speed up time to watch them orbit.</p>
     <button class="ib" id="syOpen" style="width:100%">🪐 Open Solar System</button>
+  </div>
+  <div id="as_isro" hidden>
+    <p class="note">🇮🇳 India's space story, made simple. Tap a mission and the AI explains it in your language. This is an independent student project, not an official ISRO app.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px"><button class="ib" id="isGlobe">🌍 Indian satellites on globe</button><button class="ib" id="isQuiz">❓ ISRO quiz</button><button class="ib" id="isLaunch">🗓 ISRO launches</button><button class="ib" id="isShare">📲 Share space facts</button></div>
+    <div id="isList" style="max-height:44vh;overflow:auto;font-size:14px;line-height:1.5"></div>
+    <label class="l">Official ISRO and Indian space sites</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><a class="ib" target="_blank" rel="noopener" href="https://www.isro.gov.in">ISRO</a><a class="ib" target="_blank" rel="noopener" href="https://bhuvan.nrsc.gov.in">Bhuvan (India maps)</a><a class="ib" target="_blank" rel="noopener" href="https://www.inspace.gov.in">IN-SPACe</a><a class="ib" target="_blank" rel="noopener" href="https://www.iist.ac.in">IIST (space university)</a></div>
   </div>
   <div id="as_time" hidden>
     <div id="asTl" style="max-height:48vh;overflow:auto;font-size:14px;line-height:1.5"></div>
@@ -2960,7 +2967,7 @@ $('#kcEmi').onclick = () => { const P = +$('#kcP').value, R = +$('#kcR').value /
 const AS = $('#as');
 function openAS(){ if (!AS.open) AS.showModal(); asTab('learn'); }
 $('#asClose').onclick = () => AS.close();
-function asTab(t){ ['learn','calc','sim','live','sky','globe','launch','solar','time','path'].forEach(k => { $('#as_' + k).hidden = k !== t; }); document.querySelectorAll('#asTabs button').forEach(b => b.style.opacity = b.dataset.t === t ? 1 : .6); if (t === 'time') asFill(); if (t === 'launch' && !window.lcDone) lcLoad(''); if (t !== 'sky') skyStop(); if (t === 'path') asFillPath(); }
+function asTab(t){ ['learn','calc','sim','live','sky','globe','launch','solar','isro','time','path'].forEach(k => { $('#as_' + k).hidden = k !== t; }); document.querySelectorAll('#asTabs button').forEach(b => b.style.opacity = b.dataset.t === t ? 1 : .6); if (t === 'time') asFill(); if (t === 'isro') isroFill(); if (t === 'launch' && !window.lcDone) lcLoad(''); if (t !== 'sky') skyStop(); if (t === 'path') asFillPath(); }
 document.querySelectorAll('#asTabs button').forEach(b => b.onclick = () => asTab(b.dataset.t));
 document.querySelectorAll('#as [data-as]').forEach(bt => bt.onclick = () => {
   const topic = $('#asTopic').value, k = bt.dataset.as, lt = window.langTail ? window.langTail() : '';
@@ -3066,7 +3073,7 @@ $('#skyGo').onclick = async () => {
 const GL = $('#gl'); let glRun = false, glSats = [], glYaw = 1.2, glPitch = .35, glZoom = 1, glSpeed = 1, glAuto = true, glT0 = 0, glW0 = 0, glPos = [], glSel = null, glTrail = [], glLast = 0, glIss = null, glDrag = null;
 const GL_SITES = [['Sriharikota (ISRO)', 13.72, 80.23], ['Cape Canaveral (NASA)', 28.5, -80.6], ['Kourou (ESA)', 5.24, -52.77], ['Baikonur', 45.96, 63.3], ['Jiuquan', 40.96, 100.3]];
 
-let glAll = false, glTex = null, glTexTried = false, glBuf = null;
+let glIndia = false, glAll = false, glTex = null, glTexTried = false, glBuf = null;
 const GL_TEX_URLS = ['https://cdn.jsdelivr.net/gh/mrdoob/three.js@r150/examples/textures/planets/earth_atmos_2048.jpg', 'https://raw.githubusercontent.com/mrdoob/three.js/r150/examples/textures/planets/earth_atmos_2048.jpg', 'earth.jpg'];
 function glLoadTex(){ if (glTexTried) return; glTexTried = true; let i = 0; const next = () => { if (i >= GL_TEX_URLS.length) return; const im = new Image(); im.crossOrigin = 'anonymous';
   im.onload = () => { try { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 1024, 512); glTex = g.getImageData(0, 0, 1024, 512); window.EARTH_TEX = glTex; } catch (e) { i++; next(); } };
@@ -3111,7 +3118,7 @@ $('#glOpen').onclick = async () => {
   const o = $('#glOpen'); o.textContent = '⏳ Loading satellites…'; glLoadTex(); glAll = false; $('#glSet').textContent = '🛰 Bright';
   try { await skyLoadLib(); glSats = skyParse(await skyTle()); if (!glSats.length) throw new Error('no data'); }
   catch (e) { o.textContent = '🌍 Open 3D Globe'; alert('Could not load satellite data. Check internet and try again.'); return; }
-  o.textContent = '🌍 Open 3D Globe'; AS.close(); glIss = glSats.find(x => /ISS \(ZARYA\)/i.test(x.name)) || null; glSel = glIss; glSpeed = 1; glT0 = Date.now(); glW0 = Date.now(); glLast = 0;
+  o.textContent = '🌍 Open 3D Globe'; AS.close(); $('#glIn').textContent = glIndia ? '🇮🇳 India: ON' : '🇮🇳 India: OFF'; glIss = glSats.find(x => /ISS \(ZARYA\)/i.test(x.name)) || null; glSel = glIss; glSpeed = 1; glT0 = Date.now(); glW0 = Date.now(); glLast = 0;
   $('#glSp').textContent = '⏱ ×1'; if (!GL.open) GL.showModal(); glRun = true; glLoop();
 };
 
@@ -3123,6 +3130,7 @@ $('#glSet').onclick = async () => { const b = $('#glSet'); b.disabled = true; co
   try { b.textContent = '⏳'; glAll = !glAll; const list = skyParse(glAll ? await skyTleGroup('active') : await skyTle()); if (!list.length) throw new Error('none'); glSats = list; glLast = 0; glPos = []; glTrail = []; glSel = glSats.find(q2 => /ISS \(ZARYA\)/i.test(q2.name)) || glSats[0]; glMakeTrail(); b.textContent = glAll ? '🌐 All active' : '🛰 Bright'; }
   catch (e) { glAll = prev; b.textContent = glAll ? '🌐 All active' : '🛰 Bright'; alert('Could not load that satellite list. Check internet and try again.'); }
   b.disabled = false; };
+$('#glIn').onclick = () => { glIndia = !glIndia; $('#glIn').textContent = glIndia ? '🇮🇳 India: ON' : '🇮🇳 India: OFF'; glLast = 0; };
 $('#glX').onclick = () => { glRun = false; GL.close(); };
 GL.addEventListener('close', () => { glRun = false; });
 $('#glZi').onclick = () => { glZoom = Math.min(4, glZoom * 1.3); }; $('#glZo').onclick = () => { glZoom = Math.max(.25, glZoom / 1.3); };
@@ -3131,7 +3139,7 @@ $('#glSp').onclick = () => { const i = (GL_SP.indexOf(glSpeed) + 1) % GL_SP.leng
 let glNowMs = 0; function glNow(){ glNowMs = glT0 + (Date.now() - glW0) * glSpeed; return new Date(glNowMs); }
 function glPrj(lat, lon, r, w, h, R){ const la = lat * Math.PI / 180, lo = lon * Math.PI / 180 - glYaw, x = Math.cos(la) * Math.sin(lo), y0 = Math.sin(la), z0 = Math.cos(la) * Math.cos(lo), ca = Math.cos(glPitch), sa = Math.sin(glPitch), y = y0 * ca - z0 * sa, z = y0 * sa + z0 * ca;
   return {x: w / 2 + R * r * x, y: h / 2 - R * r * y, front: z > 0 || r * Math.hypot(x, y) > 1}; }
-function glCompute(d){ const g = satellite.gstime(d), out = []; for (const s2 of glSats) { try { const pv = satellite.propagate(s2.rec, d); if (!pv.position) continue; const geo = satellite.eciToGeodetic(pv.position, g); out.push({n: s2.name, lat: satellite.degreesLat(geo.latitude), lon: satellite.degreesLong(geo.longitude), alt: geo.height, s: s2}); } catch (e) {} } return out; }
+function glCompute(d){ const g = satellite.gstime(d), out = []; for (const s2 of glSats) { try { if (glIndia && !/^Indian/.test(glInfoOf(s2.name).t)) continue; const pv = satellite.propagate(s2.rec, d); if (!pv.position) continue; const geo = satellite.eciToGeodetic(pv.position, g); out.push({n: s2.name, lat: satellite.degreesLat(geo.latitude), lon: satellite.degreesLong(geo.longitude), alt: geo.height, s: s2}); } catch (e) {} } return out; }
 function glMakeTrail(){ glTrail = []; if (!glSel) return; const d0 = glNow().getTime(); for (let m = 0; m <= 100; m++) { const d = new Date(d0 + m * 60e3); try { const pv = satellite.propagate(glSel.rec ? glSel.rec : glSel.s.rec, d), geo = satellite.eciToGeodetic(pv.position, satellite.gstime(d)); glTrail.push([satellite.degreesLat(geo.latitude), satellite.degreesLong(geo.longitude), geo.height]); } catch (e) {} } }
 function glLoop(){
   if (!glRun) return; const c = $('#glC'), dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
@@ -3334,6 +3342,30 @@ function syLoop(){
   const bb = document.getElementById('asBH'); if (bb) bb.onclick = () => { AS.close(); window.playBlackHole(true); };
   if (document.readyState === 'complete') window.playBlackHole(); else addEventListener('load', () => window.playBlackHole());
 })();
+
+// ---- 🇮🇳 ISRO Hub ----
+const IS_M = [
+  ['1975', 'Aryabhata', 'India\'s first satellite, launched 19 April 1975 with a Soviet rocket.'],
+  ['1980', 'SLV-3 and Rohini', 'India\'s first own rocket to put a satellite in orbit.'],
+  ['2008', 'Chandrayaan-1', 'India\'s first Moon mission. Its instruments helped show water molecules on the Moon.'],
+  ['2014', 'Mangalyaan (Mars Orbiter Mission)', 'Entered Mars orbit on 24 September 2014 in the first attempt. Launched November 2013.'],
+  ['2015', 'AstroSat', 'India\'s first dedicated space observatory, studying stars and black holes in many wavelengths.'],
+  ['2017', 'PSLV-C37', 'Launched 104 satellites in one mission.'],
+  ['2019', 'Chandrayaan-2', 'Orbiter is still useful for Moon science; the lander lost contact during landing in September 2019.'],
+  ['2023', 'Chandrayaan-3', 'Vikram lander and Pragyan rover landed near the Moon\'s south polar region on 23 August 2023. India became the fourth country to soft-land on the Moon.'],
+  ['2023', 'Aditya-L1', 'India\'s first solar mission, launched 2 September 2023, studies the Sun from the L1 point.'],
+  ['2024–25', 'XPoSat and SpaDeX', 'XPoSat studies X-ray polarisation (launched 1 January 2024). SpaDeX tested satellite docking, a key skill for space stations.'],
+  ['Next', 'Gaganyaan', 'India\'s human spaceflight programme. Check isro.gov.in for the latest dates.']
+];
+const IS_V = [['PSLV', 'The reliable workhorse for many satellites.'], ['GSLV', 'Carries heavier satellites to higher orbits; uses an Indian cryogenic stage.'], ['LVM3', 'The heavy rocket used for Chandrayaan-3.'], ['SSLV', 'A small rocket for small satellites.']];
+function isroFill(){ const esc4 = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  $('#isList').innerHTML = '<b>🛰 Missions (tap to learn more)</b>' + IS_M.map((m, i) => '<div data-m="' + i + '" style="padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer"><b>' + m[0] + ' · ' + esc4(m[1]) + '</b><br>' + esc4(m[2]) + '</div>').join('') + '<br><b>🚀 Launch vehicles</b>' + IS_V.map(v => '<div style="padding:5px 0"><b>' + v[0] + '</b> · ' + v[1] + '</div>').join('') + '<div class="note">Facts are from public information; please verify details and latest news on the ISRO website.</div>';
+  document.querySelectorAll('#isList [data-m]').forEach(d => d.onclick = () => { const m = IS_M[+d.dataset.m], lt = window.langTail ? window.langTail() : '';
+    AS.close(); setMode('chat'); q.value = 'Explain the ISRO mission "' + m[1] + '" (' + m[0] + ') for a school student: why it was done, how it worked, what India learned, and why it matters. Use simple words, only well-known facts, and say "please verify on isro.gov.in" if unsure.' + lt; q.dispatchEvent(new Event('input')); go(); }); }
+$('#isQuiz').onclick = () => { const lt = window.langTail ? window.langTail() : ''; AS.close(); setMode('chat'); q.value = 'Ask me 5 multiple-choice questions (A, B, C, D) about ISRO and Indian space missions (Aryabhata, Chandrayaan, Mangalyaan, PSLV, Aditya-L1, Gaganyaan). Put the answers with a short reason at the end. Use only well-known facts.' + lt; q.dispatchEvent(new Event('input')); go(); };
+$('#isLaunch').onclick = () => { asTab('launch'); lcLoad('Indian Space Research Organization'); };
+$('#isGlobe').onclick = () => { glIndia = true; $('#glIn').textContent = '🇮🇳 India: ON'; asTab('globe'); $('#glOpen').click(); };
+$('#isShare').onclick = async () => { const t = 'Did you know? India\'s Chandrayaan-3 landed near the Moon\'s south pole on 23 August 2023, and Mangalyaan reached Mars on its first attempt. Explore live satellites, planets and ISRO missions for free in NAIQORA: ' + location.href.split('#')[0]; try { if (navigator.share) await navigator.share({text: t}); else { await navigator.clipboard.writeText(t); alert('Copied. Paste it in WhatsApp.'); } } catch (e) {} };
 const AS_TL = [
   ['1957', 'Sputnik 1 (USSR), the first artificial satellite, 4 October.'],
   ['1961', 'Yuri Gagarin becomes the first human in space, 12 April.'],
