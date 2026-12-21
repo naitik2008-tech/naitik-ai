@@ -26,7 +26,7 @@ function dateCalc(q) {
   var n = Math.round((B - A) / 86400000), a = Math.abs(n), wk = Math.floor(a / 7), rd = a % 7;
   return "VERIFIED CALCULATION (computed by code, exact): from " + fmt(A) + " to " + fmt(B) + (ds.length == 1 ? " (start = today in India)" : "") + " is " + a + " days" + (n < 0 ? " (the second date is earlier)" : "") + " = " + wk + " weeks and " + rd + " days. If both the first and the last day are counted, it is " + (a + 1) + " days. Use exactly these numbers; do not recompute.";
 }
-var LIVE = /(આજ|હમણાં|અત્યાર|લાઇવ|લાઈવ|સ્કોર|મેચ|સમાચાર|ન્યૂઝ|ભાવ|હવામાન|વરસાદ|પરિણામ|જીત્ય|ચૂંટણી|ગઈકાલ|આવતીકાલ|તાજા|કોણ છે હાલ|आज|अभी|लाइव|स्कोर|मैच|समाचार|खबर|भाव|कीमत|मौसम|रिजल्ट|जीत|चुनाव|ताजा|today|tonight|now|live|score|match|news|latest|price|rate|weather|result|won|winner|election|current|yesterday|tomorrow|this week|ipl|t20|odi|vs)/i;
+var LIVE = /(આજ|હમણાં|અત્યાર|લાઇવ|લાઈવ|સ્કોર|મેચ|સમાચાર|ન્યૂઝ|ભાવ|હવામાન|વરસાદ|પરિણામ|જીત્ય|ચૂંટણી|ગઈકાલ|આવતીકાલ|પરીક્ષા|ક્યારે|તારીખ|વેબસાઇટ|તાજા|કોણ છે હાલ|आज|अभी|लाइव|स्कोर|मैच|समाचार|खबर|भाव|कीमत|मौसम|रिजल्ट|जीत|चुनाव|ताजा|परीक्षा|कब|तारीख|today|tonight|now|live|score|match|news|latest|price|rate|weather|result|won|winner|election|current|yesterday|tomorrow|this week|exam|jee|nta|neet|cuet|gujcet|gseb|cbse|date sheet|datesheet|admit card|schedule|timetable|time table|notification|cutoff|cut off|syllabus change|when is|when will|kab|kab hai|ipl|t20|odi|vs)/i;
 
 function headers() {
   return {
@@ -564,6 +564,7 @@ async function handle(request, env) {
       // fast: search directly with the question (no extra AI step), only sources that work, max 6 seconds
       var today = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
       var query = (question.replace(/["\n]/g, " ").slice(0, 300) + " " + today).trim();
+      if (/(jee|nta|neet|cuet|exam|પરીક્ષા|परीक्षा)/i.test(question)) query += " official NTA notice schedule";
       var newsy = /(match|score|live|news|today|aaj|આજ|आज|મેચ|मैच|સ્કોર|स्कोर|સમાચાર|समाचार|vs|ipl|cricket|ક્રિકેટ|क्रिकेट|won|win|result|weather|હવામાન|मौसम)/i.test(question);
       var within = function (p) { return Promise.race([p.catch(function () { return []; }), new Promise(function (r) { setTimeout(function () { r([]); }, 6000); })]); };
       var found = await Promise.all([within(tavily(query, env.TAVILY_KEY, newsy)), within(bingWeb(query))]);
