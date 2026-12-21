@@ -2,7 +2,31 @@ var ALLOWED = "https://naitik2008-tech.github.io";
 var MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
 // Words that mean the user wants live / recent information (Gujarati, Hindi, English)
-var LIVE = /(આજ|હમણાં|અત્યાર|લાઇવ|લાઈવ|સ્કોર|મેચ|સમાચાર|ન્યૂઝ|ભાવ|હવામાન|વરસાદ|પરિણામ|જીત્ય|ચૂંટણી|ગઈકાલ|આવતીકાલ|તાજા|કોણ છે હાલ|आज|अभी|लाइव|स्कोर|मैच|समाचार|खबर|भाव|कीमत|मौसम|रिजल्ट|जीत|चुनाव|ताजा|today|tonight|now|live|score|match|news|latest|price|rate|weather|result|won|winner|election|current|yesterday|tomorrow|this week|2026|ipl|t20|odi|vs)/i;
+
+// ---- exact date arithmetic (computed by code, never guessed by the AI) ----
+var MONTHS = { jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12 };
+function findDates(s) {
+  var out = [], m, re1 = /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/g;
+  while ((m = re1.exec(s))) out.push({ i: m.index, d: +m[1], mo: +m[2], y: +m[3] });
+  var re2 = /(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([A-Za-z]{3,9})\.?,?\s+(\d{4})/g;
+  while ((m = re2.exec(s))) { var mm = MONTHS[m[2].toLowerCase()]; if (mm) out.push({ i: m.index, d: +m[1], mo: mm, y: +m[3] }); }
+  var re3 = /([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/g;
+  while ((m = re3.exec(s))) { var m3 = MONTHS[m[1].toLowerCase()]; if (m3) out.push({ i: m.index, d: +m[2], mo: m3, y: +m[3] }); }
+  out.sort(function (a, b) { return a.i - b.i; });
+  return out.filter(function (x) { var t = Date.UTC(x.y, x.mo - 1, x.d); var c = new Date(t); return x.mo >= 1 && x.mo <= 12 && c.getUTCDate() == x.d; });
+}
+function dateCalc(q) {
+  if (!/(days?|weeks?|months?|between|until|till|left|since|ago|how long|how many|kitne|kitna|din\b|દિવસ|દિન|અઠવાડિ|મહિન|दिन|हफ्त|महीन|कितने)/i.test(q)) return "";
+  var ds = findDates(q), A, B, label;
+  var nowIST = new Date(Date.now() + 5.5 * 3600e3), today = Date.UTC(nowIST.getUTCFullYear(), nowIST.getUTCMonth(), nowIST.getUTCDate());
+  var fmt = function (t) { return new Date(t).toUTCString().slice(0, 16); };
+  if (ds.length >= 2) { A = Date.UTC(ds[0].y, ds[0].mo - 1, ds[0].d); B = Date.UTC(ds[1].y, ds[1].mo - 1, ds[1].d); }
+  else if (ds.length == 1) { A = today; B = Date.UTC(ds[0].y, ds[0].mo - 1, ds[0].d); }
+  else return "";
+  var n = Math.round((B - A) / 86400000), a = Math.abs(n), wk = Math.floor(a / 7), rd = a % 7;
+  return "VERIFIED CALCULATION (computed by code, exact): from " + fmt(A) + " to " + fmt(B) + (ds.length == 1 ? " (start = today in India)" : "") + " is " + a + " days" + (n < 0 ? " (the second date is earlier)" : "") + " = " + wk + " weeks and " + rd + " days. If both the first and the last day are counted, it is " + (a + 1) + " days. Use exactly these numbers; do not recompute.";
+}
+var LIVE = /(આજ|હમણાં|અત્યાર|લાઇવ|લાઈવ|સ્કોર|મેચ|સમાચાર|ન્યૂઝ|ભાવ|હવામાન|વરસાદ|પરિણામ|જીત્ય|ચૂંટણી|ગઈકાલ|આવતીકાલ|તાજા|કોણ છે હાલ|आज|अभी|लाइव|स्कोर|मैच|समाचार|खबर|भाव|कीमत|मौसम|रिजल्ट|जीत|चुनाव|ताजा|today|tonight|now|live|score|match|news|latest|price|rate|weather|result|won|winner|election|current|yesterday|tomorrow|this week|ipl|t20|odi|vs)/i;
 
 function headers() {
   return {
@@ -532,9 +556,11 @@ async function handle(request, env) {
       system += "\n\nEXPERT MODE: For this answer you are " + EXPERTS[expert] + ". Give an expert-level, accurate, complete and well-structured answer: start with the direct answer, then explain the reasons step by step, give practical examples and clear next steps. Use headings and bullet points. Be precise with facts, numbers, laws and formulas; if something is uncertain or depends on details, say so clearly and ask for the missing details. Never invent facts. For health, legal or money questions, give real useful guidance but remind briefly to confirm with a qualified professional for personal decisions.";
     }
 
+    var exact = body.image ? "" : dateCalc(question);
+    if (exact) system += "\n\n" + exact;
     // Live question? Look it up on the web first
     var sources = [];
-    if (!body.image && question.length < 1500 && (LIVE.test(question) || expert)) {
+    if (!exact && !body.image && question.length < 1500 && (LIVE.test(question) || expert)) {
       // fast: search directly with the question (no extra AI step), only sources that work, max 6 seconds
       var today = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
       var query = (question.replace(/["\n]/g, " ").slice(0, 300) + " " + today).trim();
