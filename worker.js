@@ -26,6 +26,76 @@ function dateCalc(q) {
   var n = Math.round((B - A) / 86400000), a = Math.abs(n), wk = Math.floor(a / 7), rd = a % 7;
   return "VERIFIED CALCULATION (computed by code, exact): from " + fmt(A) + " to " + fmt(B) + (ds.length == 1 ? " (start = today in India)" : "") + " is " + a + " days" + (n < 0 ? " (the second date is earlier)" : "") + " = " + wk + " weeks and " + rd + " days. If both the first and the last day are counted, it is " + (a + 1) + " days. Use exactly these numbers; do not recompute.";
 }
+
+// ---- 🛡 Website safety check (honest heuristics + optional VirusTotal if VT_KEY secret is set) ----
+var OFFICIAL = { paytm: "paytm.com", phonepe: "phonepe.com", google: "google.com", sbi: "sbi.co.in", hdfc: "hdfcbank.com", icici: "icicibank.com", amazon: "amazon.in", flipkart: "flipkart.com", whatsapp: "whatsapp.com", instagram: "instagram.com", facebook: "facebook.com", jio: "jio.com", airtel: "airtel.in", aadhaar: "uidai.gov.in", irctc: "irctc.co.in", youtube: "youtube.com", gpay: "pay.google.com", netflix: "netflix.com", microsoft: "microsoft.com", apple: "apple.com" };
+var BAD_TLD = /\.(zip|mov|xyz|top|tk|ml|ga|cf|gq|click|link|work|loan|win|bid|country|stream|download|racing|review|cyou|icu|rest|monster|sbs|cfd)$/i;
+var SHORT = /(^|\.)(bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd|ow\.ly|shorturl\.at|tiny\.cc|rebrand\.ly|wa\.me)$/i;
+function regDomain(h) { var p = h.split("."); if (p.length <= 2) return h; var last2 = p.slice(-2).join("."); if (/^(co|com|org|net|gov|nic|ac|edu)\.[a-z]{2}$/.test(last2)) return p.slice(-3).join("."); return last2; }
+function badHost(h) { return !h || h == "localhost" || /\.(local|internal|localhost)$/.test(h) || /^\d+\.\d+\.\d+\.\d+$/.test(h) && /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h.indexOf(":") >= 0 || h.indexOf("[") >= 0; }
+async function checkUrl(raw, env) {
+  var out = { ok: false, reasons: [], good: [], info: {}, chain: [], score: 0 };
+  var s = String(raw || "").trim().replace(/[\s\u200b]+/g, "");
+  if (!s) { out.error = "empty"; return out; }
+  if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+  var u; try { u = new URL(s); } catch (e) { out.error = "That does not look like a valid web address."; return out; }
+  if (s.length > 2000 || !/^https?:$/.test(u.protocol) || badHost(u.hostname) || u.hostname.indexOf(".") < 0) { out.error = "This address cannot be checked."; return out; }
+  var host = u.hostname.toLowerCase(), reg = regDomain(host), add = function (n, t) { out.score += n; out.reasons.push(t); };
+  if (u.protocol != "https:") add(3, "The address does not use HTTPS, so anything you type can be read on the way.");
+  else out.good.push("Uses HTTPS (encrypted). This alone does not prove a site is honest.");
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) add(3, "The address is a bare number (IP), not a normal website name.");
+  if (/@/.test(u.username + u.password) || /@/.test(s.replace(/^https?:\/\//i, "").split("/")[0])) add(3, "The address contains '@' which is used to hide the real website.");
+  if (/xn--/.test(host)) add(2, "The name uses special look-alike letters (punycode).");
+  if (host.split(".").length > 4) add(1, "Too many sub-parts in the name, which scammers use to look official.");
+  if (BAD_TLD.test(host)) add(2, "The ending of the name (." + host.split(".").pop() + ") is often used by spam and scam sites.");
+  if ((host.match(/-/g) || []).length > 3) add(1, "Many hyphens in the name.");
+  if (SHORT.test(host)) add(1, "This is a shortened link, so the real destination is hidden. Check where it leads below.");
+  if (s.length > 120) add(1, "Very long address.");
+  var kw = (host + u.pathname).match(/(login|signin|verify|kyc|bonus|prize|lottery|refund|reward|free-?(money|recharge|gift)|giveaway|claim|update-?account|wallet|upi|\.apk)/gi);
+  var bk = Object.keys(OFFICIAL).filter(function (b) { return host.indexOf(b) >= 0 && reg != OFFICIAL[b] && !host.endsWith("." + OFFICIAL[b]); });
+  if (bk.length) add(4, "The name contains \"" + bk[0] + "\" but it is NOT the official website (" + OFFICIAL[bk[0]] + "). This is a common scam trick.");
+  else if (kw && kw.length) add(Math.min(2, kw.length), "Words often used in scam links: " + Array.from(new Set(kw.map(function (x) { return x.toLowerCase(); }))).slice(0, 4).join(", ") + ".");
+  if (/\.(gov|nic)\.in$/.test(host) || /\.(edu|gov)$/.test(host)) out.good.push("Government or education domain ending (" + host.split(".").slice(-2).join(".") + "). These are hard to fake, but check the exact spelling.");
+  // follow redirects safely and read the start of the page
+  var cur = u.toString(), html = "", status = 0, ctype = "";
+  try {
+    for (var hop = 0; hop < 6; hop++) {
+      var cu = new URL(cur); if (badHost(cu.hostname.toLowerCase())) { add(2, "A redirect tried to go to a private/internal address."); break; }
+      var r = await fetch(cur, { redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (compatible; NAIQORA-SafetyCheck/1.0)", "Accept": "text/html,*/*" }, signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
+      status = r.status; out.chain.push({ url: cur.slice(0, 200), status: status });
+      var loc = r.headers.get("location");
+      if (status >= 300 && status < 400 && loc) { cur = new URL(loc, cur).toString(); continue; }
+      ctype = r.headers.get("content-type") || "";
+      out.info.server = r.headers.get("server") || ""; out.info.hsts = !!r.headers.get("strict-transport-security"); out.info.csp = !!r.headers.get("content-security-policy");
+      var cd = r.headers.get("content-disposition") || "";
+      if (/attachment/i.test(cd) || /vnd.android.package-archive|octet-stream/i.test(ctype)) add(2, "Opening this address starts a file download (" + (cd.match(/filename="?([^";]+)/i) || ["", ctype])[1] + ").");
+      if (/text\/html|text\/plain|xml/i.test(ctype)) { var t = await r.text(); html = t.slice(0, 200000); }
+      break;
+    }
+  } catch (e) { out.info.fetchError = "The website did not answer from our server (it may be down, blocked or slow)."; }
+  var fin; try { fin = new URL(cur); } catch (e) { fin = u; }
+  out.finalUrl = cur.slice(0, 300); out.info.status = status; out.info.type = ctype.split(";")[0];
+  if (out.chain.length > 1) { var fh = fin.hostname.toLowerCase(); if (regDomain(fh) != reg) add(1, "The link sends you to a different website: " + fh + "."); else out.good.push("Redirects stay on the same website."); if (fin.protocol != "https:") add(2, "After the redirects the page is not on HTTPS."); }
+  if (html) {
+    var tm = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i); if (tm) out.info.title = tm[1].replace(/\s+/g, " ").trim().slice(0, 120);
+    if (/<input[^>]+type=["']?password/i.test(html)) { var forms = (html.match(/<form[^>]+action=["']([^"']+)/gi) || []).map(function (f) { return (f.match(/action=["']([^"']+)/i) || [])[1]; }); var other = forms.some(function (a) { try { var ah = new URL(a, cur).hostname; return regDomain(ah.toLowerCase()) != regDomain(fin.hostname.toLowerCase()); } catch (e) { return false; } }); out.info.passwordForm = true; if (other) add(3, "The page asks for a password and sends it to a DIFFERENT website."); else out.reasons.push("The page has a password box. Only type a password if you are sure this is the real website."); }
+    if (/<meta[^>]+http-equiv=["']?refresh/i.test(html)) add(1, "The page automatically jumps to another page.");
+    if (/href=["'][^"']+\.apk(\?|["'])/i.test(html)) add(2, "The page offers an APK file to download. Install apps only from Google Play or the official website.");
+    if (/(your (phone|device) (is|has been) (infected|hacked)|you (have )?won|claim your (prize|reward)|congratulations[^<]{0,40}(winner|selected))/i.test(html)) add(2, "The page uses scare or prize messages typical of scams.");
+    var brand = Object.keys(OFFICIAL).filter(function (b) { return new RegExp("\\b" + b + "\\b", "i").test(out.info.title || "") && regDomain(fin.hostname.toLowerCase()) != OFFICIAL[b]; });
+    if (brand.length) add(3, "The page title mentions \"" + brand[0] + "\" but the website is not the official " + OFFICIAL[brand[0]] + ".");
+  }
+  // optional VirusTotal lookup (needs the VT_KEY secret in Cloudflare; never put keys in chat)
+  if (env && env.VT_KEY) {
+    try { var id = btoa(u.toString()).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); var vr = await fetch("https://www.virustotal.com/api/v3/urls/" + id, { headers: { "x-apikey": env.VT_KEY } });
+      if (vr.ok) { var vj = await vr.json(), st = vj.data && vj.data.attributes && vj.data.attributes.last_analysis_stats; if (st) { out.vt = { malicious: st.malicious, suspicious: st.suspicious, harmless: st.harmless, undetected: st.undetected }; if (st.malicious > 0) add(6, st.malicious + " security engines on VirusTotal flag this address as malicious."); else if (st.suspicious > 0) add(2, st.suspicious + " engine(s) on VirusTotal call it suspicious."); else out.good.push("VirusTotal engines have not flagged this address."); } }
+      else if (vr.status == 404) out.info.vt = "not in VirusTotal yet"; } catch (e) {}
+  }
+  out.ok = true; out.host = host; out.reg = reg;
+  out.risk = out.score >= 6 ? "high" : out.score >= 3 ? "medium" : "low";
+  return out;
+}
+function urlSummary(c) { if (!c || !c.ok) return ""; return "WEBSITE CHECK RESULT (computed by NAIQORA code just now; heuristics only, not a guarantee): address " + c.finalUrl + " · risk score " + c.score + " (" + c.risk + "). Reasons: " + (c.reasons.join(" ") || "none found") + " Good signs: " + (c.good.join(" ") || "none") + (c.vt ? " VirusTotal: " + JSON.stringify(c.vt) + "." : " VirusTotal not used.") + (c.info.title ? " Page title: " + c.info.title + "." : "") + (c.info.fetchError ? " " + c.info.fetchError : "") + "\nExplain this to the user simply. Say clearly that no checker can prove a website is 100% safe, give the verdict (looks risky / be careful / no obvious warning signs), and tell them never to enter passwords, OTP, UPI PIN or card details unless they reached the site from an official source."; }
 var LIVE = /(આજ|હમણાં|અત્યાર|લાઇવ|લાઈવ|સ્કોર|મેચ|સમાચાર|ન્યૂઝ|ભાવ|હવામાન|વરસાદ|પરિણામ|જીત્ય|ચૂંટણી|ગઈકાલ|આવતીકાલ|પરીક્ષા|ક્યારે|તારીખ|વેબસાઇટ|તાજા|કોણ છે હાલ|आज|अभी|लाइव|स्कोर|मैच|समाचार|खबर|भाव|कीमत|मौसम|रिजल्ट|जीत|चुनाव|ताजा|परीक्षा|कब|तारीख|today|tonight|now|live|score|match|news|latest|price|rate|weather|result|won|winner|election|current|yesterday|tomorrow|this week|exam|jee|nta|neet|cuet|gujcet|gseb|cbse|date sheet|datesheet|admit card|schedule|timetable|time table|notification|cutoff|cut off|syllabus change|when is|when will|kab|kab hai|ipl|t20|odi|vs)/i;
 
 function headers() {
@@ -396,6 +466,10 @@ async function handle(request, env) {
       if (env.DB) { try { await schema(env.DB); await env.DB.prepare("INSERT INTO errlog (ts,msg) VALUES (?,?)").bind(Date.now(), String(body.msg || "").slice(0, 300)).run(); } catch (e) {} }
       return reply({ ok: true });
     }
+    if (body.mode == "urlcheck") {
+      if (limited(request, "urlcheck", 40, 3600e3)) return reply({ error: "too many checks, try later" }, 429);
+      return reply(await checkUrl(body.url, env));
+    }
     if (body.mode == "air") {
       if (limited(request, "air", 120, 3600e3)) return reply({ error: "too many requests" }, 429);
       var la = Number(body.lat), lo = Number(body.lon), nm = Math.max(5, Math.min(250, Number(body.nm) || 54));
@@ -557,7 +631,12 @@ async function handle(request, env) {
     }
 
     var exact = body.image ? "" : dateCalc(question);
-    if (exact) system += "\n\n" + exact;
+    var uchk = null, um = !body.image && question.match(/https?:\/\/[^\s<>"]+|\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|in|org|net|co\.in|gov\.in|nic\.in|ac\.in|io|app|xyz|top|me|info|ly|link|click)(\/[^\s]*)?/i);
+    if (um && /(check|safe|safety|secure|scam|fake|real|genuine|trust|legit|verify|virus|ચકાસ|સુરક્ષિત|સલામત|સાચ|ખોટ|નકલી|ભરોસ|छान|जांच|जाँच|सुरक्षित|नकली|असली)/i.test(question) && !limited(request, "chaturl", 20, 3600e3)) {
+      try { uchk = await checkUrl(um[0].replace(/[).,!?]+$/, ""), env); } catch (e) {}
+      if (uchk && uchk.ok) { exact = exact || "x"; system += "\n\n" + urlSummary(uchk); }
+    }
+    if (exact && exact != "x") system += "\n\n" + exact;
     // Live question? Look it up on the web first
     var sources = [];
     if (!exact && !body.image && question.length < 1500 && (LIVE.test(question) || expert)) {

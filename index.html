@@ -239,7 +239,8 @@ input[type=range]{width:100%}
       <button class="card c9 wide" data-act="study"><span class="ic">📚</span><b>અભ્યાસ ✨ નવું</b><small>ધોરણ 9–12 · પાઠ સમજાવો · પ્રશ્નોત્તરી · મહત્વના પ્રશ્નો · દાખલા</small></button>
       <button class="card c12 wide" data-act="biz"><span class="ic">🏪</span><b>દુકાન પેક ✨ નવું</b><small>તમારી દુકાન માટે ઓફર પોસ્ટર · ભાવપત્રક · વોટ્સએપ સંદેશ</small></button>
       <button class="card c3 wide" data-act="calc"><span class="ic">🧮</span><b>Exact Calculator ✨ New</b><small>Scientific, percent, EMI, units · works offline, no server</small></button>
-      <button class="card c3 wide" data-act="aero"><span class="ic">🚀</span><b>Space Hub ✨ New</b><small>Live satellites · planets · launches · air traffic · ISRO</small></button>
+      <button class="card c9 wide" data-act="safe"><span class="ic">🛡</span><b>Safety Check ✨ New</b><small>Check a website link or an APK file for scam and virus warning signs</small></button>
+      <button class="card c3 wide" data-act="aero"><span class="ic">🚀</span><b>Space Hub ✨ New</b><small>Live satellites · planets · launches · air traffic · stations</small></button>
       <button class="card c3 wide" data-act="story"><span class="ic">📖</span><b>વાર્તા શો ✨ નવું</b><small>ચિત્રો સાથે, ગુજરાતી અવાજમાં વાર્તા સંભળાવે · ગમે તે વિષય કે પાઠ પરથી</small></button>
       <button class="card c9 wide" data-act="python"><span class="ic">🐍</span><b>Python Lab</b><small>Python કોડ લખો અને એપમાં જ ચલાવો · ગણિત · ચાર્ટ · ડેટા</small></button>
       <button class="card c12 wide" data-act="paper"><span class="ic">📖</span><b>કાગળ સમજાવ ✨ નવું</b><small>કોઈ પણ કાગળ, બિલ, દવાની ચિઠ્ઠી, સરકારી નોટિસનો ફોટો પાડો: AI વાંચીને સરળ ગુજરાતીમાં બોલીને સમજાવે</small></button>
@@ -501,6 +502,15 @@ input[type=range]{width:100%}
     <div id="sdB" style="flex:1;overflow:auto;padding:4px 14px 24px"></div>
   </div>
 </dialog>
+<dialog id="sf">
+  <h3>🛡 Safety Check</h3>
+  <div style="display:flex;gap:6px;margin:6px 0"><button class="ib" id="sfT1">🌐 Website</button><button class="ib" id="sfT2" style="opacity:.55">📦 APK file</button></div>
+  <div id="sfW"><p class="note">Paste any website link. NAIQORA checks it on the server for scam signs. Your passwords are never needed.</p>
+    <input id="sfUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);margin:6px 0"><button class="ib" id="sfGo" style="width:100%">🔍 Check this website</button><div id="sfOut" style="margin-top:10px;font-size:14px;line-height:1.5"></div></div>
+  <div id="sfA" hidden><p class="note">Choose an APK file from your phone. The check happens inside your phone and the file is not uploaded anywhere.</p>
+    <input id="sfFile" type="file" accept=".apk,application/vnd.android.package-archive" style="width:100%;margin:6px 0"><div id="sfApkOut" style="margin-top:10px;font-size:14px;line-height:1.5"></div></div>
+  <button class="ib" id="sfX" style="width:100%;margin-top:12px">Close</button>
+</dialog>
 <dialog id="kc">
   <h3>🧮 Exact Calculator</h3>
   <input id="kcIn" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. (12+8)*3/4, sqrt(2)^2, sin(30), 5!, 20% of 850" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:18px">
@@ -528,8 +538,8 @@ input[type=range]{width:100%}
   <canvas id="hubC" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
-    <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · ISRO</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 55 · ✈ planes + 4K/8K</div>
+    <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · stations</div></div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 56 · ✈ planes + 4K/8K</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -841,6 +851,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'study') return openST();
   if (a === 'aero') return openHub();
   if (a === 'calc') return openKC();
+  if (a === 'safe') return openSF();
   if (a === 'biz') return openBZ();
   if (a === 'story') return openSW();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
@@ -3730,6 +3741,63 @@ function stCmp(){ const a = SPC[$('#cmA').value], b = SPC[$('#cmB').value]; if (
   $('#cmO').innerHTML = '<table style="width:100%;border-collapse:collapse"><tr><td></td><td><b>' + a.e + ' ' + stEsc(a.n) + '</b></td><td><b>' + b.e + ' ' + stEsc(b.n) + '</b></td></tr>' + a.stats.map((r, i) => b.stats[i] && b.stats[i][0] === r[0] ? row(stEsc(r[0]), stEsc(r[1]), stEsc(b.stats[i][1])) : '').join('') + '</table><div style="margin-top:6px">Gravity: ' + stEsc(b.n) + ' is <b>' + (b.g / a.g).toFixed(2) + '×</b> ' + stEsc(a.n) + '. A 50 kg person would feel like <b>' + (50 * a.g / 9.81).toFixed(1) + ' kg</b> on ' + stEsc(a.n) + ' and <b>' + (50 * b.g / 9.81).toFixed(1) + ' kg</b> on ' + stEsc(b.n) + '.</div>'; }
 (function(){ const opts = SPC_PL.map(i => '<option value="' + i + '">' + SPC[i].e + ' ' + SPC[i].n + '</option>').join(''); $('#cmA').innerHTML = opts; $('#cmB').innerHTML = opts; $('#cmA').value = 'earth'; $('#cmB').value = 'mars'; $('#cmA').onchange = $('#cmB').onchange = stCmp; stCmp(); })();
 
+// ======== 🛡 Safety Check: websites (server) and APK files (on your phone only) ========
+const SF = $('#sf');
+function openSF(){ if (!SF.open) SF.showModal(); }
+const sfEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SF_COL = {low:'#16a34a', medium:'#d97706', high:'#dc2626'};
+function sfVerdict(risk, what){ const T = {low:['✅ No obvious warning signs', 'This is not a guarantee. Stay careful.'], medium:['⚠ Be careful', 'Some warning signs were found.'], high:['⛔ Looks risky', 'Do not enter passwords, OTP or UPI PIN, and do not install anything from it.']}[risk]; return '<div style="padding:12px;border-radius:12px;background:' + SF_COL[risk] + '33;border:1px solid ' + SF_COL[risk] + '"><b style="font-size:18px">' + T[0] + '</b><br>' + T[1] + '</div>'; }
+function sfAsk(text){ SF.close(); setMode('chat'); q.value = text; q.dispatchEvent(new Event('input')); go(); }
+// ---- website ----
+async function sfWeb(){ const u = $('#sfUrl').value.trim(), o = $('#sfOut'); if (!u) { o.textContent = 'Paste a website link first.'; return; } if (!WORKER) { o.textContent = 'Server is not connected right now.'; return; }
+  o.textContent = '⏳ Checking… (up to 20 seconds)'; let c; try { const r = await fetch(WORKER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({mode: 'urlcheck', url: u})}); c = await r.json(); } catch (e) { o.textContent = 'Could not reach the server. Check internet.'; return; }
+  if (!c || c.error || !c.ok) { o.textContent = (c && c.error) || 'Could not check this link.'; return; }
+  let h = sfVerdict(c.risk) + '<div class="note" style="margin-top:8px">Checked address: <b>' + sfEsc(c.finalUrl || u) + '</b>' + (c.info && c.info.title ? '<br>Page title: ' + sfEsc(c.info.title) : '') + '</div>';
+  if (c.reasons.length) h += '<p style="margin:10px 0 4px"><b>Warning signs</b></p><ul style="margin:0 0 0 18px">' + c.reasons.map(r => '<li>' + sfEsc(r) + '</li>').join('') + '</ul>';
+  if (c.good.length) h += '<p style="margin:10px 0 4px"><b>Good signs</b></p><ul style="margin:0 0 0 18px">' + c.good.map(r => '<li>' + sfEsc(r) + '</li>').join('') + '</ul>';
+  if (c.chain && c.chain.length > 1) h += '<p style="margin:10px 0 4px"><b>Where the link goes</b></p><div class="note">' + c.chain.map(x => sfEsc(x.url) + ' (' + x.status + ')').join(' → ') + '</div>';
+  if (c.vt) h += '<div class="note" style="margin-top:8px">VirusTotal: ' + c.vt.malicious + ' malicious · ' + c.vt.suspicious + ' suspicious · ' + c.vt.harmless + ' harmless</div>';
+  if (c.info && c.info.fetchError) h += '<div class="note" style="margin-top:8px">' + sfEsc(c.info.fetchError) + '</div>';
+  h += '<div class="note" style="margin-top:10px">The check uses simple rules (spelling tricks, redirects, password forms, download links). It cannot prove a site is safe. Also try <a target="_blank" rel="noopener" href="https://www.virustotal.com/gui/home/url">VirusTotal</a> for a second opinion. Never share OTP, UPI PIN or passwords.</div><button class="ib" id="sfAskW" style="width:100%;margin-top:8px">🤖 Ask AI to explain</button>';
+  o.innerHTML = h; $('#sfAskW').onclick = () => sfAsk('Explain in simple words if this website is safe: ' + u + '. Warning signs found: ' + c.reasons.join(' ') + ' Good signs: ' + c.good.join(' ') + ' Risk: ' + c.risk + '. Do not claim it is 100% safe.'); }
+// ---- APK (everything is done inside your phone; the file is never uploaded) ----
+async function sfZip(file){ const size = file.size, tl = Math.min(size, 66000), tail = new DataView(await file.slice(size - tl).arrayBuffer()); let e = -1; for (let i = tl - 22; i >= 0; i--) { if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; } } if (e < 0) throw new Error('This is not a valid APK (ZIP) file.');
+  const n = tail.getUint16(e + 10, true), cs = tail.getUint32(e + 12, true), co = tail.getUint32(e + 16, true), cd = new DataView(await file.slice(co, co + cs).arrayBuffer()), ent = []; let p = 0;
+  for (let k = 0; k < n && p + 46 <= cd.byteLength; k++) { if (cd.getUint32(p, true) !== 0x02014b50) break; const nl = cd.getUint16(p + 28, true), el = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true); ent.push({method: cd.getUint16(p + 10, true), csize: cd.getUint32(p + 20, true), usize: cd.getUint32(p + 24, true), off: cd.getUint32(p + 42, true), name: new TextDecoder().decode(new Uint8Array(cd.buffer, p + 46, nl))}); p += 46 + nl + el + cl; }
+  let v2 = false; if (co >= 16) { const m = new Uint8Array(await file.slice(co - 16, co).arrayBuffer()); v2 = new TextDecoder().decode(m) === 'APK Sig Block 42'; }
+  return {ent, v2}; }
+async function sfEntry(file, e){ const h = new DataView(await file.slice(e.off, e.off + 30).arrayBuffer()), st = e.off + 30 + h.getUint16(26, true) + h.getUint16(28, true), raw = await file.slice(st, st + e.csize).arrayBuffer(); if (e.method === 0) return new Uint8Array(raw); return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
+function sfAxml(b){ const v = new DataView(b.buffer, b.byteOffset, b.byteLength); if (v.getUint16(0, true) !== 3) throw new Error('Unreadable manifest'); const total = Math.min(v.getUint32(4, true), b.byteLength), R = {pkg: '', ver: '', code: '', min: '', target: '', perms: [], debug: false, comps: {activity: 0, service: 0, receiver: 0, provider: 0}, features: []}; let p = 8, S = [];
+  while (p + 8 <= total) { const t = v.getUint16(p, true), hs = v.getUint16(p + 2, true), sz = v.getUint32(p + 4, true); if (sz < 8) break;
+    if (t === 1) { const sc = v.getUint32(p + 8, true), fl = v.getUint32(p + 16, true), ss = v.getUint32(p + 20, true), u8 = (fl & 0x100) !== 0; for (let i = 0; i < sc; i++) { let o = p + ss + v.getUint32(p + hs + i * 4, true); if (u8) { let l = v.getUint8(o); o += (l & 0x80) ? 2 : 1; let bl = v.getUint8(o); if (bl & 0x80) { bl = ((bl & 0x7f) << 8) | v.getUint8(o + 1); o += 2; } else o += 1; S.push(new TextDecoder().decode(b.subarray(o, o + bl))); } else { let l = v.getUint16(o, true); o += 2; if (l & 0x8000) { l = ((l & 0x7fff) << 16) | v.getUint16(o, true); o += 2; } S.push(new TextDecoder('utf-16le').decode(b.subarray(o, o + l * 2))); } } }
+    else if (t === 0x102) { const name = S[v.getUint32(p + 20, true)], as = v.getUint16(p + 24, true), asz = v.getUint16(p + 26, true), ac = v.getUint16(p + 28, true), A = {}; let ap = p + 16 + as; for (let i = 0; i < ac; i++) { const k = S[v.getUint32(ap + 4, true)], raw = v.getInt32(ap + 8, true), dt = v.getUint8(ap + 15), dd = v.getUint32(ap + 16, true); A[k] = raw >= 0 ? S[raw] : (dt === 0x12 ? dd !== 0 : dd); ap += asz; }
+      if (name === 'manifest') { R.pkg = A.package || ''; R.ver = A.versionName || ''; R.code = A.versionCode != null ? A.versionCode : ''; } else if (name === 'uses-permission' || name === 'uses-permission-sdk-23') { if (A.name) R.perms.push(A.name); } else if (name === 'uses-sdk') { R.min = A.minSdkVersion || ''; R.target = A.targetSdkVersion || ''; } else if (name === 'application') { R.debug = A.debuggable === true; } else if (R.comps[name] !== undefined) R.comps[name]++; else if (name === 'uses-feature' && A.name) R.features.push(A.name); }
+    p += sz; }
+  return R; }
+const SF_PERM = {
+ 'READ_SMS':[3,'Can read your SMS (including OTP messages)'],'RECEIVE_SMS':[3,'Can intercept incoming SMS and OTP'],'SEND_SMS':[2,'Can send SMS (may cost money)'],'READ_CALL_LOG':[2,'Can read your call history'],'WRITE_CALL_LOG':[1,'Can change your call history'],'PROCESS_OUTGOING_CALLS':[2,'Can see or redirect outgoing calls'],'BIND_ACCESSIBILITY_SERVICE':[3,'Can watch the screen and press buttons for you (often misused by bank-fraud apps)'],'SYSTEM_ALERT_WINDOW':[2,'Can draw over other apps (used for fake login screens)'],'REQUEST_INSTALL_PACKAGES':[2,'Can install other apps'],'BIND_DEVICE_ADMIN':[3,'Can become a device administrator (hard to remove)'],'MANAGE_EXTERNAL_STORAGE':[1,'Can access all files'],'READ_CONTACTS':[1,'Can read your contacts'],'RECORD_AUDIO':[1,'Can record sound'],'CAMERA':[1,'Can use the camera'],'ACCESS_FINE_LOCATION':[1,'Can see your exact location'],'READ_PHONE_STATE':[1,'Can read phone identity and status'],'QUERY_ALL_PACKAGES':[1,'Can see all apps installed'],'REQUEST_DELETE_PACKAGES':[1,'Can ask to delete apps'],'RECEIVE_BOOT_COMPLETED':[0.5,'Starts automatically when the phone starts'],'WRITE_SETTINGS':[1,'Can change system settings'],'DISABLE_KEYGUARD':[1,'Can disable the lock screen'],'BIND_NOTIFICATION_LISTENER_SERVICE':[2,'Can read all your notifications (including OTP)']};
+async function sfApk(file){ const o = $('#sfApkOut'); if (!file) return; if (file.size > 300 * 1024 * 1024) { o.textContent = 'File is too large to check here (limit 300 MB).'; return; }
+  o.textContent = '⏳ Reading the file inside your phone…'; let z, man, sha = ''; try { z = await sfZip(file); const me = z.ent.find(e => e.name === 'AndroidManifest.xml'); if (!me) throw new Error('No AndroidManifest.xml found. This does not look like an Android app.'); man = sfAxml(await sfEntry(file, me)); } catch (e) { o.textContent = 'Could not read this file: ' + (e.message || e); return; }
+  o.textContent = '⏳ Calculating the file fingerprint (SHA-256)…'; try { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())); sha = Array.from(h).map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { sha = ''; }
+  let score = 0; const flagged = [], notes = [], good = [];
+  Array.from(new Set(man.perms)).forEach(pm => { const k = pm.replace('android.permission.', ''), d = SF_PERM[k]; if (d) { score += d[0]; flagged.push([k, d[1], d[0]]); } });
+  const sig1 = z.ent.some(e => /^META-INF\/[^/]+\.(RSA|DSA|EC)$/i.test(e.name)), signed = sig1 || z.v2; if (!signed) { score += 3; notes.push('The app is NOT signed. Android will not normally install an unsigned app.'); } else good.push('The file has a signature (' + [sig1 ? 'v1' : '', z.v2 ? 'v2+' : ''].filter(Boolean).join(' + ') + '). We did not verify who signed it.');
+  if (man.debug) { score += 1; notes.push('The app is marked "debuggable", which normal published apps are not.'); }
+  const inner = z.ent.filter(e => /\.(apk|dex|jar|so\.bin)$/i.test(e.name) && !/^classes\d*\.dex$/.test(e.name)); if (inner.length) { score += 2; notes.push('Contains hidden extra program files (' + inner.slice(0, 3).map(e => e.name).join(', ') + '), which some malware uses to load code later.'); }
+  const dexN = z.ent.filter(e => /^classes\d*\.dex$/.test(e.name)).length; const combo = flagged.some(f => /SMS/.test(f[0])) && flagged.some(f => /ACCESSIBILITY|SYSTEM_ALERT|NOTIFICATION_LISTENER/.test(f[0])); if (combo) { score += 3; notes.push('It combines SMS access with screen/notification control. This pattern is common in bank-fraud apps. Be very careful.'); }
+  if (man.target && +man.target < 28) { score += 1; notes.push('Built for an old Android version (target ' + man.target + '), which skips newer privacy protections.'); }
+  const risk = score >= 8 ? 'high' : score >= 3 ? 'medium' : 'low';
+  let h = sfVerdict(risk) + '<div class="note" style="margin-top:8px"><b>' + sfEsc(file.name) + '</b> · ' + (file.size / 1048576).toFixed(2) + ' MB<br>Package: <b>' + sfEsc(man.pkg) + '</b> · version ' + sfEsc(man.ver || '?') + (man.code !== '' ? ' (' + sfEsc(man.code) + ')' : '') + '<br>Android: min ' + sfEsc(man.min || '?') + ' · target ' + sfEsc(man.target || '?') + ' · ' + dexN + ' code file(s) · ' + man.comps.activity + ' screens, ' + man.comps.service + ' services, ' + man.comps.receiver + ' receivers' + (sha ? '<br>SHA-256: <span style="word-break:break-all;font-size:11px">' + sha + '</span>' : '') + '</div>';
+  if (notes.length) h += '<p style="margin:10px 0 4px"><b>Warning signs</b></p><ul style="margin:0 0 0 18px">' + notes.map(r => '<li>' + sfEsc(r) + '</li>').join('') + '</ul>';
+  if (flagged.length) h += '<p style="margin:10px 0 4px"><b>Sensitive permissions it asks for (' + flagged.length + ')</b></p><ul style="margin:0 0 0 18px">' + flagged.sort((a, b) => b[2] - a[2]).map(f => '<li><b>' + sfEsc(f[0]) + '</b>: ' + sfEsc(f[1]) + '</li>').join('') + '</ul>'; else good.push('No highly sensitive permissions found in our list.');
+  if (good.length) h += '<p style="margin:10px 0 4px"><b>Good signs</b></p><ul style="margin:0 0 0 18px">' + good.map(r => '<li>' + sfEsc(r) + '</li>').join('') + '</ul>';
+  h += '<div class="note" style="margin-top:10px">Permissions alone do not prove an app is malware, and a clean result does not prove it is safe. Your file was NOT uploaded. For a second opinion' + (sha ? ', <a target="_blank" rel="noopener" href="https://www.virustotal.com/gui/file/' + sha + '">search this fingerprint on VirusTotal</a> (only the fingerprint is sent when you tap it; if VirusTotal has never seen the file, it will say not found)' : ' use VirusTotal') + '. Install apps only from Google Play or the official website.</div><button class="ib" id="sfAskA" style="width:100%;margin-top:8px">🤖 Ask AI to explain</button>';
+  o.innerHTML = h; $('#sfAskA').onclick = () => sfAsk('Explain in simple words whether this Android app looks safe. Package ' + man.pkg + ' version ' + man.ver + '. Sensitive permissions: ' + flagged.map(f => f[0]).join(', ') + '. Warning signs: ' + notes.join(' ') + ' Signed: ' + signed + '. Our rule-based risk: ' + risk + '. Say clearly that this is not proof of safety or of malware.'); }
+$('#sfGo').onclick = sfWeb; $('#sfUrl').onkeydown = e => { if (e.key === 'Enter') sfWeb(); };
+$('#sfFile').onchange = e => sfApk(e.target.files[0]);
+$('#sfX').onclick = () => SF.close();
+$('#sfT1').onclick = () => { $('#sfW').hidden = false; $('#sfA').hidden = true; $('#sfT1').style.opacity = 1; $('#sfT2').style.opacity = .55; };
+$('#sfT2').onclick = () => { $('#sfW').hidden = true; $('#sfA').hidden = false; $('#sfT2').style.opacity = 1; $('#sfT1').style.opacity = .55; };
 const AS_TL = [
   ['1957', 'Sputnik 1 (USSR), the first artificial satellite, 4 October.'],
   ['1961', 'Yuri Gagarin becomes the first human in space, 12 April.'],
