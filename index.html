@@ -582,7 +582,7 @@ input[type=range]{width:100%}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · stations</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 59 · 🟠 Saffron + ＋ menu</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 60 · 📄 PDF/JPG export</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -1329,6 +1329,7 @@ async function go(){
   logMsg('u', t + (at ? (at.type === 'image' ? ' 📷' : ' 📄 ' + at.name) : ''));
   if (at && at.type === 'image') [at.data].concat(at.extra || []).forEach(d => { const im = new Image(); im.src = d; ub.appendChild(im); });
   if (at && at.type === 'text') ub.insertAdjacentHTML('beforeend', `<div class="fchip">📄 ${esc(at.name)}</div>`);
+  if (!at && window.lastAns && t.length < 90 && /(pdf|પીડીએફ|पीडीएफ|jpg|jpeg|png)/i.test(t) && near(t.toLowerCase(), /(pdf|પીડીએફ|पीडीएफ|jpg|jpeg|png)/) && !W_QS.test(t.toLowerCase())) { add('bot', /pdf|પીડીએફ|पीडीएफ/i.test(t) ? '📄 છેલ્લા જવાબનું PDF ખોલું છું… Save as PDF પસંદ કરજો.' : '🖼 છેલ્લા જવાબનો JPG બનાવું છું…'); if (/pdf|પીડીએફ|पीडीएफ/i.test(t)) docPdf(window.lastAns); else docJpg(window.lastAns); return; }
   if (!at && mode === 'chat') { const tl = detectTool(t); if (tl) {
     if (tl === 'quiz') { const n = (t.match(/\b(\d{1,2})\b/) || [])[1]; openQZ(); $('#qzTopic').value = t; $('#qzNotes').value = ''; if (n) $('#qzN').value = +n <= 5 ? '5' : +n <= 10 ? '10' : '15'; $('#qzSet').hidden = false; $('#qzRun').hidden = true; add('bot', '🧠 ક્વિઝ બનાવી રહ્યો છું… (10–25 સેકન્ડ)'); qzMake(); return; }
     openSTU(); $('#stuTopic').value = t; $('#stuNotes').value = ''; $('#stuMode').value = tl; $('#stuSet').hidden = false; $('#stuRun').hidden = true; add('bot', (tl === 'slides' ? '🖼 સ્લાઇડ' : tl === 'table' ? '📊 ટેબલ' : '📝 સારાંશ') + ' બનાવી રહ્યો છું… (10–30 સેકન્ડ). PDF તરીકે પણ સાચવી શકશો.'); stuMake(); return; } }
@@ -1924,7 +1925,8 @@ function logMsg(r, t){
 function finish(b, a){
   b.innerHTML = md(a); addRunBtns(b);
   const tl = document.createElement('div'); tl.className = 'tools';
-  tl.innerHTML = '<button>🔊</button><button>📋</button>';
+  tl.innerHTML = '<button>🔊</button><button>📋</button><button title="PDF">📄</button><button title="JPG">🖼</button>'; window.lastAns = a;
+  tl.children[2].onclick = () => docPdf(a); tl.children[3].onclick = () => docJpg(a);
   tl.children[0].onclick = () => speak(a);
   tl.children[1].onclick = () => { navigator.clipboard && navigator.clipboard.writeText(a); tl.children[1].textContent = '✅'; setTimeout(() => tl.children[1].textContent = '📋', 1500); };
   b.appendChild(tl);
@@ -3932,6 +3934,21 @@ $('#stuNew').onclick = () => { $('#stuSet').hidden = false; $('#stuRun').hidden 
 $('#stuCp').onclick = async () => { try { await navigator.clipboard.writeText(stuMd); $('#stuCp').textContent = '✅ Copied'; setTimeout(() => $('#stuCp').textContent = '📋 Copy', 1500); } catch (e) { alert('Could not copy. Select the text and copy it.'); } };
 $('#stuQz').onclick = () => { STU.close(); openQZ(); $('#qzTopic').value = $('#stuTopic').value; $('#qzNotes').value = stuMd.slice(0, 6000); $('#qzSet').hidden = false; $('#qzRun').hidden = true; };
 
+
+// ---- export any answer as PDF or JPG
+function docTitle(a){ const l = String(a).split('\n').map(x => x.replace(/[#*|`>-]/g, '').trim()).find(x => x.length > 3) || 'NAIQORA'; return l.slice(0, 60); }
+function docPdf(a){ const title = qzE(docTitle(a)); const css = 'body{font-family:system-ui,Arial,sans-serif;color:#111;margin:24px;line-height:1.55}h1{font-size:22px;border-bottom:2px solid #e25d00;padding-bottom:6px}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #888;padding:6px 8px;text-align:left}th{background:#ffe9d2}footer{margin-top:20px;font-size:11px;color:#666}';
+  const html = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><style>' + css + '</style><h1>' + title + '</h1>' + stuRender(a) + '<footer>Made with NAIQORA AI. AI can make mistakes, so check important facts.</footer>';
+  const w = window.open(URL.createObjectURL(new Blob([html], {type: 'text/html'})), '_blank'); if (!w) { alert('Allow pop-ups for this site, then press PDF again.'); return; } setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 700); }
+async function docJpg(a){ const W = 1080, P = 56, F = 34, LH = 50, c = document.createElement('canvas'), x = c.getContext('2d'); const font = 'system-ui,"Noto Sans Gujarati","Noto Sans Devanagari",Arial,sans-serif';
+  const raw = String(a).split('\n').filter(l => !/^\|[\s:|-]+\|$/.test(l.trim())).map(l => l.replace(/^#{1,4}\s*/, '').replace(/\*\*/g, '').replace(/`/g, '').replace(/^\s*[-*•]\s+/, '• ').replace(/^\|\s*|\s*\|$/g, '').replace(/\s*\|\s*/g, '  |  '));
+  x.font = F + 'px ' + font; const lines = []; for (const r of raw) { if (!r.trim()) { lines.push(''); continue; } let cur = ''; for (const w of r.split(/(\s+)/)) { if (x.measureText(cur + w).width > W - 2 * P && cur) { lines.push(cur.trimEnd()); cur = w.trimStart(); } else cur += w; } lines.push(cur); }
+  const H = Math.min(9000, P * 2 + 110 + lines.length * LH + 70); c.width = W; c.height = H; x.fillStyle = '#fff8f0'; x.fillRect(0, 0, W, H); x.fillStyle = '#e25d00'; x.fillRect(0, 0, W, 14);
+  x.fillStyle = '#2a1606'; x.font = 'bold 40px ' + font; x.fillText('NAIQORA AI', P, P + 36); x.font = F + 'px ' + font; let y = P + 110; for (const l of lines) { if (y > H - 90) { x.fillText('…', P, y); break; } x.fillText(l, P, y); y += LH; }
+  x.fillStyle = '#8a5a2c'; x.font = '24px ' + font; x.fillText('Made with NAIQORA AI · AI can make mistakes', P, H - 28);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); const f = new File([blob], 'NAIQORA-' + Date.now() + '.jpg', {type: 'image/jpeg'});
+  try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f]}); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
 // ---- ＋ menu: every tool lives here (cards are hidden on the home screen)
 (function(){ const G = $('#plusG'), SH = $('#plusSh'), BG = $('#plusBg'), Q = $('#plusQ');
   const close = () => { SH.classList.remove('on'); BG.classList.remove('on'); };
