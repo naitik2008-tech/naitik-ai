@@ -239,6 +239,7 @@ input[type=range]{width:100%}
       <button class="card c9 wide" data-act="study"><span class="ic">📚</span><b>અભ્યાસ ✨ નવું</b><small>ધોરણ 9–12 · પાઠ સમજાવો · પ્રશ્નોત્તરી · મહત્વના પ્રશ્નો · દાખલા</small></button>
       <button class="card c12 wide" data-act="biz"><span class="ic">🏪</span><b>દુકાન પેક ✨ નવું</b><small>તમારી દુકાન માટે ઓફર પોસ્ટર · ભાવપત્રક · વોટ્સએપ સંદેશ</small></button>
       <button class="card c3 wide" data-act="calc"><span class="ic">🧮</span><b>Exact Calculator ✨ New</b><small>Scientific, percent, EMI, units · works offline, no server</small></button>
+      <button class="card c9 wide" data-act="studio"><span class="ic">📚</span><b>Study Studio ✨ New</b><small>Paste notes → simple explanation, summary, table, slides, and PDF</small></button>
       <button class="card c9 wide" data-act="quiz"><span class="ic">🧠</span><b>Quiz Maker ✨ New</b><small>Any topic or your notes → real quiz with score, explanations and flashcards</small></button>
       <button class="card c9 wide" data-act="safe"><span class="ic">🛡</span><b>Safety Check ✨ New</b><small>Check a website link or an APK file for scam and virus warning signs</small></button>
       <button class="card c3 wide" data-act="aero"><span class="ic">🚀</span><b>Space Hub ✨ New</b><small>Live satellites · planets · launches · air traffic · stations</small></button>
@@ -522,6 +523,17 @@ input[type=range]{width:100%}
   <div id="qzRun" hidden><div id="qzBody"></div></div>
   <button class="ib" id="qzX" style="width:100%;margin-top:12px">Close</button>
 </dialog>
+<dialog id="stu">
+  <h3>📚 Study Studio</h3>
+  <div id="stuSet"><p class="note">Paste your notes or type a topic. AI makes it easy to study: explanation, summary, table, or slides. Save as PDF at the end.</p>
+    <input id="stuTopic" type="text" placeholder="Topic, e.g. Chemical bonding, Indian Constitution" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);margin:6px 0">
+    <textarea id="stuNotes" rows="4" placeholder="Or paste your notes here (optional)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);margin-bottom:6px"></textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><select id="stuMode" style="padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text)"><option value="explain">🧒 Explain simply</option><option value="summary">📝 Summary + key points</option><option value="table">📊 Table / comparison</option><option value="slides">🖼 Slides</option></select><select id="stuLang" style="padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text)"><option>English</option><option>Gujarati</option><option>Hindi</option></select></div>
+    <button class="ib" id="stuGo" style="width:100%;margin-top:8px">✨ Make it</button><div id="stuMsg" class="note" style="margin-top:8px"></div></div>
+  <div id="stuRun" hidden><div id="stuBody" style="line-height:1.55;font-size:15px"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="ib" id="stuPdf">📄 Save as PDF</button><button class="ib" id="stuCp">📋 Copy</button><button class="ib" id="stuQz">🧠 Quiz me on this</button><button class="ib" id="stuNew">✏ New</button></div></div>
+  <button class="ib" id="stuX" style="width:100%;margin-top:12px">Close</button>
+</dialog>
 <dialog id="kc">
   <h3>🧮 Exact Calculator</h3>
   <input id="kcIn" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. (12+8)*3/4, sqrt(2)^2, sin(30), 5!, 20% of 850" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:18px">
@@ -550,7 +562,7 @@ input[type=range]{width:100%}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · stations</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 57 · ✈ planes + 4K/8K</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 58 · 📚 Study Studio</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -864,6 +876,7 @@ document.querySelectorAll('.card').forEach(c => c.onclick = () => {
   if (a === 'calc') return openKC();
   if (a === 'safe') return openSF();
   if (a === 'quiz') return openQZ();
+  if (a === 'studio') return openSTU();
   if (a === 'biz') return openBZ();
   if (a === 'story') return openSW();
   if (a === 'expert') { setMode('expert'); return q.focus(); }
@@ -3841,6 +3854,45 @@ function qzFlash(i, back){ const d = qzData[i]; if (!d) return qzEnd(); $('#qzBo
   let f = false; $('#qzCard').onclick = () => { f = !f; $('#qzCard').innerHTML = f ? '<div><b style="color:#4ade80">' + qzE(d.o[d.a]) + '</b><div style="font-size:15px;opacity:.85;margin-top:10px">' + qzE(d.e) + '</div></div>' : qzE(d.q); };
   $('#qzPv').onclick = () => qzFlash(Math.max(0, i - 1)); $('#qzNf').onclick = () => qzFlash(i + 1); $('#qzXf').onclick = qzEnd; }
 $('#qzGo').onclick = qzMake; $('#qzX').onclick = () => QZ.close();
+// ======== 📚 Study Studio (explain / summary / table / slides / PDF) ========
+const STU = $('#stu'); let stuMd = '', stuSl = [], stuSi = 0, stuBusy = false, stuKind = 'explain';
+function openSTU(){ if (!STU.open) STU.showModal(); const l = (window.LANG || 'en'); if (!$('#stuLang').dataset.set) { $('#stuLang').value = l === 'gu' ? 'Gujarati' : l === 'hi' ? 'Hindi' : 'English'; $('#stuLang').dataset.set = 1; } }
+function stuInl(t){ return qzE(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
+function stuRender(md){ const L = String(md).replace(/\r/g, '').split('\n'); let h = '', i = 0, ul = false; const cl = () => { if (ul) { h += '</ul>'; ul = false; } };
+  while (i < L.length) { const x = L[i].trim();
+    if (/^\|.*\|$/.test(x) && i + 1 < L.length && /^\|[\s:|-]+\|$/.test(L[i + 1].trim())) { cl(); const row = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()); const hd = row(x); i += 2; let b = ''; while (i < L.length && /^\|.*\|$/.test(L[i].trim())) { b += '<tr>' + row(L[i]).map(c => '<td>' + stuInl(c) + '</td>').join('') + '</tr>'; i++; } h += '<div style="overflow:auto"><table class="stuT"><thead><tr>' + hd.map(c => '<th>' + stuInl(c) + '</th>').join('') + '</tr></thead><tbody>' + b + '</tbody></table></div>'; continue; }
+    if (/^#{1,4}\s/.test(x)) { cl(); h += '<h4 style="margin:14px 0 4px;font-size:17px">' + stuInl(x.replace(/^#+\s*/, '')) + '</h4>'; }
+    else if (/^[-*•]\s+/.test(x)) { if (!ul) { h += '<ul style="margin:4px 0;padding-left:20px">'; ul = true; } h += '<li>' + stuInl(x.replace(/^[-*•]\s+/, '')) + '</li>'; }
+    else if (/^\d+[.)]\s+/.test(x)) { cl(); h += '<div style="margin:3px 0">' + stuInl(x) + '</div>'; }
+    else if (x) { cl(); h += '<p style="margin:6px 0">' + stuInl(x) + '</p>'; }
+    i++; } cl(); return h; }
+function stuParseSlides(txt){ const m = String(txt || '').match(/\[[\s\S]*\]/); if (!m) return []; let a; try { a = JSON.parse(m[0]); } catch (e) { try { a = JSON.parse(m[0].replace(/,\s*([\]}])/g, '$1')); } catch (e2) { return []; } }
+  return (Array.isArray(a) ? a : []).filter(x => x && x.t && Array.isArray(x.b)).map(x => ({t: String(x.t), b: x.b.map(String).slice(0, 6)})); }
+async function stuMake(){ if (stuBusy) return; const topic = $('#stuTopic').value.trim(), notes = $('#stuNotes').value.trim().slice(0, 8000), mode = $('#stuMode').value, lang = $('#stuLang').value, o = $('#stuMsg');
+  if (!topic && !notes) { o.textContent = 'Type a topic or paste your notes first.'; return; } if (!WORKER) { o.textContent = 'Server is not connected right now.'; return; }
+  const lg = 'Write everything in ' + lang + (lang === 'Gujarati' ? ' (Gujarati script only)' : '') + '. Never use Chinese, Japanese or Korean characters. Use only facts you are sure about; if unsure, say so. ' + (notes ? 'Use ONLY the notes the user gives.' : '');
+  const SYS = {explain: 'You are a kind teacher for a class 12 student. Explain the topic in very simple words with a small everyday example, then give a short "Remember this" list. Use markdown: ## headings, - bullets, **bold** for key words. ' + lg,
+    summary: 'Make a clear study summary: a 2-3 line overview, then "Key points" (8-12 short bullets), then "Important terms" (term: meaning), then "Exam tips". Use markdown: ## headings, - bullets, **bold**. ' + lg,
+    table: 'Turn the topic or notes into one or two clear comparison/summary tables in markdown table format (| col | col |, with a |---|---| separator row). Add a 1-2 line note under each table. ' + lg,
+    slides: 'Make a presentation of 6-8 slides. Output ONLY a valid JSON array, no other text: [{"t":"slide title","b":["short bullet","short bullet","short bullet"]}]. First slide is the title slide (one bullet as subtitle), last slide is "Summary". 3-5 short bullets per slide. ' + lg}[mode];
+  stuBusy = true; $('#stuGo').disabled = true; o.textContent = '⏳ Working… (about 10–30 seconds)'; let out = null;
+  for (let t = 0; t < 2 && !out; t++) { try { const r = await Promise.race([fetch(WORKER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({system: SYS, deep: true, messages: [{role: 'user', content: (topic ? 'Topic: ' + topic + '\n' : '') + (notes ? 'Notes:\n' + notes : '')}]})}), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 55000))]); if (r.ok) { const j = await r.json(); const tx = String(j.text || ''); if (mode === 'slides') { const sl = stuParseSlides(tx); if (sl.length) out = {sl}; } else if (tx.trim().length > 40) out = {md: tx}; } } catch (e) {} }
+  stuBusy = false; $('#stuGo').disabled = false; if (!out) { o.textContent = 'The AI could not make it right now. Try again, or use a shorter topic.'; return; }
+  stuKind = mode; o.textContent = ''; $('#stuSet').hidden = true; $('#stuRun').hidden = false;
+  if (out.sl) { stuSl = out.sl; stuSi = 0; stuMd = out.sl.map((s, i) => '## ' + (i + 1) + '. ' + s.t + '\n' + s.b.map(b => '- ' + b).join('\n')).join('\n\n'); stuSlide(); } else { stuMd = out.md; $('#stuBody').innerHTML = stuRender(stuMd); } }
+function stuSlide(){ const s = stuSl[stuSi]; $('#stuBody').innerHTML = '<div style="font-size:12px;opacity:.7">Slide ' + (stuSi + 1) + ' of ' + stuSl.length + '</div><div id="stuCard" style="min-height:260px;border-radius:16px;padding:18px;margin:8px 0;background:linear-gradient(135deg,#0b1a3a,#1d2f6b);color:#fff;touch-action:pan-y"><div style="font-size:' + (stuSi === 0 ? 26 : 21) + 'px;font-weight:800;margin-bottom:12px">' + stuInl(s.t) + '</div>' + s.b.map(b => '<div style="margin:8px 0;font-size:16px">• ' + stuInl(b) + '</div>').join('') + '</div><div style="display:flex;gap:8px"><button class="ib" id="stuPv" style="flex:1">⬅ Back</button><button class="ib" id="stuNx" style="flex:1">Next ➜</button></div>';
+  $('#stuPv').onclick = () => { if (stuSi > 0) { stuSi--; stuSlide(); } }; $('#stuNx').onclick = () => { if (stuSi < stuSl.length - 1) { stuSi++; stuSlide(); } };
+  let x0 = null; const c = $('#stuCard'); c.ontouchstart = e => x0 = e.touches[0].clientX; c.ontouchend = e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (dx < -50 && stuSi < stuSl.length - 1) { stuSi++; stuSlide(); } else if (dx > 50 && stuSi > 0) { stuSi--; stuSlide(); } }; }
+function stuPdf(){ const title = qzE($('#stuTopic').value.trim() || 'NAIQORA notes'); let body;
+  if (stuKind === 'slides') body = stuSl.map(s => '<section class="sl"><h2>' + qzE(s.t) + '</h2><ul>' + s.b.map(b => '<li>' + stuInl(b) + '</li>').join('') + '</ul></section>').join(''); else body = stuRender(stuMd);
+  const css = 'body{font-family:system-ui,Arial,sans-serif;color:#111;margin:24px;line-height:1.55}h1{font-size:22px;border-bottom:2px solid #1d2f6b;padding-bottom:6px}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #888;padding:6px 8px;text-align:left}th{background:#e8edff}.sl{page-break-after:always;min-height:60vh;padding:30px;border:2px solid #1d2f6b;border-radius:12px;margin-bottom:14px}.sl h2{color:#1d2f6b}.sl li{font-size:20px;margin:10px 0}footer{margin-top:20px;font-size:11px;color:#666}';
+  const html = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><style>' + css + '</style><h1>' + title + '</h1>' + body + '<footer>Made with NAIQORA AI. AI can make mistakes, so check with your textbook.</footer>';
+  const url = URL.createObjectURL(new Blob([html], {type: 'text/html'})); const w = window.open(url, '_blank'); if (!w) { alert('Allow pop-ups for this site, then press Save as PDF again.'); return; } setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 700); }
+$('#stuGo').onclick = stuMake; $('#stuX').onclick = () => STU.close(); $('#stuPdf').onclick = stuPdf;
+$('#stuNew').onclick = () => { $('#stuSet').hidden = false; $('#stuRun').hidden = true; };
+$('#stuCp').onclick = async () => { try { await navigator.clipboard.writeText(stuMd); $('#stuCp').textContent = '✅ Copied'; setTimeout(() => $('#stuCp').textContent = '📋 Copy', 1500); } catch (e) { alert('Could not copy. Select the text and copy it.'); } };
+$('#stuQz').onclick = () => { STU.close(); openQZ(); $('#qzTopic').value = $('#stuTopic').value; $('#qzNotes').value = stuMd.slice(0, 6000); $('#qzSet').hidden = false; $('#qzRun').hidden = true; };
+(function(){ const st = document.createElement('style'); st.textContent = '.stuT{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}.stuT th,.stuT td{border:1px solid var(--line);padding:6px 8px;text-align:left}.stuT th{background:var(--panel2)}'; document.head.appendChild(st); })();
 const AS_TL = [
   ['1957', 'Sputnik 1 (USSR), the first artificial satellite, 4 October.'],
   ['1961', 'Yuri Gagarin becomes the first human in space, 12 April.'],
