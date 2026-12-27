@@ -600,7 +600,7 @@ body.inc #incBn{display:block}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · stations</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 62 · 🧸 Character Studio</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 63 · 🔐 Login</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -4016,7 +4016,7 @@ $('#incBtn').onclick = () => { try { if (INC) sessionStorage.removeItem('nq_inc'
     B.appendChild(row('💚', 'Wellbeing', 'Study-break reminder', wellbeing));
     B.appendChild(row('🎙', 'Voice and dictation', 'Speaking language', voice));
     B.appendChild(row('📱', 'App', 'Version, update, install', appInfo));
-    B.appendChild(row('👤', 'Account', 'Login and sync your chats', () => { SH.close(); $('#acOpen') && $('#acOpen').click(); }));
+    B.appendChild(row('👤', 'Account', store.get('nq_tok') ? 'Logged in · log out, backup' : 'Log in or sign up', () => { SH.close(); $('#acOpen') && $('#acOpen').click(); }));
     B.appendChild(row('🌐', 'Language and advanced', 'App language, server key', () => { SH.close(); $('#key').value = KEY; $('#vlang').value = VLANG; $('#dlg').showModal(); }));
     B.appendChild(row('🚪', 'Close settings', '', () => SH.close(), 'red')); }
   function appearance(){ const th = document.documentElement.getAttribute('data-theme') === 'light', fs = store.get('nq_fs') || '100';
@@ -4747,6 +4747,8 @@ html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=lig
     try{const r=await fetch(w,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});const j=await r.json().catch(()=>({}));return r.ok?j:{error:j.error||('error '+r.status)};}
     catch(e){return {error:'no internet'};}
   }
+  const rawFetch=window.fetch.bind(window);
+  window.fetch=function(u,o){ try{ if(typeof WORKER!=='undefined'&&WORKER&&u===WORKER&&o&&o.method==='POST'&&g('nq_tok')){ const b=JSON.parse(o.body); if(!b.token&&String(b.mode||'').indexOf('auth_')!==0){ b.token=g('nq_tok'); o=Object.assign({},o,{body:JSON.stringify(b)}); } } }catch(e){} return rawFetch(u,o); };
   async function checkAvail(){ if(avail!==null) return avail; const j=await api({mode:'auth_status'}); avail=!!j.auth; return avail; }
   // theme
   $('thBtn').onclick=()=>{const l=document.documentElement.getAttribute('data-theme')!=='light';if(l)document.documentElement.setAttribute('data-theme','light');else document.documentElement.removeAttribute('data-theme');st('nq_theme',l?'light':'dark');};
@@ -4756,6 +4758,7 @@ html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=lig
   window.addEventListener('error',e=>logErr((e.message||'error')+' @'+(e.lineno||'')));
   window.addEventListener('unhandledrejection',e=>logErr('promise: '+((e.reason&&e.reason.message)||e.reason)));
   function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  let must=false;
   async function render(){
     const tok=g('nq_tok');
     if(avail===null){body.innerHTML='<p class="note">Checking…</p>';await checkAvail();}
@@ -4799,7 +4802,7 @@ html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=lig
     if(!confirm('Replace chats on this phone with your backup?'))return;
     st('naiqora_chats',j.data); location.reload();
   }
-  async function logout(){ rec=''; await api({mode:'auth_logout',token:g('nq_tok')}); ['nq_tok','nq_user','nq_mail'].forEach(k=>st(k,null)); msg='Logged out'; render(); }
+  async function logout(){ rec=''; await api({mode:'auth_logout',token:g('nq_tok')}); ['nq_tok','nq_user','nq_mail'].forEach(k=>st(k,null)); msg='Logged out'; if(must){forced=true;mode='login';} render(); }
   async function delAcc(){
     if(!confirm('Delete your account and cloud backup permanently?'))return;
     const j=await api({mode:'auth_delete',token:g('nq_tok')});
@@ -4813,6 +4816,7 @@ html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=lig
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&g('nq_tok')&&g('naiqora_chats')) api({mode:'sync_put',token:g('nq_tok'),data:g('naiqora_chats')}); });
   // optional: owner can force login via config.json {"requireLogin": true}
   fetch('config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{
+    must=!!(j&&j.requireLogin===true);
     if(j&&j.requireLogin===true&&!g('nq_tok')){
       for(let i=0;i<20&&!(typeof WORKER!=='undefined'&&WORKER);i++)await new Promise(r=>setTimeout(r,500));
       if(await checkAvail()){forced=true;ac.dataset.force='1';mode='login';if(!ac.open)ac.showModal();render();}

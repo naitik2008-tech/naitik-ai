@@ -359,6 +359,19 @@ async function whoIs(db, tok) {
   if (!r || r.exp < Date.now()) return null;
   return r;
 }
+function isBlocked(env, email) {
+  return String(env.BLOCKED_EMAILS || "").toLowerCase().split(",").map(function (x) { return x.trim(); }).indexOf(String(email || "").toLowerCase()) >= 0;
+}
+async function lockedOut(db, key) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER, until INTEGER)").run();
+  var r = await db.prepare("SELECT n, until FROM fails WHERE k = ?").bind(key).first();
+  return Boolean(r && r.n >= 5 && r.until > Date.now());
+}
+async function addFail(db, key) {
+  var r = await db.prepare("SELECT n, until FROM fails WHERE k = ?").bind(key).first();
+  var n = r && r.until > Date.now() ? r.n + 1 : 1;
+  await db.prepare("INSERT OR REPLACE INTO fails (k, n, until) VALUES (?,?,?)").bind(key, n, Date.now() + 15 * 60e3).run();
+}
 async function authMode(body, request, env) {
   var m = body.mode, db = env.DB;
   if (m == "auth_status") return reply({ ok: true, auth: Boolean(db) });
@@ -368,6 +381,7 @@ async function authMode(body, request, env) {
   if (m == "auth_signup") {
     var email = cleanEmail(body.email), pw = String(body.password || ""), nm = cleanText(body.name, 40);
     if (!email) return reply({ error: "invalid email" }, 400);
+    if (isBlocked(env, email)) return reply({ error: "this account is blocked" }, 403);
     if (pw.length < 8 || pw.length > 100) return reply({ error: "password must be 8-100 characters" }, 400);
     if (await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first()) return reply({ error: "email already registered" }, 409);
     var uid = rnd(12), salt = rnd(16), rcode = rnd(5).toUpperCase();
@@ -376,15 +390,21 @@ async function authMode(body, request, env) {
     return reply({ ok: true, token: await newSession(db, uid), name: nm || email.split("@")[0], email: email, recovery: rcode });
   }
   if (m == "auth_login") {
-    var e2 = cleanEmail(body.email), u = e2 && await db.prepare("SELECT * FROM users WHERE email = ?").bind(e2).first();
-    if (!u || (await pbk(String(body.password || "").slice(0, 100), u.salt)) != u.hash) return reply({ error: "wrong email or password" }, 401);
+    var e2 = cleanEmail(body.email);
+    if (isBlocked(env, e2)) return reply({ error: "this account is blocked" }, 403);
+    if (e2 && await lockedOut(db, e2)) return reply({ error: "too many wrong tries, wait 15 minutes" }, 429);
+    var u = e2 && await db.prepare("SELECT * FROM users WHERE email = ?").bind(e2).first();
+    if (!u || (await pbk(String(body.password || "").slice(0, 100), u.salt)) != u.hash) { if (e2) await addFail(db, e2); return reply({ error: "wrong email or password" }, 401); }
+    await db.prepare("DELETE FROM fails WHERE k = ?").bind(e2).run();
     return reply({ ok: true, token: await newSession(db, u.id), name: u.name, email: u.email });
   }
   if (m == "auth_reset") {
-    var e3 = cleanEmail(body.email), u3 = e3 && await db.prepare("SELECT * FROM users WHERE email = ?").bind(e3).first();
+    var e3 = cleanEmail(body.email);
+    if (e3 && await lockedOut(db, e3)) return reply({ error: "too many wrong tries, wait 15 minutes" }, 429);
+    var u3 = e3 && await db.prepare("SELECT * FROM users WHERE email = ?").bind(e3).first();
     var np = String(body.password || "");
     if (np.length < 8 || np.length > 100) return reply({ error: "password must be 8-100 characters" }, 400);
-    if (!u3 || (await sha(String(body.recovery || "").trim().toUpperCase())) != u3.rcode) return reply({ error: "wrong email or recovery code" }, 401);
+    if (!u3 || (await sha(String(body.recovery || "").trim().toUpperCase())) != u3.rcode) { if (e3) await addFail(db, e3); return reply({ error: "wrong email or recovery code" }, 401); }
     var s3 = rnd(16), rc3 = rnd(5).toUpperCase();
     await db.batch([
       db.prepare("UPDATE users SET salt=?, hash=?, rcode=? WHERE id=?").bind(s3, await pbk(np, s3), await sha(rc3), u3.id),
@@ -465,6 +485,12 @@ async function handle(request, env) {
       console.log("CLIENT ERROR", String(body.msg || "").slice(0, 300));
       if (env.DB) { try { await schema(env.DB); await env.DB.prepare("INSERT INTO errlog (ts,msg) VALUES (?,?)").bind(Date.now(), String(body.msg || "").slice(0, 300)).run(); } catch (e) {} }
       return reply({ ok: true });
+    }
+    if (env.REQUIRE_LOGIN == "1" && env.DB && body.mode != "track") {
+      await schema(env.DB);
+      var who = await whoIs(env.DB, body.token);
+      if (!who) return reply({ error: "please log in" }, 401);
+      if (isBlocked(env, who.email)) return reply({ error: "this account is blocked" }, 403);
     }
     if (body.mode == "urlcheck") {
       if (limited(request, "urlcheck", 40, 3600e3)) return reply({ error: "too many checks, try later" }, 429);

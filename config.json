@@ -1,1 +1,4 @@
-{"worker": "https://naiqora.aiwords007.workers.dev"}
+{
+ "worker": "https://naiqora.aiwords007.workers.dev",
+ "requireLogin": true
+}
