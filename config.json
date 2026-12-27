@@ -1,4 +1,5 @@
 {
  "worker": "https://naiqora.aiwords007.workers.dev",
- "requireLogin": true
+ "requireLogin": true,
+ "googleClientId": ""
 }

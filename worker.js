@@ -103,7 +103,10 @@ function headers() {
     "Access-Control-Allow-Origin": ALLOWED,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
-    "Content-Type": "application/json"
+    "Content-Type": "application/json",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer"
   };
 }
 function reply(obj, status) {
@@ -311,7 +314,8 @@ export default {
 // Diagnostics key: your Telegram chat id once TG_CHAT is set (not visible in the public code)
 function diagOk(url, name, env) {
   var v = url.searchParams.get(name);
-  return v && v == (env.TG_CHAT ? String(env.TG_CHAT) : "naitik");
+  var k = env.DIAG_KEY || env.TG_CHAT;
+  return Boolean(k) && v == String(k);
 }
 
 // Simple per-connection limits so nobody can misuse the free quota (best effort, per server copy)
@@ -374,10 +378,28 @@ async function addFail(db, key) {
 }
 async function authMode(body, request, env) {
   var m = body.mode, db = env.DB;
-  if (m == "auth_status") return reply({ ok: true, auth: Boolean(db) });
+  if (m == "auth_status") return reply({ ok: true, auth: Boolean(db), google: Boolean(env.GOOGLE_CLIENT_ID) });
   if (!db) return reply({ error: "accounts not set up on this server" }, 503);
   await schema(db);
   if (limited(request, "auth", 30, 600e3)) return reply({ error: "too many attempts, try later" }, 429);
+  if (m == "auth_google") {
+    if (!env.GOOGLE_CLIENT_ID) return reply({ error: "Google sign-in is not set up" }, 503);
+    var cred = String(body.credential || "").slice(0, 4000);
+    var gr = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(cred));
+    var gj = gr.ok ? await gr.json() : null;
+    if (!gj || gj.aud != env.GOOGLE_CLIENT_ID || String(gj.email_verified) != "true" || !/^(https:\/\/)?accounts\.google\.com$/.test(gj.iss || "") || Number(gj.exp) * 1000 < Date.now()) return reply({ error: "Google sign-in failed" }, 401);
+    var gm = cleanEmail(gj.email);
+    if (!gm || isBlocked(env, gm)) return reply({ error: "this account is blocked" }, 403);
+    var gu = await db.prepare("SELECT * FROM users WHERE email = ?").bind(gm).first();
+    if (!gu) {
+      gu = { id: rnd(12), name: cleanText(gj.name, 40) || gm.split("@")[0] };
+      await db.prepare("INSERT INTO users (id, email, name, salt, hash, rcode, created) VALUES (?,?,?,?,?,?,?)").bind(gu.id, gm, gu.name, "", "", "", Date.now()).run();
+    } else if (gu.hash) {
+      // Google proves who owns the email; a password set earlier was never verified, so it is removed
+      await db.batch([db.prepare("UPDATE users SET salt='', hash='', rcode='' WHERE id=?").bind(gu.id), db.prepare("DELETE FROM sessions WHERE uid=?").bind(gu.id)]);
+    }
+    return reply({ ok: true, token: await newSession(db, gu.id), name: gu.name, email: gm });
+  }
   if (m == "auth_signup") {
     var email = cleanEmail(body.email), pw = String(body.password || ""), nm = cleanText(body.name, 40);
     if (!email) return reply({ error: "invalid email" }, 400);
@@ -418,6 +440,7 @@ async function authMode(body, request, env) {
   if (m == "auth_logout") { await db.prepare("DELETE FROM sessions WHERE tok = ?").bind(await sha(body.token)).run(); return reply({ ok: true }); }
   if (m == "auth_delete") {
     await db.batch([db.prepare("DELETE FROM sync WHERE uid=?").bind(me.uid), db.prepare("DELETE FROM sessions WHERE uid=?").bind(me.uid), db.prepare("DELETE FROM users WHERE id=?").bind(me.uid)]);
+    try { await db.prepare("DELETE FROM fails WHERE k = ?").bind(me.email).run(); } catch (e) {}
     return reply({ ok: true });
   }
   if (m == "sync_put") {
@@ -437,13 +460,13 @@ async function authMode(body, request, env) {
 async function handle(request, env) {
     if (request.method == "OPTIONS") return new Response(null, { headers: headers() });
     if (request.method != "POST") {
-      // Open .../?web=naitik for a quick check of the web search sources
+      // Open .../?web=YOUR_DIAG_KEY for a quick check of the web search sources
       if (diagOk(new URL(request.url), "web", env)) {
         var q0 = "India news today";
         await Promise.all([tavily(q0, env.TAVILY_KEY), duck(q0), googleNews(q0), bingWeb(q0), bingNews(q0)]);
         return reply(DIAG);
       }
-      // Open .../?tg=naitik to find your Telegram chat id and test the reports
+      // Open .../?tg=YOUR_DIAG_KEY to find your Telegram chat id and test the reports
       if (diagOk(new URL(request.url), "tg", env)) {
         if (!env.TG_TOKEN) return reply({ step: "TG_TOKEN secret missing" });
         var ur = await fetch("https://api.telegram.org/bot" + env.TG_TOKEN + "/getUpdates");
@@ -453,7 +476,7 @@ async function handle(request, env) {
         var sent = await tg(env, "✅ NAIQORA રિપોર્ટ ચાલુ છે! હવે નવા યુઝર અને ફીડબેક અહીં આવશે.");
         return reply({ token_ok: ur.ok, your_chat_id: Object.keys(chats), names: chats, TG_CHAT_set: Boolean(env.TG_CHAT), test_message_sent: sent });
       }
-      // Open .../?test=naitik to check models and web search
+      // Open .../?test=YOUR_DIAG_KEY to check models and web search
       if (diagOk(new URL(request.url), "test", env) && env.GEMINI_KEY) {
         var rep = {};
         for (var t = 0; t < MODELS.length; t++) {
@@ -489,8 +512,17 @@ async function handle(request, env) {
     if (env.REQUIRE_LOGIN == "1" && env.DB && body.mode != "track") {
       await schema(env.DB);
       var who = await whoIs(env.DB, body.token);
-      if (!who) return reply({ error: "please log in" }, 401);
-      if (isBlocked(env, who.email)) return reply({ error: "this account is blocked" }, 403);
+      if (who && isBlocked(env, who.email)) return reply({ error: "this account is blocked" }, 403);
+      if (!who) {
+        var needs = body.mode == "image" || body.mode == "edit" || body.mode == "vplan";
+        var gid = String(body.guest || "").slice(0, 40);
+        if (needs || gid.length < 8) return reply({ error: "please log in" }, 401);
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS guests (k TEXT PRIMARY KEY, start INTEGER)").run();
+        var gk = await sha((request.headers.get("CF-Connecting-IP") || "") + "|" + gid);
+        var row = await env.DB.prepare("SELECT start FROM guests WHERE k = ?").bind(gk).first();
+        if (!row) await env.DB.prepare("INSERT OR IGNORE INTO guests (k, start) VALUES (?,?)").bind(gk, Date.now()).run();
+        else if (Date.now() - row.start > 10 * 60e3) return reply({ error: "please log in" }, 401);
+      }
     }
     if (body.mode == "urlcheck") {
       if (limited(request, "urlcheck", 40, 3600e3)) return reply({ error: "too many checks, try later" }, 429);
@@ -501,15 +533,19 @@ async function handle(request, env) {
       var la = Number(body.lat), lo = Number(body.lon), nm = Math.max(5, Math.min(250, Number(body.nm) || 54));
       if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return reply({ error: "bad position" }, 400);
       var srcs = ["https://api.adsb.lol/v2/point/", "https://api.airplanes.live/v2/point/", "https://opendata.adsb.fi/api/v2/lat/"];
+      var emptyOk = false;
       for (var si = 0; si < srcs.length; si++) {
         try {
           var u = si == 2 ? srcs[si] + la.toFixed(3) + "/lon/" + lo.toFixed(3) + "/dist/" + Math.round(nm) : srcs[si] + la.toFixed(3) + "/" + lo.toFixed(3) + "/" + Math.round(nm);
           var ar = await fetch(u, { headers: { "User-Agent": "NAIQORA/1.0 (student project)" } });
           if (!ar.ok) continue;
           var aj = await ar.json();
-          return reply({ ac: aj.ac || aj.aircraft || [], src: si });
+          var list = aj.ac || aj.aircraft || [];
+          if (!list.length) { emptyOk = true; continue; }
+          return reply({ ac: list, src: si });
         } catch (e) {}
       }
+      if (emptyOk) return reply({ ac: [], src: -1 });
       return reply({ error: "no aircraft source reachable" }, 502);
     }
     if (!env.GEMINI_KEY) return reply({ error: "GEMINI_KEY missing" }, 500);
@@ -623,7 +659,7 @@ async function handle(request, env) {
     }
 
     var contents = [];
-    var msgs = (Array.isArray(body.messages) ? body.messages : []).filter(function (m) { return m && typeof m == "object"; }).slice(-16);
+    var msgs = (Array.isArray(body.messages) ? body.messages : []).filter(function (m) { return m && typeof m == "object"; }).slice(-24);
     for (var i = 0; i < msgs.length; i++) {
       var role = msgs[i].role == "assistant" ? "model" : "user";
       var text = String(msgs[i].content || "").slice(0, 20000);

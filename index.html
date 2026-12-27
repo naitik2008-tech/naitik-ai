@@ -600,7 +600,7 @@ body.inc #incBn{display:block}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · stations</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 63 · 🔐 Login</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 64 · 🔐 New login + fixes</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -957,6 +957,7 @@ function noCJK(s){
   const gu = (s.match(/[\u0a80-\u0aff]/g) || []).length, OTH = /[\u0980-\u09ff\u0a00-\u0a7f\u0b00-\u0b7f\u0b80-\u0bff\u0c00-\u0c7f\u0c80-\u0cff\u0d00-\u0d7f\u0d80-\u0dff]/g, ot = (s.match(OTH) || []).length;
   if (ot && gu > ot * 6) s = s.replace(OTH, '');
   const cj = (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length;
+  const lastQ = String((history[history.length - 2] || {}).content || ''); if (/chinese|japanese|korean|mandarin|ચાઇનીઝ|જાપાની|કોરિયન|चीनी|जापानी|कोरियन|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/i.test(lastQ)) return s;
   return cj && cj < s.length * 0.2 ? s.replace(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u3000-\u303f\uff01-\uff0f]+/g, '').replace(/ {2,}/g, ' ') : s;
 }
 function md(s){
@@ -1081,7 +1082,8 @@ async function toData(u){
     return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(u); fr.readAsDataURL(bl); });
   } catch(e) { return u; }
 }
-async function workerImage(data){
+async function workerImage(body0){ if (window.nqGate && window.nqGate('media')) return null; return workerImage0(body0); }
+async function workerImage0(data){
   if (!WORKER) return null;
   try {
     const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
@@ -1143,7 +1145,7 @@ async function askText(ex, onDelta){
     if (onDelta) { try { return await gemini(null, ex, onDelta); } catch(e) { /* try once more without live mode */ } }
     try { return await gemini(null, ex); } catch(e) { /* fall back to the free service */ }
   }
-  const messages = [{role:'system', content:SYSTEM}, ...history.slice(-16)];
+  const messages = [{role:'system', content:SYSTEM}, ...history.slice(-24)];
   const url = KEY ? 'https://gen.pollinations.ai/v1/chat/completions' : 'https://text.pollinations.ai/openai';
   const headers = {'Content-Type':'application/json'};
   if (KEY) headers['Authorization'] = 'Bearer ' + KEY;
@@ -1355,6 +1357,7 @@ $('#file').onchange = onPick;
 async function go(){
   let t = q.value.trim();
   if ((!t && !attach) || busy) return;
+  if (window.nqGate && window.nqGate(/image|video|edit|photo/.test(mode) || detect(t) || (attach && /image/.test(String(attach.type || attach.mime || '')) && W_MAKE.test(t.toLowerCase())) ? 'media' : 'chat')) return;
   let at = attach; clearAttach();
   // 🔁 follow-up on the last edited photo ("again", "do it properly", "also change X"): same photo, not a brand-new picture
   let follow = false;
@@ -3603,8 +3606,8 @@ $('#ctGo').onclick = async () => { const o = $('#ctO'), esc5 = t => String(t == 
 // ---- backup live-aircraft sources (free, no key): adsb.lol and airplanes.live ----
 const AD_SRC = ['https://api.adsb.lol/v2/point/', 'https://api.airplanes.live/v2/point/'];
 function adNorm(a){ const c = a.category || '', gnd = a.alt_baro === 'ground'; return {id: a.hex, call: (a.flight || '').trim() || a.r || a.hex, ctry: a.r || a.t || '', lon: a.lon, lat: a.lat, alt: gnd ? 0 : (typeof a.alt_baro === 'number' ? a.alt_baro / 3.281 : (a.alt_geom != null ? a.alt_geom / 3.281 : null)), gnd, v: a.gs != null ? a.gs * 0.5144 : null, trk: a.track || 0, vr: a.baro_rate, cat: c === 'A7' ? 8 : (c === 'B6' ? 14 : c === 'A5' ? 5 : c === 'A1' ? 2 : 0)}; }
-async function adPoint(lat, lon, nm){ let err = null;
-  if (typeof WORKER === 'string' && WORKER) { try { const r = await fetch(WORKER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({mode: 'air', lat, lon, nm: Math.min(250, Math.round(nm))})}); if (r.ok) { const j = await r.json(); return (j.ac || []).filter(a => a.lat != null && a.lon != null).map(adNorm); } err = new Error('server ' + r.status); } catch (e) { err = e; } } for (const base of AD_SRC) { try { const r = await fetch(base + lat.toFixed(3) + '/' + lon.toFixed(3) + '/' + Math.min(250, Math.round(nm))); if (!r.ok) throw new Error('error ' + r.status); const j = await r.json(); return (j.ac || j.aircraft || []).filter(a => a.lat != null && a.lon != null).map(adNorm); } catch (e) { err = e; } } throw err || new Error('no source'); }
+async function adPoint(lat, lon, nm){ let err = null, empty = null;
+  if (typeof WORKER === 'string' && WORKER) { try { const r = await fetch(WORKER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({mode: 'air', lat, lon, nm: Math.min(250, Math.round(nm))})}); if (r.ok) { const j = await r.json(); return (j.ac || []).filter(a => a.lat != null && a.lon != null).map(adNorm); } err = new Error('server ' + r.status); } catch (e) { err = e; } } for (const base of AD_SRC) { try { const r = await fetch(base + lat.toFixed(3) + '/' + lon.toFixed(3) + '/' + Math.min(250, Math.round(nm))); if (!r.ok) throw new Error('error ' + r.status); const j = await r.json(); const l = (j.ac || j.aircraft || []).filter(a => a.lat != null && a.lon != null).map(adNorm); if (l.length) return l; empty = l; } catch (e) { err = e; } } if (empty) return empty; throw err || new Error('no source'); }
 // ======== ✈ Air traffic radar (OpenSky ADS-B) ========
 let arTimer = null, arPos = null, arList = [];
 function airStop(){ if (arTimer) { clearInterval(arTimer); arTimer = null; } }
@@ -3621,12 +3624,12 @@ function arDraw(){ const c = $('#arC'), x = c.getContext('2d'), W = c.width, cx 
   x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cx, 3, 0, 7); x.fill();
   arList.forEach((a, i) => { if (a.d > RK) return; const px = cx + a.dx / RK * R, py = cx - a.dy / RK * R, th = a.trk * Math.PI / 180, col = a.cat === 8 ? '#ffb347' : a.cat === 14 ? '#ff4d6d' : a.gnd ? '#7a8b99' : '#7dffb0'; x.save(); x.translate(px, py); x.rotate(th); x.fillStyle = col; x.beginPath(); x.moveTo(0, -6); x.lineTo(4, 5); x.lineTo(0, 3); x.lineTo(-4, 5); x.closePath(); x.fill(); x.restore(); if (i < 14) { x.fillStyle = col; x.font = '9px sans-serif'; x.fillText(a.call, px + 6, py + 3); } });
   const esc6 = t => String(t == null ? '' : t).replace(/[&<>"]/g, c2 => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c2])); const heli = arList.filter(a => a.cat === 8).length, uav = arList.filter(a => a.cat === 14).length, air = arList.filter(a => !a.gnd).length;
-  $('#arO').innerHTML = '<b>' + air + ' flying</b> · ' + arList.length + ' total in 100 km · 🚁 ' + heli + ' helicopters · 🛸 ' + uav + ' drones broadcasting<br><span style="opacity:.7">Updated ' + new Date().toLocaleTimeString() + ' · refreshes every 20 s</span><br>' + arList.slice(0, 10).map(a => '<div style="border-top:1px solid var(--line);padding:3px 0">' + (a.cat === 8 ? '🚁' : a.cat === 14 ? '🛸' : '✈') + ' <b>' + esc6(a.call) + '</b> · ' + esc6(a.ctry) + ' · ' + a.d.toFixed(0) + ' km · ' + (a.gnd ? 'on ground' : (a.alt != null ? Math.round(a.alt * 3.281).toLocaleString() + ' ft' : '?') + ' · ' + (a.v != null ? Math.round(a.v * 3.6) + ' km/h' : '?') + ' · heading ' + Math.round(a.trk) + '°') + ' · ' + (AR_CAT[a.cat] || 'Aircraft') + '</div>').join('') || 'No aircraft in range right now.'; }
+  $('#arO').innerHTML = '<b>' + air + ' flying</b> · ' + arList.length + ' total in 100 km · 🚁 ' + heli + ' helicopters · 🛸 ' + uav + ' drones broadcasting<br><span style="opacity:.7">Updated ' + new Date().toLocaleTimeString() + ' · refreshes every 35 s</span><br>' + arList.slice(0, 10).map(a => '<div style="border-top:1px solid var(--line);padding:3px 0">' + (a.cat === 8 ? '🚁' : a.cat === 14 ? '🛸' : '✈') + ' <b>' + esc6(a.call) + '</b> · ' + esc6(a.ctry) + ' · ' + a.d.toFixed(0) + ' km · ' + (a.gnd ? 'on ground' : (a.alt != null ? Math.round(a.alt * 3.281).toLocaleString() + ' ft' : '?') + ' · ' + (a.v != null ? Math.round(a.v * 3.6) + ' km/h' : '?') + ' · heading ' + Math.round(a.trk) + '°') + ' · ' + (AR_CAT[a.cat] || 'Aircraft') + '</div>').join('') || 'No aircraft in range right now.'; }
 function arPlace(){ let la = 22.3, lo = 72.0; try { const v = localStorage.getItem('nq_loc') || ''; if (v.indexOf('x:') === 0) { const q = v.slice(2).split(','); la = +q[0]; lo = +q[1]; } else if (arPos) { la = arPos.lat; lo = arPos.lon; } else { const i = +String(v).replace(/\D/g, ''); if (window.NQ_CITIES && NQ_CITIES[i]) { la = NQ_CITIES[i][1]; lo = NQ_CITIES[i][2]; } } } catch (e) {} return [la, lo]; }
 $('#arFr').onclick = () => { const p = arPlace(); window.open('https://www.flightradar24.com/' + p[0].toFixed(3) + ',' + p[1].toFixed(3) + '/8', '_blank'); };
 $('#arTar').onclick = () => { const p = arPlace(); window.open('https://globe.adsb.lol/?lat=' + p[0].toFixed(3) + '&lon=' + p[1].toFixed(3) + '&zoom=8', '_blank'); };
 $('#arGo').onclick = async () => { airStop(); $('#arO').textContent = '📍 Getting your location…';
-  try { const pos = await nqPos(); arPos = {lat: pos.coords.latitude, lon: pos.coords.longitude}; $('#arO').textContent = '📡 Scanning…'; await arFetch(); arTimer = setInterval(arFetch, 20000); }
+  try { const pos = await nqPos(); arPos = {lat: pos.coords.latitude, lon: pos.coords.longitude}; $('#arO').textContent = '📡 Scanning…'; await arFetch(); arTimer = setInterval(() => { if (!document.hidden) arFetch(); }, 35000); }
   catch (e) { $('#arO').textContent = e && e.nq ? e.message : 'Could not start: check internet and try again.'; } };
 
 // ---- ✈ Live planes on the 3D globe (OpenSky worldwide) + route and photo of the selected plane (adsbdb.com) ----
@@ -4023,7 +4026,7 @@ $('#incBtn').onclick = () => { try { if (INC) sessionStorage.removeItem('nq_inc'
     panel('Appearance', '<label>Theme</label><select id="shTh"><option value="dark">🌙 Dark (saffron)</option><option value="light">☀ Light</option></select><label>Text size: <b id="shFv">' + fs + '%</b></label><input id="shFs" type="range" min="85" max="130" step="5" value="' + fs + '">', w => { $('#shTh').value = th ? 'light' : 'dark'; $('#shTh').onchange = () => { const l = $('#shTh').value === 'light', cur = document.documentElement.getAttribute('data-theme') === 'light'; if (l !== cur) $('#thBtn').click(); }; $('#shFs').oninput = () => { document.documentElement.style.fontSize = $('#shFs').value + '%'; $('#shFv').textContent = $('#shFs').value + '%'; store.set('nq_fs', $('#shFs').value); }; }); }
   function personal(){ panel('Your NAIQORA', '<label>Your name</label><input id="shNm" maxlength="40" value="' + qzE(store.get('naiqora_name') || '') + '"><label>What should NAIQORA know about you? (answers will follow this)</label><textarea id="shAb" rows="5" maxlength="600" placeholder="e.g. I am in class 12, Gujarat board. Explain in simple Gujarati. Give short answers.">' + qzE(store.get('nq_about') || '') + '</textarea><button class="ib pri" id="shSv">Save</button><p id="shOk"></p>', w => { $('#shSv').onclick = () => { const n = $('#shNm').value.trim(); if (n) store.set('naiqora_name', n); store.set('nq_about', $('#shAb').value.trim()); $('#shOk').textContent = '✅ Saved. New answers will follow this.'; }; }); }
   function caps(){ panel('Capabilities', '<p>🧠 Deep thinking gives more careful answers but takes longer.</p><button class="ib" id="shDp"></button><button class="ib" id="shTl">＋ Open all tools</button><p>Tip: just write what you want in chat, like "make a quiz on atoms", "make slides on the Moon", or "make it a PDF".</p>', w => { const d = () => $('#shDp').textContent = '🧠 Deep thinking: ' + (store.get('naiqora_deep') === '1' ? 'ON (tap to turn off)' : 'OFF (tap to turn on)'); d(); $('#shDp').onclick = () => { $('#deepBtn').click(); d(); }; $('#shTl').onclick = () => { SH.close(); $('#plusB').click(); }; }); }
-  function privacy(){ panel('Privacy', '<p>👻 <b>Incognito chat</b>: the chat is not saved in your history on this phone.</p><button class="ib pri" id="shIn">' + (INC ? 'Leave incognito (new chat)' : 'Start incognito chat') + '</button><p>Your messages are sent to the NAIQORA server and its AI partners only to make the answer. Never type passwords, OTPs or bank details in any chat.</p><button class="ib" id="shDl" style="border-color:#ff6b5a;color:#ff8a7a">🗑 Delete all my chats on this phone</button><p id="shOk"></p>', w => { $('#shIn').onclick = () => { SH.close(); $('#incBtn').click(); }; $('#shDl').onclick = () => { if (confirm('Delete ALL saved chats on this phone? This cannot be undone.')) { try { localStorage.removeItem('naiqora_chats'); } catch (e) {} $('#shOk').textContent = '✅ All chats deleted.'; } }; }); }
+  function privacy(){ panel('Privacy', '<p>👻 <b>Incognito chat</b>: the chat is not saved in your history on this phone.</p><button class="ib pri" id="shIn">' + (INC ? 'Leave incognito (new chat)' : 'Start incognito chat') + '</button><p>Your messages are sent to the NAIQORA server and its AI partners only to make the answer. Flight radar sends the chosen position to the server and public flight-data services. Accounts store your name, email, a protected password and any chat backup. Never type passwords, OTPs or bank details in any chat.</p><button class="ib" id="shDl" style="border-color:#ff6b5a;color:#ff8a7a">🗑 Delete all my chats on this phone</button><p id="shOk"></p>', w => { $('#shIn').onclick = () => { SH.close(); $('#incBtn').click(); }; $('#shDl').onclick = () => { if (confirm('Delete ALL saved chats on this phone? This cannot be undone.')) { try { localStorage.removeItem('naiqora_chats'); } catch (e) {} $('#shOk').textContent = '✅ All chats deleted.'; } }; }); }
   function wellbeing(){ const v = store.get('nq_brk') || '0'; panel('Wellbeing', '<p>Studying a lot? NAIQORA can remind you to rest your eyes, hands and mind.</p><label>Break reminder</label><select id="shBr"><option value="0">Off</option><option value="30">Every 30 minutes</option><option value="45">Every 45 minutes</option><option value="60">Every 60 minutes</option></select><p>If you ever feel unwell or something worries you, tell a family member or a doctor. NAIQORA is not a doctor.</p>', w => { $('#shBr').value = v; $('#shBr').onchange = () => { store.set('nq_brk', $('#shBr').value); brkStart(); }; }); }
   function voice(){ panel('Voice and dictation', '<label>Speaking language</label><select id="shVl"><option value="gu-IN">ગુજરાતી</option><option value="hi-IN">हिन्दी</option><option value="en-IN">English (India)</option><option value="en-US">English (US)</option></select>', w => { $('#shVl').value = VLANG; $('#shVl').onchange = () => { VLANG = $('#shVl').value; store.set('naiqora_vlang', VLANG); }; }); }
   function appInfo(){ panel('App', '<p>NAIQORA · NAITIK AI<br><span id="shVer">Checking version…</span></p><button class="ib" id="shUp">🔄 Check for update</button><button class="ib" id="shIs">📲 Install / add to home screen</button><p>An independent student project. Not affiliated with any government or space agency. AI can make mistakes, so check important facts.</p>', w => { fetch('version.json?t=' + Date.now()).then(r => r.json()).then(j => $('#shVer').textContent = 'Latest web version: ' + j.web + (j.webNote ? ' · ' + j.webNote : '')).catch(() => $('#shVer').textContent = 'Version not available offline'); $('#shUp').onclick = async () => { try { const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); const ks = await caches.keys(); for (const k of ks) await caches.delete(k); } catch (e) {} location.reload(); }; $('#shIs').onclick = () => { SH.close(); const b = $('#instBtn'); if (b) { $('#inst').hidden = false; b.click(); } }; }); }
@@ -4733,6 +4736,7 @@ html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=lig
 #ac .tabs{display:flex;gap:6px;margin-bottom:8px}#ac .tabs button{flex:1}
 #ac .note{font-size:12px;color:var(--muted);margin:6px 0}
 #ac .err{color:#ff6b6b;font-size:13px;min-height:18px}
+#ac h3{display:none}.lg{text-align:center}.lg img{border-radius:16px}.lg h2{margin:8px 0 2px;font-size:22px}.lg input[type=text],.lg input[type=email],.lg input[type=password]{width:100%;box-sizing:border-box;margin:5px 0;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px}.lg .sh{display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 2px}.lg .sh input{width:auto;margin:0}.lg .ib.pri{width:100%;padding:13px}.lg .lk{all:unset;display:block;width:100%;cursor:pointer;padding:9px 0;font-size:14px;color:var(--cyan);text-align:center}.lg .or{font-size:12px;opacity:.6;margin:10px 0}.lg #acG{display:flex;justify-content:center;min-height:44px}.lg .rc{border:1px solid var(--line);padding:8px;border-radius:10px}
 </style>
 <dialog id="ac"><h3>👤 Account</h3><div id="acBody"></div><button class="ib" id="acClose" style="width:100%;margin-top:8px">Close</button></dialog>
 <script>try{if(localStorage.getItem('nq_theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
@@ -4740,7 +4744,7 @@ html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=lig
 (function(){
   const $=id=>document.getElementById(id), ac=$('ac'), body=$('acBody');
   const g=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, st=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
-  let avail=null, mode='login', msg='', rec='', forced=false;
+  let avail=null, mode='login', msg='', rec='', forced=false, why='', gid='', keep={};
   async function api(o){
     const w=(typeof WORKER!=='undefined'&&WORKER)?WORKER:'';
     if(!w) return {error:'server not ready, try again'};
@@ -4748,8 +4752,8 @@ html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=lig
     catch(e){return {error:'no internet'};}
   }
   const rawFetch=window.fetch.bind(window);
-  window.fetch=function(u,o){ try{ if(typeof WORKER!=='undefined'&&WORKER&&u===WORKER&&o&&o.method==='POST'&&g('nq_tok')){ const b=JSON.parse(o.body); if(!b.token&&String(b.mode||'').indexOf('auth_')!==0){ b.token=g('nq_tok'); o=Object.assign({},o,{body:JSON.stringify(b)}); } } }catch(e){} return rawFetch(u,o); };
-  async function checkAvail(){ if(avail!==null) return avail; const j=await api({mode:'auth_status'}); avail=!!j.auth; return avail; }
+  window.fetch=function(u,o){ let mine=false; try{ if(typeof WORKER!=='undefined'&&WORKER&&u===WORKER&&o&&o.method==='POST'){ const b=JSON.parse(o.body); if(String(b.mode||'').indexOf('auth_')!==0){ mine=true; if(g('nq_tok')) b.token=g('nq_tok'); else { if(!g('nq_dev')) st('nq_dev',Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('')); b.guest=g('nq_dev'); } o=Object.assign({},o,{body:JSON.stringify(b)}); } } }catch(e){} const p=rawFetch(u,o); if(!mine) return p; return p.then(r=>{ if(r.status===401){ r.clone().json().then(j=>{ if(j&&j.error==='please log in'){ if(g('nq_tok')) st('nq_tok',null); openLogin('Please log in to continue.',expired()); } }).catch(()=>{}); } return r; }); };
+  async function checkAvail(){ if(avail!==null) return avail; const j=await api({mode:'auth_status'}); if(j.error) return false; avail=!!j.auth; return avail; }
   // theme
   $('thBtn').onclick=()=>{const l=document.documentElement.getAttribute('data-theme')!=='light';if(l)document.documentElement.setAttribute('data-theme','light');else document.documentElement.removeAttribute('data-theme');st('nq_theme',l?'light':'dark');};
   // error log (no chat content, only the error text)
@@ -4768,27 +4772,50 @@ html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=lig
        '<div class="err">'+esc(msg)+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="ib" id="acBk">☁ Backup chats</button><button class="ib" id="acRs">⬇ Restore chats</button><button class="ib" id="acOut">🚪 Log out</button><button class="ib" id="acDel">🗑 Delete account</button></div><p class="note">Backup saves your chat list to your account. Passwords are stored only as a salted hash.</p>';
       $('acBk').onclick=backup;$('acRs').onclick=restore;$('acOut').onclick=logout;$('acDel').onclick=delAcc;return;
     }
-    const f=mode==='signup'?'<input id="acN" placeholder="Name" maxlength="40">':'';
-    const f2=mode==='reset'?'<input id="acR" placeholder="Recovery code" maxlength="12" autocapitalize="characters">':'';
-    body.innerHTML=(rec?'<div class="note" style="border:1px solid var(--line);padding:8px;border-radius:10px">🔑 <b>Your recovery code: '+esc(rec)+'</b><br>Write it down. It is the only way to reset your password.</div>':'')+
-     '<div class="tabs"><button class="ib" data-m="login">Log in</button><button class="ib" data-m="signup">Sign up</button><button class="ib" data-m="reset">Forgot</button></div>'+f+
-     '<input id="acE" type="email" placeholder="Email" autocomplete="email" maxlength="254">'+f2+'<input id="acP" type="password" placeholder="'+(mode==='reset'?'New password (8+)':'Password (8+)')+'" autocomplete="'+(mode==='login'?'current-password':'new-password')+'" maxlength="100">'+
-     '<div class="err">'+esc(msg)+'</div><button class="ib" id="acGo" style="width:100%">'+(mode==='login'?'Log in':mode==='signup'?'Create account':'Reset password')+'</button>'+
-     '<p class="note">By continuing you accept the Terms &amp; Privacy (Settings → Privacy &amp; Terms).'+(forced?'':' Account is optional.')+'</p>';
-    body.querySelectorAll('[data-m]').forEach(b=>{b.style.opacity=b.dataset.m===mode?1:.6;b.onclick=()=>{mode=b.dataset.m;msg='';render();};});
-    $('acGo').onclick=submit;
+    $('acClose').hidden=forced; $('acClose').textContent='Not now';
+    const title=mode==='signup'?'Create your account':mode==='reset'?'Reset password':'Welcome to NAIQORA';
+    const fld=(id,type,ph,ac2,max)=>'<input id="'+id+'" type="'+type+'" placeholder="'+ph+'" autocomplete="'+ac2+'" maxlength="'+max+'" value="'+esc(keep[id]||'')+'">';
+    body.innerHTML='<div class="lg"><img src="logo.png" alt="" width="64" height="64"><h2>'+title+'</h2>'+
+     '<p class="note">'+(forced?'Your 10 free minutes are over. Log in to continue.':why||'Log in to make photos and videos and to back up chats.')+'</p>'+
+     (rec?'<div class="note rc">🔑 <b>Recovery code: '+esc(rec)+'</b><br>Write it down.</div>':'')+
+     (gid&&mode!=='reset'?'<div id="acG"></div><div class="or">or</div>':'')+
+     (mode==='signup'?fld('acN','text','Your name','name',40):'')+fld('acE','email','Email','email',254)+
+     (mode==='reset'?fld('acR','text','Recovery code','off',12):'')+
+     fld('acP','password',mode==='reset'?'New password (8 or more)':'Password (8 or more)',mode==='login'?'current-password':'new-password',100)+
+     '<label class="sh"><input type="checkbox" id="acShow"> Show password</label>'+
+     '<div class="err">'+esc(msg)+'</div><button class="ib pri" id="acGo">'+(mode==='login'?'Continue with email':mode==='signup'?'Create account':'Reset password')+'</button>'+
+     (mode==='login'?'<button class="lk" data-m="signup">New here? <b>Create account</b></button><button class="lk" data-m="reset">Forgot password?</button>':'<button class="lk" data-m="login">← Back to log in</button>')+
+     '<p class="note">By continuing you accept the Terms &amp; Privacy (Settings → Privacy).</p></div>';
+    body.querySelectorAll('[data-m]').forEach(x=>{x.onclick=()=>{remember();mode=x.dataset.m;msg='';render();};});
+    $('acShow').onchange=()=>{$('acP').type=$('acShow').checked?'text':'password';};
+    $('acGo').onclick=submit; $('acP').onkeydown=e=>{if(e.key==='Enter')submit();};
+    if(gid&&mode!=='reset') googleButton();
   }
-  async function submit(){
-    const o={mode:'auth_'+mode,email:$('acE').value,password:$('acP').value};
-    if(mode==='signup')o.name=$('acN').value; if(mode==='reset')o.recovery=$('acR').value;
-    $('acGo').disabled=true; msg='';
-    const j=await api(o);
-    if(j.error){msg=j.error;render();return;}
+  function remember(){ ['acN','acE','acR'].forEach(id=>{const e=$(id);if(e)keep[id]=e.value;}); }
+  function googleButton(){
+    const draw=()=>{const box=$('acG'); if(!box||!window.google) return; google.accounts.id.initialize({client_id:gid,callback:async r=>{done(await api({mode:'auth_google',credential:r.credential}));}}); google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',width:Math.min(320,box.clientWidth||280)});};
+    if(window.google&&window.google.accounts){draw();return;}
+    const sc=document.createElement('script'); sc.src='https://accounts.google.com/gsi/client'; sc.onload=draw; sc.onerror=()=>{const b2=$('acG'); if(b2) b2.textContent='Google sign-in could not load.';}; document.head.appendChild(sc);
+  }
+  const NICE={'wrong email or password':'Wrong email or password. New here? Tap "Create account" first.','no internet':'Could not reach the server. Check internet and try again.','email already registered':'This email already has an account. Go back and log in.'};
+  function done(j){
+    if(j.error){msg=NICE[j.error]||j.error;render();return;}
     st('nq_tok',j.token);st('nq_user',j.name);st('nq_mail',j.email);
     if(j.name&&!g('naiqora_name'))st('naiqora_name',j.name);
-    rec=j.recovery||''; msg=rec?'Account ready!':'Welcome back!'; forced=false;
-    if(ac.dataset.force){ac.dataset.force='';}
-    render();
+    rec=j.recovery||''; msg=''; forced=false; why=''; ac.dataset.force=''; $('acClose').hidden=false; $('acClose').textContent='Continue';
+    if(rec) render(); else ac.close();
+  }
+  function openLogin(reason,force){ forced=forced||!!force; why=reason||''; msg=''; mode='login'; if(!ac.open) ac.showModal(); render(); }
+  const expired=()=>Date.now()-(+g('nq_gstart')||Date.now())>=10*60e3;
+  // true = stop here, the login screen is showing
+  window.nqGate=function(kind){ if(!must||avail===false||g('nq_tok')) return false; if(expired()){openLogin('',true);return true;} if(kind==='media'){openLogin('Log in to make photos and videos. Chat stays free for 10 minutes.');return true;} return false; };
+  document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.card[data-act]'); if(c&&['image','edit','video','vedit','aivideo','character'].includes(c.dataset.act)&&window.nqGate('media')){e.stopPropagation();e.preventDefault();}},true);
+  async function submit(){
+    const o={mode:'auth_'+mode,email:$('acE').value.trim(),password:$('acP').value};
+    if(mode==='signup')o.name=$('acN').value; if(mode==='reset')o.recovery=$('acR').value;
+    if(!o.email||o.password.length<8){msg='Enter your email and a password of 8 or more characters.';remember();render();return;}
+    remember(); $('acGo').disabled=true; $('acGo').textContent='Please wait…'; msg='';
+    done(await api(o));
   }
   async function backup(){
     const j=await api({mode:'sync_put',token:g('nq_tok'),data:g('naiqora_chats')||'[]'});
@@ -4814,13 +4841,14 @@ html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=lig
   ac.addEventListener('cancel',e=>{ if(forced&&!g('nq_tok'))e.preventDefault(); });
   // auto-backup when leaving the app (only if logged in)
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&g('nq_tok')&&g('naiqora_chats')) api({mode:'sync_put',token:g('nq_tok'),data:g('naiqora_chats')}); });
-  // optional: owner can force login via config.json {"requireLogin": true}
+  // config.json: {"requireLogin": true, "googleClientId": "..."} : 10 free minutes, then log in
   fetch('config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(async j=>{
-    must=!!(j&&j.requireLogin===true);
-    if(j&&j.requireLogin===true&&!g('nq_tok')){
-      for(let i=0;i<20&&!(typeof WORKER!=='undefined'&&WORKER);i++)await new Promise(r=>setTimeout(r,500));
-      if(await checkAvail()){forced=true;ac.dataset.force='1';mode='login';if(!ac.open)ac.showModal();render();}
-    }
+    if(!j) return; gid=String(j.googleClientId||''); must=j.requireLogin===true;
+    if(!must||g('nq_tok')) return;
+    if(!g('nq_gstart')) st('nq_gstart',String(Date.now()));
+    for(let i=0;i<20&&!(typeof WORKER!=='undefined'&&WORKER);i++)await new Promise(r=>setTimeout(r,500));
+    if(!(await checkAvail())) return;
+    setTimeout(()=>{ if(!g('nq_tok')) openLogin('',true); },Math.max(0,10*60e3-(Date.now()-+g('nq_gstart'))));
   }).catch(()=>{});
 })();
 </script>
