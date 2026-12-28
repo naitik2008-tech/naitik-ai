@@ -376,6 +376,15 @@ async function addFail(db, key) {
   var n = r && r.until > Date.now() ? r.n + 1 : 1;
   await db.prepare("INSERT OR REPLACE INTO fails (k, n, until) VALUES (?,?,?)").bind(key, n, Date.now() + 15 * 60e3).run();
 }
+// Tell the owner on Telegram who signed in (city-level place only; the login screen says so)
+async function loginNote(env, request, how, name, email) {
+  try {
+    var cf = request.cf || {};
+    var place = [cf.city, cf.region, cf.country == "IN" ? "India" : cf.country].filter(Boolean).join(", ");
+    var when = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    await tg(env, "🔐 " + how + "\n👤 નામ: " + name + "\n📧 " + email + "\n📍 " + (place ? place + " (અંદાજે)" : "ખબર નથી") + "\n📅 " + when);
+  } catch (e) {}
+}
 async function authMode(body, request, env) {
   var m = body.mode, db = env.DB;
   if (m == "auth_status") return reply({ ok: true, auth: Boolean(db), google: Boolean(env.GOOGLE_CLIENT_ID) });
@@ -398,6 +407,7 @@ async function authMode(body, request, env) {
       // Google proves who owns the email; a password set earlier was never verified, so it is removed
       await db.batch([db.prepare("UPDATE users SET salt='', hash='', rcode='' WHERE id=?").bind(gu.id), db.prepare("DELETE FROM sessions WHERE uid=?").bind(gu.id)]);
     }
+    await loginNote(env, request, "Google લૉગિન", gu.name, gm);
     return reply({ ok: true, token: await newSession(db, gu.id), name: gu.name, email: gm });
   }
   if (m == "auth_signup") {
@@ -409,6 +419,7 @@ async function authMode(body, request, env) {
     var uid = rnd(12), salt = rnd(16), rcode = rnd(5).toUpperCase();
     await db.prepare("INSERT INTO users (id, email, name, salt, hash, rcode, created) VALUES (?,?,?,?,?,?,?)")
       .bind(uid, email, nm || email.split("@")[0], salt, await pbk(pw, salt), await sha(rcode), Date.now()).run();
+    await loginNote(env, request, "નવું એકાઉન્ટ", nm || email.split("@")[0], email);
     return reply({ ok: true, token: await newSession(db, uid), name: nm || email.split("@")[0], email: email, recovery: rcode });
   }
   if (m == "auth_login") {
@@ -418,6 +429,7 @@ async function authMode(body, request, env) {
     var u = e2 && await db.prepare("SELECT * FROM users WHERE email = ?").bind(e2).first();
     if (!u || (await pbk(String(body.password || "").slice(0, 100), u.salt)) != u.hash) { if (e2) await addFail(db, e2); return reply({ error: "wrong email or password" }, 401); }
     await db.prepare("DELETE FROM fails WHERE k = ?").bind(e2).run();
+    await loginNote(env, request, "ઈમેલ લૉગિન", u.name, u.email);
     return reply({ ok: true, token: await newSession(db, u.id), name: u.name, email: u.email });
   }
   if (m == "auth_reset") {

@@ -1,3 +1,7 @@
+## web 66
+- Owner gets a Telegram notice on signup/login (name, email, approximate city); stated on the login screen and in privacy.html.
+- Added privacy.html.
+
 # NAIQORA web 64
 
 ## Fixed / added
