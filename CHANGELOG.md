@@ -1,3 +1,6 @@
+## web 71
+- Photos: when the server said "log in" or "daily limit reached", the app still made the picture with a public service. It now stops and shows the reason.
+
 ## web 70
 - Satellites: shows how old the orbit data is; if CelesTrak cannot be reached, saved data up to 3 days old is used and marked OLD (before: it failed).
 - Position accuracy was NOT checked against a reference.

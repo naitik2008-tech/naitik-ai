@@ -600,7 +600,7 @@ body.inc #incBn{display:block}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · stations</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 70 · 🔐 Google login</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 71 · 🔐 Google login</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -1083,11 +1083,14 @@ async function toData(u){
     return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(u); fr.readAsDataURL(bl); });
   } catch(e) { return u; }
 }
-async function workerImage(body0){ if (window.nqGate && window.nqGate('media')) return null; return workerImage0(body0); }
+async function workerImage(body0){ if (window.nqGate && window.nqGate('media')) { window.imgBlocked = true; return null; } return workerImage0(body0); }
 async function workerImage0(data){
+  window.imgBlocked = false;
   if (!WORKER) return null;
   try {
     const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+    // login needed or daily limit reached: do not go around it with the public services
+    if (r.status === 401 || r.status === 429) { window.imgBlocked = true; const ej = await r.json().catch(() => ({})); window.lastErr = r.status + ' ' + String(ej.error || '').slice(0, 160); }
     if (!r.ok) return null;
     const j = await r.json();
     window.lastEngine = j.engine || '';
@@ -1191,6 +1194,7 @@ async function toEnglishPrompt(t){
 
 // Try Pollinations' old free image link first (fast when it works), else AI Horde
 function tryPollImage(p){
+  if (window.imgBlocked) return Promise.reject(new Error('BUSY'));
   const [W, H] = SIZES[imgSize];
   return new Promise((res, rej) => {
     const u = `https://image.pollinations.ai/prompt/${encodeURIComponent(p)}?width=${W}&height=${H}&seed=${Math.floor(Math.random()*1e9)}&nologo=true`;
@@ -1202,6 +1206,7 @@ function tryPollImage(p){
 }
 
 async function hordeImage(prompt, onWait, srcB64, w = 512, h = 512, strength = 0.6){
+  if (window.imgBlocked) throw new Error('BUSY');
   const body = {
     prompt: prompt + ', high quality, detailed ### blurry, deformed, ugly, text, watermark',
     params: {width:w, height:h, steps:25, cfg_scale:7, sampler_name:'k_euler_a', karras:true, n:1},
