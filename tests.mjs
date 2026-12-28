@@ -1,0 +1,42 @@
+// Server tests with a fake database and fake internet. Run: node tests.mjs
+import { readFileSync, writeFileSync, rmSync } from 'fs';
+import { DatabaseSync } from 'node:sqlite';
+writeFileSync('.w_test.mjs', readFileSync('worker.js'));
+const w = (await import('./.w_test.mjs')).default; rmSync('.w_test.mjs');
+const sql = new DatabaseSync(':memory:');
+const stmt = (q, a = []) => ({ bind: (...x) => stmt(q, x), first: async () => sql.prepare(q).get(...a) || null, run: async () => sql.prepare(q).run(...a) });
+const DB = { prepare: q => stmt(q), batch: async l => { for (const s of l) await s.run(); } };
+let airCalls = [];
+globalThis.fetch = async u => { u = String(u); if (u.includes('adsb') || u.includes('airplanes')) { airCalls.push(u); return Response.json({ ac: airCalls.length > 1 ? [{ hex: 'x' }] : [] }); } return Response.json({}); };
+const env = { DB, REQUIRE_LOGIN: '1', GEMINI_KEY: 'test' };
+let ip = 0, pass = 0, fail = 0;
+async function call(body, origin = 'https://naitik2008-tech.github.io', e = env) {
+  const r = await w.fetch(new Request('https://x/', { method: 'POST', headers: { Origin: origin, 'CF-Connecting-IP': '10.0.0.' + (++ip % 200) }, body: JSON.stringify(body) }), e);
+  return { s: r.status, j: await r.json(), h: r.headers };
+}
+const ok = (name, c) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + name); };
+const A = (await call({ mode: 'auth_signup', email: 'a@test.com', password: 'password-A', name: 'A' })).j;
+const B = (await call({ mode: 'auth_signup', email: 'b@test.com', password: 'password-B', name: 'B' })).j;
+ok('registration', A.token && B.token);
+ok('password is stored hashed', !JSON.stringify(sql.prepare('select * from users').all()).includes('password-A'));
+ok('wrong password refused', (await call({ mode: 'auth_login', email: 'a@test.com', password: 'nope-nope' })).s == 401);
+ok('login', (await call({ mode: 'auth_login', email: 'a@test.com', password: 'password-A' })).j.token);
+ok('SQL injection email refused', !(await call({ mode: 'auth_login', email: "a@test.com' OR '1'='1", password: 'password-A' })).j.token);
+await call({ mode: 'sync_put', token: A.token, data: '["A secret"]' });
+ok('backup and restore', (await call({ mode: 'sync_get', token: A.token })).j.data == '["A secret"]');
+ok('other user cannot read it', !JSON.stringify((await call({ mode: 'sync_get', token: B.token })).j).includes('A secret'));
+ok('made-up token refused', (await call({ mode: 'sync_get', token: 'f'.repeat(64) })).s == 401);
+ok('wrong website refused', (await call({ mode: 'auth_me', token: A.token }, 'https://evil.example')).s == 403);
+ok('guest cannot make images', (await call({ mode: 'image', prompt: 'cat', guest: 'guest-device-1' })).s == 401);
+sql.prepare('update sessions set exp = 1').run();
+ok('expired session refused', (await call({ mode: 'auth_me', token: A.token })).s == 401);
+const A2 = (await call({ mode: 'auth_login', email: 'a@test.com', password: 'password-A' })).j;
+ok('expired sessions cleared', sql.prepare('select count(*) n from sessions').get().n == 1);
+await call({ mode: 'auth_delete', token: A2.token });
+ok('account deletion removes user and backup', !sql.prepare("select 1 from users where email='a@test.com'").get() && !JSON.stringify(sql.prepare('select * from sync').all()).includes('A secret'));
+for (let i = 0; i < 5; i++) await call({ mode: 'auth_login', email: 'b@test.com', password: 'bad-guess' });
+ok('locked after 5 wrong tries', (await call({ mode: 'auth_login', email: 'b@test.com', password: 'password-B' })).s == 429);
+const air = await call({ mode: 'air', lat: 22, lon: 71, nm: 50, guest: 'guest-device-2' });
+ok('empty flight source falls back to next', air.j.ac.length == 1 && airCalls.length == 2);
+ok('security headers', air.h.get('X-Content-Type-Options') == 'nosniff' && air.h.get('Cache-Control') == 'no-store');
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

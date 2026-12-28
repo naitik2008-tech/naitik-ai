@@ -354,6 +354,9 @@ function cleanEmail(e) { e = String(e || "").trim().toLowerCase(); return /^[^\s
 function cleanText(t, n) { return String(t || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, n); }
 async function newSession(db, uid) {
   var tok = rnd(32);
+  try { await db.prepare("DELETE FROM sessions WHERE exp < ?").bind(Date.now()).run(); } catch (e) {}
+  try { await db.prepare("DELETE FROM errlog WHERE ts < ?").bind(Date.now() - 30 * 864e5).run(); } catch (e) {}
+  try { await db.prepare("DELETE FROM guests WHERE start < ?").bind(Date.now() - 30 * 864e5).run(); } catch (e) {}
   await db.prepare("INSERT INTO sessions (tok, uid, exp) VALUES (?,?,?)").bind(await sha(tok), uid, Date.now() + 30 * 864e5).run();
   return tok;
 }

@@ -1,3 +1,12 @@
+## web 68
+- Chat really sends 24 messages now (web 64 notes said so, but the app was still sending 16).
+- Long PDFs: shows how many pages were read and warns when text was left out.
+- Several text/PDF files are combined instead of replacing each other; warns when photo and file are mixed.
+- Offline: the app opens without internet (chat and AI still need internet).
+- Data retention: expired sessions, and error/guest rows older than 30 days, are cleared at sign-in.
+- Added tests.mjs (node tests.mjs).
+Tested with a fake server/database and desktop Chromium. Not tested on a real phone or real services.
+
 ## web 67
 - Fixed garbled chat answers: when the server failed, the app silently used a weak public AI (shown as "backup"). Removed; the server error is now shown.
 

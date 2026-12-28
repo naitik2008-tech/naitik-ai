@@ -600,7 +600,7 @@ body.inc #incBn{display:block}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · stations</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 67 · 🔐 Google login</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 68 · 🔐 Google login</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -1098,7 +1098,7 @@ async function gemini(image, ex, onDelta){
   const nm = store.get('naiqora_name');
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
   const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, signal: ctl.signal,
-    body: JSON.stringify({system: SYSTEM + aboutMe() + (window.VOICE_MODE ? '\nVOICE MODE: your reply will be spoken aloud. Answer like a friendly person talking: short (2-5 sentences), simple words, no markdown, no lists, no emojis, no links. Reply in the language the user spoke.' : '') + (nm ? `\nThe user's name is ${nm}. Use the name naturally sometimes (not in every reply).` : '') + userMem(), messages: history.slice(-16), image: image || null, expert: ex || null, deep: deepOn ? 1 : 0, stream: !!onDelta})}).finally(() => clearTimeout(to));
+    body: JSON.stringify({system: SYSTEM + aboutMe() + (window.VOICE_MODE ? '\nVOICE MODE: your reply will be spoken aloud. Answer like a friendly person talking: short (2-5 sentences), simple words, no markdown, no lists, no emojis, no links. Reply in the language the user spoke.' : '') + (nm ? `\nThe user's name is ${nm}. Use the name naturally sometimes (not in every reply).` : '') + userMem(), messages: history.slice(-24), image: image || null, expert: ex || null, deep: deepOn ? 1 : 0, stream: !!onDelta})}).finally(() => clearTimeout(to));
   if (!r.ok) { const ej = await r.json().catch(() => ({})); window.lastErr = r.status + ' ' + String(ej.error || '').slice(0, 160); throw new Error('BUSY'); }
   if ((r.headers.get('content-type') || '').includes('event-stream')) {
     // live answer: show words as they arrive
@@ -1332,19 +1332,29 @@ function drawPrev(){
   }
   pv.hidden = false; showIdeas();
 }
+// text/PDF attachments: keep all of them, within the 40,000 character limit
+function addDoc(name, text){
+  if (attach && attach.type === 'image') add('bot', '⚠ ફોટો અને ફાઇલ એકસાથે નથી મોકલી શકાતા. ફોટો કાઢી, ફાઇલ રાખી છે.');
+  const old = attach && attach.type === 'text' ? attach : null;
+  const all = old ? old.data + `\n\n===== ${name} =====\n` + text : text.length ? `===== ${name} =====\n` + text : '';
+  if (all.length > 40000) add('bot', '⚠ બધી ફાઇલ મળીને લાંબી છે: ' + esc(name) + ' નો અમુક ભાગ કપાયો છે.');
+  attach = {type:'text', data: all.slice(0, 40000), name: old ? old.name + ', ' + name : name};
+}
 async function onPick(e){
   const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
   for (const f of files) {
     if (f.type.startsWith('image/')) {
+      if (attach && attach.type === 'text') add('bot', '⚠ ફોટો અને ફાઇલ એકસાથે નથી મોકલી શકાતા. ' + esc(attach.name) + ' કાઢી, ફોટો રાખ્યો છે.');
+      else if (attach && attach.type === 'image' && (attach.extra || []).length >= 3) add('bot', '⚠ વધુમાં વધુ 4 ફોટા: ' + esc(f.name) + ' ઉમેરાયો નથી.');
       const d = await shrink(f);
       if (attach && attach.type === 'image') { attach.extra = attach.extra || []; if (attach.extra.length < 3) attach.extra.push(d); }
       else attach = {type:'image', data: d, name: f.name, extra: []};
     } else {
       if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
         const bx = add('bot', '📄 PDF વાંચી રહ્યો છું... ' + typing);
-        try { const tx = await readPdf(f); attach = {type:'text', data: tx.slice(0, 40000), name: f.name}; bx.innerHTML = `📄 <b>${esc(f.name)}</b> વંચાઈ ગયું (${tx.length} અક્ષર). હવે પ્રશ્ન પૂછો: સારાંશ, મુદ્દા, પ્રશ્નોત્તરી...`; }
+        try { const tx = await readPdf(f); const P = window.lastPdf || {}; bx.innerHTML = `📄 <b>${esc(f.name)}</b> વંચાઈ ગયું (${P.done}/${P.total} પાનાં). હવે પ્રશ્ન પૂછો: સારાંશ, મુદ્દા, પ્રશ્નોત્તરી...` + (P.done < P.total || P.cut ? `<div class="note">⚠ ફાઇલ લાંબી છે: બધું વંચાયું નથી. બાકીનાં પાનાંની PDF અલગથી મૂકો.</div>` : ''); addDoc(f.name, tx); }
         catch (err) { bx.innerHTML = '⚠️ PDF ખુલ્યું નહીં (સ્કેન કરેલું હોય તો ફોટા તરીકે મૂકો).'; }
-      } else { const full = await f.text(); attach = {type:'text', data: full.slice(0, 40000), name: f.name}; PYFILES[f.name] = full; }
+      } else { const full = await f.text(); addDoc(f.name, full); PYFILES[f.name] = full; }
     }
   }
   if (!attach) return;
@@ -4331,7 +4341,9 @@ function loadPdfJs(){
 }
 async function readPdf(f){
   const L = await loadPdfJs(), doc = await L.getDocument({data: await f.arrayBuffer()}).promise; let out = '';
-  for (let i = 1; i <= Math.min(doc.numPages, 60); i++) { const pg = await doc.getPage(i), c = await pg.getTextContent(); out += `\n[પાનું ${i}]\n` + c.items.map(x => x.str).join(' '); if (out.length > 40000) break; }
+  let done = 0;
+  for (let i = 1; i <= Math.min(doc.numPages, 60); i++) { const pg = await doc.getPage(i), c = await pg.getTextContent(), one = `\n[પાનું ${i}]\n` + c.items.map(x => x.str).join(' '); if (done && out.length + one.length > 40000) break; out += one; done = i; }
+  window.lastPdf = {done, total: doc.numPages, cut: out.length > 40000};
   if (out.replace(/\[પાનું \d+\]|\s/g, '').length < 20) throw new Error('empty');
   return out.trim();
 }
