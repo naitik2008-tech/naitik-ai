@@ -600,7 +600,7 @@ body.inc #incBn{display:block}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · stations</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 69 · 🔐 Google login</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 70 · 🔐 Google login</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -3206,13 +3206,20 @@ let skyTimer = null, skySats = [], skyObs = null;
 function skyStop(){ if (skyTimer) { clearInterval(skyTimer); skyTimer = null; } }
 AS.addEventListener('close', skyStop);
 function skyLoadLib(){ return new Promise((ok, no) => { if (window.satellite) return ok(); const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/satellite.js/4.1.4/satellite.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('lib')); document.head.appendChild(sc); }); }
-async function skyTle(){
-  try { const c = JSON.parse(localStorage.getItem('nq_tle') || 'null'); if (c && Date.now() - c.t < 6 * 3600e3 && c.d) return c.d; } catch (e) {}
-  let all = '';
-  for (const g of ['stations', 'visual']) { const r = await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=' + g + '&FORMAT=tle'); if (!r.ok) throw new Error('tle'); all += (await r.text()) + '\n'; }
-  try { localStorage.setItem('nq_tle', JSON.stringify({t: Date.now(), d: all})); } catch (e) {}
-  return all;
+// Orbit data: refresh after 6 hours; if CelesTrak cannot be reached, use saved data up to 3 days old and SAY SO
+let tleTime = 0;
+async function tleGet(key, groups){
+  let c = null; try { c = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  if (c && c.d && Date.now() - c.t < 6 * 3600e3) { tleTime = c.t; return c.d; }
+  try {
+    let all = '';
+    for (const g of groups) { const r = await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=' + g + '&FORMAT=tle'); if (!r.ok) throw new Error('tle ' + r.status); all += (await r.text()) + '\n'; }
+    tleTime = Date.now(); try { localStorage.setItem(key, JSON.stringify({t: tleTime, d: all})); } catch (e) {}
+    return all;
+  } catch (e) { if (c && c.d && Date.now() - c.t < 3 * 864e5) { tleTime = c.t; return c.d; } throw e; }
 }
+function tleNote(){ if (!tleTime) return ''; const h = Math.floor((Date.now() - tleTime) / 3600e3); return 'orbit data ' + (h < 1 ? 'downloaded less than 1 hour ago' : 'downloaded ' + h + ' hours ago') + (h >= 6 ? ' ⚠ OLD: could not refresh' : ''); }
+function skyTle(){ return tleGet('nq_tle', ['stations', 'visual']); }
 function skyParse(txt){ const L = txt.split(/\r?\n/).map(x => x.trim()).filter(Boolean), out = [], seen = {};
   for (let i = 0; i + 2 < L.length; i++) if (L[i + 1].startsWith('1 ') && L[i + 2].startsWith('2 ')) { const id = L[i + 1].slice(2, 7); if (seen[id]) { i += 2; continue; } seen[id] = 1; try { out.push({name: L[i].replace(/^0 /, ''), rec: satellite.twoline2satrec(L[i + 1], L[i + 2])}); } catch (e) {} i += 2; } return out; }
 function skyLook(rec, d){ const pv = satellite.propagate(rec, d); if (!pv.position) return null; const gm = satellite.gstime(d), ecf = satellite.eciToEcf(pv.position, gm), la = satellite.ecfToLookAngles(skyObs, ecf), geo = satellite.eciToGeodetic(pv.position, gm);
@@ -3228,7 +3235,7 @@ function skyDraw(){
   if (iss) { const l = skyLook(iss.rec, now); if (l) h += '<br><br><b>ISS right now:</b> over ' + l.lat.toFixed(1) + '°, ' + l.lon.toFixed(1) + '° · ' + l.alt.toFixed(0) + ' km high · ' + l.range.toFixed(0) + ' km from you';
     if (!skyIssNext || skyIssNext < now) { skyIssNext = null; for (let t = 0; t < 36 * 3600e3 / 30e3; t++) { const d = new Date(now.getTime() + t * 30e3), x = skyLook(iss.rec, d); if (x && x.el > 10) { skyIssNext = d; break; } } }
     h += '<br><b>Next good ISS pass (above 10°):</b> ' + (skyIssNext ? skyIssNext.toLocaleString() : 'not in the next 36 hours'); }
-  $('#skyO').innerHTML = h + '<div class="note">Computed from public orbit data (CelesTrak). Positions are accurate to a few km. Whether you can actually see a satellite also needs a dark sky and sunlight on it.</div>';
+  $('#skyO').innerHTML = h + '<div class="note">Computed from public orbit data (CelesTrak): ' + tleNote() + '. Positions are estimates. Whether you can actually see a satellite also needs a dark sky and sunlight on it.</div>';
 }
 
 // ---- shared location helper: GPS if allowed, otherwise a city you choose (works even when location permission is blocked) ----
@@ -3321,10 +3328,7 @@ $('#glOpen').onclick = async () => {
   $('#glSp').textContent = '⏱ ×1'; $('#glMd').textContent = glMode === 'air' ? '🛰 Satellites' : '✈ Planes'; if (!GL.open) GL.showModal(); glRun = true; glLoop(); if (glMode === 'air') airStartWorld(); else airStopWorld();
 };
 
-async function skyTleGroup(g){
-  const key = 'nq_tle_' + g; try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < 6 * 3600e3 && c.d) return c.d; } catch (e) {}
-  const r = await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=' + g + '&FORMAT=tle'); if (!r.ok) throw new Error('tle ' + r.status); const t = await r.text();
-  try { localStorage.setItem(key, JSON.stringify({t: Date.now(), d: t})); } catch (e) {} return t; }
+function skyTleGroup(g){ return tleGet('nq_tle_' + g, [g]); }
 $('#glSet').onclick = async () => { const b = $('#glSet'); b.disabled = true; const prev = glAll;
   try { b.textContent = '⏳'; glAll = !glAll; const list = skyParse(glAll ? await skyTleGroup('active') : await skyTle()); if (!list.length) throw new Error('none'); glSats = list; glLast = 0; glPos = []; glTrail = []; glSel = glSats.find(q2 => /ISS \(ZARYA\)/i.test(q2.name)) || glSats[0]; glMakeTrail(); b.textContent = glAll ? '🌐 All active' : '🛰 Bright'; }
   catch (e) { glAll = prev; b.textContent = glAll ? '🌐 All active' : '🛰 Bright'; alert('Could not load that satellite list. Check internet and try again.'); }
@@ -3362,7 +3366,7 @@ function glLoop(){
   if (glTrail.length) { x.strokeStyle = 'rgba(255,230,120,.85)'; x.lineWidth = 1.3; x.beginPath(); let st = false; glTrail.forEach(t => { const p = glPrj(t[0], t[1], 1 + t[2] / 6371, W, H, R); if (p.front) { st ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); st = true; } else st = false; }); x.stroke(); }
   const hit = []; glPos.forEach(sat => { const p = glPrj(sat.lat, sat.lon, 1 + sat.alt / 6371, W, H, R); if (!p.front) return; const isI = glSel && sat.n === (glSel.name || (glSel.s && glSel.s.name)); x.fillStyle = isI ? '#ffe066' : (sat.s && sat.s.cat === 8 ? '#ffb347' : sat.s && sat.s.cat === 14 ? '#ff4d6d' : glMode === 'air' ? '#9dffcf' : '#7fe3ff'); if (isI || (glMode === 'sat' && glSats.length < 2000)) { x.beginPath(); x.arc(p.x, p.y, isI ? 4 : 2, 0, 7); x.fill(); } else x.fillRect(p.x - .7, p.y - .7, 1.5, 1.5); hit.push([p.x, p.y, sat]); });
   window.glHit = hit; const sel = glPos.find(q2 => glSel && q2.n === (glSel.name || (glSel.s && glSel.s.name)));
-  if (glMode === 'air') glSetInfo(airInfoHtml()); else $('#glInfo').innerHTML = '<b>🌍 NAIQORA 3D Globe</b> · ' + glPos.length + ' real satellites ' + (glAll ? '(all active in the public catalogue) ' : '(bright ones) ') + '· UTC ' + d.toISOString().slice(0, 19).replace('T', ' ') + (glSpeed > 1 ? ' (⏩ ×' + glSpeed + ')' : ' (live)') + (sel ? '<br>🛰 <b>' + sel.n.replace(/[<>&]/g, '') + '</b> · ' + glInfoOf(sel.n).t + ' · ' + sel.alt.toFixed(0) + ' km high · ' + sel.lat.toFixed(1) + '°, ' + sel.lon.toFixed(1) + '° · tap a dot to select' : '<br>Tap a dot to select a satellite') + '<br><span style="opacity:.7">Orbit data: CelesTrak · positions computed on your phone · country/type is a name-based guess · continent outline is approximate</span>';
+  if (glMode === 'air') glSetInfo(airInfoHtml()); else $('#glInfo').innerHTML = '<b>🌍 NAIQORA 3D Globe</b> · ' + glPos.length + ' real satellites ' + (glAll ? '(all active in the public catalogue) ' : '(bright ones) ') + '· UTC ' + d.toISOString().slice(0, 19).replace('T', ' ') + (glSpeed > 1 ? ' (⏩ ×' + glSpeed + ')' : ' (now)') + ' · ' + tleNote() + (sel ? '<br>🛰 <b>' + sel.n.replace(/[<>&]/g, '') + '</b> · ' + glInfoOf(sel.n).t + ' · ' + sel.alt.toFixed(0) + ' km high · ' + sel.lat.toFixed(1) + '°, ' + sel.lon.toFixed(1) + '° · tap a dot to select' : '<br>Tap a dot to select a satellite') + '<br><span style="opacity:.7">Orbit data: CelesTrak · positions computed on your phone · country/type is a name-based guess · continent outline is approximate</span>';
   requestAnimationFrame(glLoop);
 }
 (function(){ const c = $('#glC'); let lx, ly, moved;

@@ -1,3 +1,7 @@
+## web 70
+- Satellites: shows how old the orbit data is; if CelesTrak cannot be reached, saved data up to 3 days old is used and marked OLD (before: it failed).
+- Position accuracy was NOT checked against a reference.
+
 ## web 69
 - Daily limit per person (25 photos, 200 chats; change with IMG_PER_DAY / CHAT_PER_DAY) to protect the free allowance.
 - Requests larger than 8 MB are refused.
