@@ -357,6 +357,7 @@ async function newSession(db, uid) {
   try { await db.prepare("DELETE FROM sessions WHERE exp < ?").bind(Date.now()).run(); } catch (e) {}
   try { await db.prepare("DELETE FROM errlog WHERE ts < ?").bind(Date.now() - 30 * 864e5).run(); } catch (e) {}
   try { await db.prepare("DELETE FROM guests WHERE start < ?").bind(Date.now() - 30 * 864e5).run(); } catch (e) {}
+  try { await db.prepare("DELETE FROM quota WHERE day < ?").bind(new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)).run(); } catch (e) {}
   await db.prepare("INSERT INTO sessions (tok, uid, exp) VALUES (?,?,?)").bind(await sha(tok), uid, Date.now() + 30 * 864e5).run();
   return tok;
 }
@@ -387,6 +388,19 @@ async function loginNote(env, request, how, name, email) {
     var when = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
     await tg(env, "🔐 " + how + "\n👤 નામ: " + name + "\n📧 " + email + "\n📍 " + (place ? place + " (અંદાજે)" : "ખબર નથી") + "\n📅 " + when);
   } catch (e) {}
+}
+var MAX_BODY = 8e6; // largest request accepted (photos are shrunk in the app first)
+// Daily limit per person, so one user cannot use up the free AI allowance for everyone
+async function overQuota(env, who, request, mode) {
+  if (mode == "air") return false;
+  var kind = mode == "image" || mode == "edit" ? "img" : "chat";
+  var max = Number(kind == "img" ? env.IMG_PER_DAY : env.CHAT_PER_DAY) || (kind == "img" ? 25 : 200);
+  var k = kind + ":" + (who ? who.uid : await sha("guest|" + (request.headers.get("CF-Connecting-IP") || "")));
+  var day = new Date(Date.now() + 19800e3).toISOString().slice(0, 10); // India date
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS quota (k TEXT, day TEXT, n INTEGER, PRIMARY KEY (k, day))").run();
+  await env.DB.prepare("INSERT INTO quota (k, day, n) VALUES (?,?,1) ON CONFLICT (k, day) DO UPDATE SET n = n + 1").bind(k, day).run();
+  var r = await env.DB.prepare("SELECT n FROM quota WHERE k = ? AND day = ?").bind(k, day).first();
+  return Boolean(r && r.n > max);
 }
 async function authMode(body, request, env) {
   var m = body.mode, db = env.DB;
@@ -456,6 +470,7 @@ async function authMode(body, request, env) {
   if (m == "auth_delete") {
     await db.batch([db.prepare("DELETE FROM sync WHERE uid=?").bind(me.uid), db.prepare("DELETE FROM sessions WHERE uid=?").bind(me.uid), db.prepare("DELETE FROM users WHERE id=?").bind(me.uid)]);
     try { await db.prepare("DELETE FROM fails WHERE k = ?").bind(me.email).run(); } catch (e) {}
+    try { await db.prepare("DELETE FROM quota WHERE k IN (?, ?)").bind("img:" + me.uid, "chat:" + me.uid).run(); } catch (e) {}
     return reply({ ok: true });
   }
   if (m == "sync_put") {
@@ -515,7 +530,12 @@ async function handle(request, env) {
     }
     if (request.headers.get("Origin") != ALLOWED) return reply({ error: "forbidden" }, 403);
     var body;
-    try { body = await request.json(); } catch (e) { return reply({ error: "bad json" }, 400); }
+    if (Number(request.headers.get("Content-Length") || 0) > MAX_BODY) return reply({ error: "too large" }, 413);
+    try {
+      var raw = await request.text();
+      if (raw.length > MAX_BODY) return reply({ error: "too large" }, 413);
+      body = JSON.parse(raw);
+    } catch (e) { return reply({ error: "bad json" }, 400); }
     if (!body || typeof body != "object" || Array.isArray(body)) return reply({ error: "bad request" }, 400);
     if (typeof body.mode == "string" && (body.mode.indexOf("auth_") == 0 || body.mode.indexOf("sync_") == 0)) return await authMode(body, request, env);
     if (body.mode == "errlog") {
@@ -538,6 +558,7 @@ async function handle(request, env) {
         if (!row) await env.DB.prepare("INSERT OR IGNORE INTO guests (k, start) VALUES (?,?)").bind(gk, Date.now()).run();
         else if (Date.now() - row.start > 10 * 60e3) return reply({ error: "please log in" }, 401);
       }
+      if (await overQuota(env, who, request, body.mode)) return reply({ error: "daily limit reached, try again tomorrow" }, 429);
     }
     if (body.mode == "urlcheck") {
       if (limited(request, "urlcheck", 40, 3600e3)) return reply({ error: "too many checks, try later" }, 429);

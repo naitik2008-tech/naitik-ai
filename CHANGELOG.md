@@ -1,3 +1,8 @@
+## web 69
+- Daily limit per person (25 photos, 200 chats; change with IMG_PER_DAY / CHAT_PER_DAY) to protect the free allowance.
+- Requests larger than 8 MB are refused.
+Tested with a fake server and database only.
+
 ## web 68
 - Chat really sends 24 messages now (web 64 notes said so, but the app was still sending 16).
 - Long PDFs: shows how many pages were read and warns when text was left out.

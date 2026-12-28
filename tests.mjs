@@ -39,4 +39,12 @@ ok('locked after 5 wrong tries', (await call({ mode: 'auth_login', email: 'b@tes
 const air = await call({ mode: 'air', lat: 22, lon: 71, nm: 50, guest: 'guest-device-2' });
 ok('empty flight source falls back to next', air.j.ac.length == 1 && airCalls.length == 2);
 ok('security headers', air.h.get('X-Content-Type-Options') == 'nosniff' && air.h.get('Cache-Control') == 'no-store');
+const lim = { ...env, CHAT_PER_DAY: '2', IMG_PER_DAY: '1' };
+const C = (await call({ mode: 'auth_signup', email: 'c@test.com', password: 'password-C' })).j;
+const air1 = () => call({ mode: 'urlcheck', url: 'bad', token: C.token }, undefined, lim);
+await air1(); await air1();
+ok('daily limit stops the third request', (await air1()).s == 429);
+ok('very large request refused', (await call({ mode: 'sync_put', token: C.token, data: 'x'.repeat(8.1e6) })).s == 413);
+await call({ mode: 'auth_delete', token: C.token });
+ok('deleting account removes its counters', !sql.prepare("select 1 from quota where k like 'chat:%' and n = 3").get());
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
