@@ -1,3 +1,6 @@
+## web 67
+- Fixed garbled chat answers: when the server failed, the app silently used a weak public AI (shown as "backup"). Removed; the server error is now shown.
+
 ## web 66
 - Owner gets a Telegram notice on signup/login (name, email, approximate city); stated on the login screen and in privacy.html.
 - Added privacy.html.
