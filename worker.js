@@ -311,11 +311,15 @@ export default {
   }
 };
 
-// Diagnostics key: your Telegram chat id once TG_CHAT is set (not visible in the public code)
+// Diagnostic pages are closed unless you set your own long secret DIAG_KEY (12+ characters) in Cloudflare.
+// There is no default key and the Telegram chat id is not accepted as a key.
 function diagOk(url, name, env) {
   var v = url.searchParams.get(name);
-  var k = env.DIAG_KEY || env.TG_CHAT;
-  return Boolean(k) && v == String(k);
+  var k = String(env.DIAG_KEY || "");
+  if (v === null || k.length < 12 || v.length !== k.length) return false;
+  var d = 0;
+  for (var i = 0; i < k.length; i++) d |= k.charCodeAt(i) ^ v.charCodeAt(i);
+  return d === 0;
 }
 
 // Simple per-connection limits so nobody can misuse the free quota (best effort, per server copy)
@@ -490,6 +494,7 @@ async function authMode(body, request, env) {
 async function handle(request, env) {
     if (request.method == "OPTIONS") return new Response(null, { headers: headers() });
     if (request.method != "POST") {
+      if (new URL(request.url).search && limited(request, "diag", 20, 3600e3)) return reply({ error: "too many requests" }, 429);
       // Open .../?web=YOUR_DIAG_KEY for a quick check of the web search sources
       if (diagOk(new URL(request.url), "web", env)) {
         var q0 = "India news today";

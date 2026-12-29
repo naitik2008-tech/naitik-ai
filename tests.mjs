@@ -47,4 +47,8 @@ ok('daily limit stops the third request', (await air1()).s == 429);
 ok('very large request refused', (await call({ mode: 'sync_put', token: C.token, data: 'x'.repeat(8.1e6) })).s == 413);
 await call({ mode: 'auth_delete', token: C.token });
 ok('deleting account removes its counters', !sql.prepare("select 1 from quota where k like 'chat:%' and n = 3").get());
+const get = async (q, e) => (await w.fetch(new Request('https://x/?' + q, { headers: { 'CF-Connecting-IP': '10.9.9.' + (++ip % 200) } }), e)).json();
+ok('diagnostics closed with Telegram id', 'ok' in (await get('tg=12345', { ...env, TG_CHAT: '12345', TG_TOKEN: 'x' })));
+ok('diagnostics closed with short or wrong key', 'ok' in (await get('tg=naitik', { ...env, DIAG_KEY: 'naitik', TG_TOKEN: 'x' })) && 'ok' in (await get('tg=wrong-key-123456', { ...env, DIAG_KEY: 'right-key-1234567', TG_TOKEN: 'x' })));
+ok('diagnostics open with the long secret', 'token_ok' in (await get('tg=right-key-1234567', { ...env, DIAG_KEY: 'right-key-1234567', TG_TOKEN: 'x' })));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -1,3 +1,23 @@
+## web 72
+Fixed
+- The ＋ menu lost every tool (only Photo and Camera stayed) after the first chat message.
+- Character Studio showed "Play" and "Save video" before any movie existed.
+- Video Editor printed the logo twice on videos made by this app (logo now starts switched off for them).
+- Some English screens mixed in half-translated Gujarati; photo idea buttons now fill English text in English mode.
+- The header line was cut off on narrow phones.
+- The quiz share link pointed to a page that does not exist.
+- Chinese, Japanese and Korean text is kept when a translation or script is asked for.
+- Icon-only buttons now have names for screen readers.
+Security and privacy
+- Diagnostic pages are closed unless DIAG_KEY (12+ characters) is set in Cloudflare. The Telegram chat id is no longer accepted as a key.
+- Privacy page: location and outside services described.
+New (in features.js)
+- Notebook: save answers, then make a quiz, summary or PDF from them.
+- Search across all saved chats and notes.
+- Quiz mistake practice that also works offline.
+- Attached PDF or text file goes straight to quiz, summary, explanation or table.
+- "Ask AI" on the space screens.
+
 ## web 71
 - Photos: when the server said "log in" or "daily limit reached", the app still made the picture with a public service. It now stops and shows the reason.
 
