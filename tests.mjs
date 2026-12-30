@@ -10,7 +10,7 @@ let airCalls = [];
 globalThis.fetch = async u => { u = String(u); if (u.includes('adsb') || u.includes('airplanes')) { airCalls.push(u); return Response.json({ ac: airCalls.length > 1 ? [{ hex: 'x' }] : [] }); } return Response.json({}); };
 const env = { DB, REQUIRE_LOGIN: '1', GEMINI_KEY: 'test' };
 let ip = 0, pass = 0, fail = 0;
-async function call(body, origin = 'https://naitik2008-tech.github.io', e = env) {
+async function call(body, origin = 'https://x', e = env) {
   const r = await w.fetch(new Request('https://x/', { method: 'POST', headers: { Origin: origin, 'CF-Connecting-IP': '10.0.0.' + (++ip % 200) }, body: JSON.stringify(body) }), e);
   return { s: r.status, j: await r.json(), h: r.headers };
 }
@@ -49,6 +49,16 @@ await call({ mode: 'auth_delete', token: C.token });
 ok('deleting account removes its counters', !sql.prepare("select 1 from quota where k like 'chat:%' and n = 3").get());
 const get = async (q, e) => (await w.fetch(new Request('https://x/?' + q, { headers: { 'CF-Connecting-IP': '10.9.9.' + (++ip % 200) } }), e)).json();
 ok('diagnostics closed with Telegram id', 'ok' in (await get('tg=12345', { ...env, TG_CHAT: '12345', TG_TOKEN: 'x' })));
-ok('diagnostics closed with short or wrong key', 'ok' in (await get('tg=naitik', { ...env, DIAG_KEY: 'naitik', TG_TOKEN: 'x' })) && 'ok' in (await get('tg=wrong-key-123456', { ...env, DIAG_KEY: 'right-key-1234567', TG_TOKEN: 'x' })));
+ok('diagnostics closed with short or wrong key', 'ok' in (await get('tg=shortkey', { ...env, DIAG_KEY: 'shortkey', TG_TOKEN: 'x' })) && 'ok' in (await get('tg=wrong-key-123456', { ...env, DIAG_KEY: 'right-key-1234567', TG_TOKEN: 'x' })));
 ok('diagnostics open with the long secret', 'token_ok' in (await get('tg=right-key-1234567', { ...env, DIAG_KEY: 'right-key-1234567', TG_TOKEN: 'x' })));
+// app files served from the same address
+const served = [];
+const ASSETS = { fetch: async r => { served.push(new URL(r.url).pathname); return new Response('FILE ' + new URL(r.url).pathname); } };
+const page = async (path, e = { ...env, ASSETS }) => (await w.fetch(new Request('https://x' + path), e)).text();
+ok('home address serves the app', (await page('/')) == 'FILE /index.html' && (await page('/features.js')) == 'FILE /features.js');
+ok('server code and repository files are never served', !(await page('/worker.js')).startsWith('FILE') && !(await page('/.git/config')).startsWith('FILE') && !(await page('/wrangler.jsonc')).startsWith('FILE') && !(await page('/tests.mjs')).startsWith('FILE'));
+const old = await call({ mode: 'auth_status' }, 'https://old.example', { ...env, OLD_ORIGIN: 'https://old.example' });
+ok('old address still allowed while moving', old.s == 200 && old.h.get('Access-Control-Allow-Origin') == 'https://old.example');
+const bad = await call({ mode: 'auth_status' }, 'https://old.example');
+ok('other addresses refused without it', bad.s == 403 && !bad.h.get('Access-Control-Allow-Origin'));
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -1,7 +1,7 @@
 {
  "name": "NAIQORA",
  "short_name": "NAIQORA",
- "description": "NAIQORA - NAITIK AI assistant, created by NAITIK",
+ "description": "NAIQORA - AI assistant",
  "start_url": "./index.html",
  "display": "standalone",
  "background_color": "#120a04",

@@ -1,3 +1,10 @@
+## web 73
+- The maker's personal name was removed from the app: header, AI instructions, video watermark and file names, sharing text, manifest and privacy page.
+- The app is now also served by the server itself at https://naiqora.aiwords007.workers.dev/ (only the app's own files are served).
+- The old address keeps working while OLD_ORIGIN is set in wrangler.jsonc.
+- Logging in on a new phone or address now adds the cloud chats to the phone's chats; a new, small chat list no longer replaces the backup.
+Tested with a fake server setup on a computer. Not tested on Cloudflare itself or on a phone.
+
 ## web 72
 Fixed
 - The ＋ menu lost every tool (only Photo and Camera stayed) after the first chat message.

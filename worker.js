@@ -1,4 +1,3 @@
-var ALLOWED = "https://naitik2008-tech.github.io";
 var MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
 // Words that mean the user wants live / recent information (Gujarati, Hindi, English)
@@ -100,7 +99,6 @@ var LIVE = /(આજ|હમણાં|અત્યાર|લાઇવ|લાઈવ
 
 function headers() {
   return {
-    "Access-Control-Allow-Origin": ALLOWED,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Content-Type": "application/json",
@@ -288,13 +286,13 @@ var KIMI = "moonshotai/kimi-k2.6:free"; // second free OpenRouter model for Deep
 async function orCall(msgs, key, stream, model) {
   return fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://naitik2008-tech.github.io/naitik-ai/", "X-Title": "NAIQORA" },
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://naiqora.aiwords007.workers.dev/", "X-Title": "NAIQORA" },
     body: JSON.stringify({ model: model || NEMO, messages: msgs, temperature: 0.6, max_tokens: 4096, stream: !!stream }),
     signal: AbortSignal.timeout(stream ? 45000 : 60000)
   });
 }
 
-// ----- Reports to NAITIK on Telegram -----
+// ----- Reports to the owner on Telegram -----
 async function tg(env, text) {
   if (!env.TG_TOKEN || !env.TG_CHAT) return false;
   var r = await fetch("https://api.telegram.org/bot" + env.TG_TOKEN + "/sendMessage", {
@@ -304,10 +302,40 @@ async function tg(env, text) {
   return r.ok;
 }
 
+// The app's own files. Only these names are ever served; the server code, tests and repository files are not.
+var APP_FILES = ["/index.html", "/features.js", "/patch.js", "/sw.js", "/manifest.json", "/config.json", "/version.json",
+  "/privacy.html", "/logo.png", "/icon-192.png", "/icon-512.png", "/blackhole.jpg", "/assetlinks.json", "/NAIQORA.apk"];
+
+async function appFile(request, env) {
+  if (!env.ASSETS || (request.method != "GET" && request.method != "HEAD")) return null;
+  var u = new URL(request.url);
+  if (u.searchParams.has("web") || u.searchParams.has("tg") || u.searchParams.has("test")) return null;
+  var path = u.pathname == "/" ? "/index.html" : u.pathname == "/.well-known/assetlinks.json" ? "/assetlinks.json" : u.pathname;
+  if (APP_FILES.indexOf(path) < 0) return null;
+  var res = await env.ASSETS.fetch(new Request(new URL(path, u.origin), request));
+  var out = new Response(res.body, res);
+  out.headers.set("X-Content-Type-Options", "nosniff");
+  out.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  return out;
+}
+
+// Who may call the server: the app on this same address, plus the old address (OLD_ORIGIN) while people move.
+function originOk(request, env) {
+  var o = request.headers.get("Origin");
+  return Boolean(o) && (o === new URL(request.url).origin || o === env.OLD_ORIGIN);
+}
+
 export default {
   async fetch(request, env) {
-    try { return await handle(request, env); }
-    catch (e) { return reply({ error: "server error: " + String(e && e.message || e).slice(0, 200) }, 500); }
+    var res;
+    try {
+      var file = await appFile(request, env);
+      if (file) return file;
+      res = await handle(request, env);
+    }
+    catch (e) { res = reply({ error: "server error: " + String(e && e.message || e).slice(0, 200) }, 500); }
+    if (originOk(request, env)) { res = new Response(res.body, res); res.headers.set("Access-Control-Allow-Origin", request.headers.get("Origin")); res.headers.set("Vary", "Origin"); }
+    return res;
   }
 };
 
@@ -533,7 +561,7 @@ async function handle(request, env) {
       }
       return reply({ ok: true, name: "NAIQORA server", key: Boolean(env.GEMINI_KEY), search: 3, photos: Boolean(env.AI), accounts: Boolean(env.DB), time: Date.now() });
     }
-    if (request.headers.get("Origin") != ALLOWED) return reply({ error: "forbidden" }, 403);
+    if (!originOk(request, env)) return reply({ error: "forbidden" }, 403);
     var body;
     if (Number(request.headers.get("Content-Length") || 0) > MAX_BODY) return reply({ error: "too large" }, 413);
     try {
@@ -594,7 +622,7 @@ async function handle(request, env) {
     var LIM = { track: [6, 3600e3], photo: [40, 3600e3], chat: [120, 3600e3] }[kind];
     if (limited(request, kind, LIM[0], LIM[1])) return reply({ error: "too many requests, try later" }, 429);
 
-    // ----- New user / feedback report -> NAITIK's Telegram -----
+    // ----- New user / feedback report -> the owner's Telegram -----
     if (body.mode == "track") {
       var when = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
       var nm = String(body.name || "?").slice(0, 60), dev = String(body.device || "").slice(0, 80);

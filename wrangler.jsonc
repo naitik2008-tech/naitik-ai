@@ -6,10 +6,12 @@
   "compatibility_date": "2026-11-28",
   "workers_dev": true,
   "ai": { "binding": "AI" },
+  // the app's files are served from this same server address (worker.js decides which files are public)
+  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none" },
   // accounts, login and chat backup
   "d1_databases": [
     { "binding": "DB", "database_name": "naiqora-db", "database_id": "e8865f31-e9b7-4888-8bab-5ed05932cd8e" }
   ],
-  "vars": { "REQUIRE_LOGIN": "1", "GOOGLE_CLIENT_ID": "507367393497-9ovk4e58va8ucqbrjp99fn23ipvjhqj9.apps.googleusercontent.com" },
+  "vars": { "REQUIRE_LOGIN": "1", "OLD_ORIGIN": "https://naitik2008-tech.github.io", "GOOGLE_CLIENT_ID": "507367393497-9ovk4e58va8ucqbrjp99fn23ipvjhqj9.apps.googleusercontent.com" },
   "keep_vars": true
 }
