@@ -1,3 +1,18 @@
+## web 74 (31 Dec 2026)
+Added (all free, stored on the phone; code is in features.js)
+- YouTube and Instagram buttons on the home screen, in the chat drawer and in Settings.
+- Search everything: chats, notes, planner, quiz mistakes, tools, space objects, saved satellite list, flight lookup; recent searches and clear; arrow keys and Enter; Ctrl+K.
+- Chats: rename, pin, folders, delete with confirmation, TXT and Markdown export. Pinned chats are not pushed out by the 40-chat limit.
+- Answers: math shown as symbols, copy button on code, stop button, regenerate, simpler / shorter / more detail, share, "incomplete" notice.
+- Science tools: unit converter, percentage, equations, matrix, statistics, graph, date, physics, chemistry.
+- Planner: to-do, daily plan, study plan, notes, reminders (only while the app is running), focus timer, backup and merge-only restore.
+- Satellite finder with orbit details, filters, saved list and recent searches. Flight and aircraft lookup (adsbdb.com) with source, time, history and favourites.
+- Attached files: type, size, preview, remove one file; unsupported or oversized files are explained.
+- Offline banner; typed text is kept when offline or after the app closes; jump to latest message.
+- Home dashboard with sections that can be hidden. Better focus outline, reduced-motion support, narrow-phone header.
+Fixed
+- Privacy page pointed to the wrong YouTube handle.
+
 ## web 73
 - The maker's personal name was removed from the app: header, AI instructions, video watermark and file names, sharing text, manifest and privacy page.
 - The app is now also served by the server itself at https://naiqora.aiwords007.workers.dev/ (only the app's own files are served).
