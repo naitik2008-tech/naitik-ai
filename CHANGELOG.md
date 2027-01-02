@@ -1,3 +1,14 @@
+## web 76 (2 Jan 2027)
+Fixed
+- Long AI answers could be cut off silently: the 15 / 10 / 45 second limits now apply only to the wait for the answer to start. A stalled or length-limited answer is marked incomplete with a Continue button.
+- An empty or broken reply from one AI model now moves on to the next one. Total waiting is limited to about the time the app itself waits.
+- The Qwen backup model no longer puts its "thinking" text inside answers.
+- Database indexes: admin lists and counts no longer read whole tables (D1 free plan limits rows read).
+- A stranger's wrong password guesses from one connection no longer lock the real owner out (20 tries from many connections still do).
+- New email accounts are limited per network per day. The link checker reads at most 200 KB of a page.
+- On a very slow network the saved copy of the app opens after about 4 seconds.
+- Copy button reports failure instead of failing silently; option chips are easier to tap.
+
 ## web 75 (1 Jan 2027)
 Added
 - Owner dashboard `admin.html`: sign-ins, users, stars and feedback (refreshes by itself), usage and estimated cost, errors, 50-question AI test, team roles, action log, encrypted backup and restore, demo with made-up data.

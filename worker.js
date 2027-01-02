@@ -32,6 +32,14 @@ var BAD_TLD = /\.(zip|mov|xyz|top|tk|ml|ga|cf|gq|click|link|work|loan|win|bid|co
 var SHORT = /(^|\.)(bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd|ow\.ly|shorturl\.at|tiny\.cc|rebrand\.ly|wa\.me)$/i;
 function regDomain(h) { var p = h.split("."); if (p.length <= 2) return h; var last2 = p.slice(-2).join("."); if (/^(co|com|org|net|gov|nic|ac|edu)\.[a-z]{2}$/.test(last2)) return p.slice(-3).join("."); return last2; }
 function badHost(h) { return !h || h == "localhost" || /\.(local|internal|localhost)$/.test(h) || /^\d+\.\d+\.\d+\.\d+$/.test(h) && /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h.indexOf(":") >= 0 || h.indexOf("[") >= 0; }
+// read only the start of a page, however large it is
+async function readSome(r, max) {
+  if (!r.body || !r.body.getReader) return (await r.text()).slice(0, max);
+  var rd = r.body.getReader(), dec = new TextDecoder(), out = "";
+  while (out.length < max) { var c = await rd.read(); if (c.done) break; out += dec.decode(c.value, { stream: true }); }
+  try { await rd.cancel(); } catch (e) {}
+  return out.slice(0, max);
+}
 async function checkUrl(raw, env) {
   var out = { ok: false, reasons: [], good: [], info: {}, chain: [], score: 0 };
   var s = String(raw || "").trim().replace(/[\s\u200b]+/g, "");
@@ -68,7 +76,7 @@ async function checkUrl(raw, env) {
       out.info.server = r.headers.get("server") || ""; out.info.hsts = !!r.headers.get("strict-transport-security"); out.info.csp = !!r.headers.get("content-security-policy");
       var cd = r.headers.get("content-disposition") || "";
       if (/attachment/i.test(cd) || /vnd.android.package-archive|octet-stream/i.test(ctype)) add(2, "Opening this address starts a file download (" + (cd.match(/filename="?([^";]+)/i) || ["", ctype])[1] + ").");
-      if (/text\/html|text\/plain|xml/i.test(ctype)) { var t = await r.text(); html = t.slice(0, 200000); }
+      if (/text\/html|text\/plain|xml/i.test(ctype)) html = await readSome(r, 200000);
       break;
     }
   } catch (e) { out.info.fetchError = "The website did not answer from our server (it may be down, blocked or slow)."; }
@@ -110,11 +118,66 @@ function headers() {
 function reply(obj, status) {
   return new Response(JSON.stringify(obj), { status: status || 200, headers: headers() });
 }
-async function ask(model, payload, key, stream) {
+// A time limit on the wait for a reply to START. (AbortSignal.timeout would also cut a long live answer in the middle.)
+async function fetchStart(url, opts, ms) {
+  var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms);
+  try { return await fetch(url, Object.assign({}, opts, { signal: c.signal })); }
+  finally { clearTimeout(t); }
+}
+// Gives up on a promise after ms
+function waitFor(p, ms) {
+  var t;
+  return Promise.race([p, new Promise(function (_, no) { t = setTimeout(function () { no(new Error("stalled")); }, ms); })]).finally(function () { clearTimeout(t); });
+}
+// words and "why it ended" from one line of each service's live format
+function pickGemini(j) {
+  var c = (j.candidates || [])[0] || {}, pp = (c.content || {}).parts || [], tx = "";
+  for (var q = 0; q < pp.length; q++) if (!pp[q].thought) tx += pp[q].text || "";
+  return { t: tx, end: c.finishReason || "" };
+}
+function pickOpenAI(j) { var c = (j.choices || [])[0] || {}; return { t: (c.delta || {}).content || "", end: c.finish_reason || "" }; }
+var CUT_REASONS = /^(MAX_TOKENS|length|SAFETY|RECITATION|content_filter)$/;
+// Passes a live answer on to the app. Returns null if not a single word arrives, so that the next model can be tried.
+async function relay(resp, pickFn, firstMs, idleMs, model, sources, finished) {
+  var rd = resp.body.getReader(), dec = new TextDecoder(), buf = "", queue = [], over = false, cut = false;
+  var take = function (line) {
+    line = line.trim(); if (line.indexOf("data:") != 0) return;
+    try { var p = pickFn(JSON.parse(line.slice(5))); if (p.t) queue.push(p.t); if (CUT_REASONS.test(p.end)) cut = true; } catch (e) {}
+  };
+  var stop = function () { try { rd.cancel().catch(function () {}); } catch (e) {} };
+  var next = async function (ms) {
+    while (!queue.length && !over) {
+      try {
+        var ch = await waitFor(rd.read(), ms);
+        if (ch.done) { over = true; take(buf); break; }
+        buf += dec.decode(ch.value, { stream: true });
+        var lines = buf.split("\n"); buf = lines.pop(); lines.forEach(take);
+      } catch (e) { over = true; cut = true; stop(); }
+    }
+    return queue.shift();
+  };
+  var first = await next(firstMs);
+  if (first === undefined) { stop(); return null; }
+  var ts = new TransformStream(), wr = ts.writable.getWriter(), enc = new TextEncoder();
+  (async function () {
+    var n = 0, piece = first, counted = false;
+    try {
+      while (piece !== undefined) { n += piece.length; await wr.write(enc.encode("data: " + JSON.stringify({ t: piece }) + "\n\n")); piece = await next(idleMs); }
+      counted = true; await finished(n);
+      await wr.write(enc.encode("data: " + JSON.stringify({ done: 1, model: model, sources: sources, empty: false, cut: cut }) + "\n\n"));
+      await wr.close();
+    } catch (e) { stop(); if (!counted) await finished(n); } // the person closed the page or pressed Stop
+  })();
+  var hh = headers(); hh["Content-Type"] = "text/event-stream; charset=utf-8"; hh["Cache-Control"] = "no-cache";
+  return new Response(ts.readable, { headers: hh });
+}
+async function ask(model, payload, key, stream, wait) {
   var url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + (stream ? ":streamGenerateContent?alt=sse" : ":generateContent");
   var go = function (pl) {
-    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify(pl), signal: AbortSignal.timeout(stream ? 15000 : 30000) });
+    var o = { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(pl) };
+    if (stream) return fetchStart(url, o, wait || 20000);
+    o.signal = AbortSignal.timeout(wait || 30000);
+    return fetch(url, o);
   };
   var r = await go(payload);
   // older models don't know "thinkingConfig": try again without it
@@ -126,17 +189,20 @@ async function ask(model, payload, key, stream) {
 }
 // Try models in order until one answers
 async function generate(list, payload, key) {
-  var lastErr = "";
+  var lastErr = "", began = Date.now();
   for (var m = 0; m < list.length; m++) {
+    if (Date.now() - began > 40000) break; // the app stops waiting after a minute
     var r;
-    try { r = await ask(list[m], payload, key); } catch (e) { lastErr = "timeout " + list[m]; continue; }
+    try { r = await ask(list[m], payload, key, false, Math.max(4000, Math.min(30000, 45000 - (Date.now() - began)))); } catch (e) { lastErr = "timeout " + list[m]; continue; }
     if (r.ok) {
-      var j = await r.json();
-      var parts = ((((j.candidates || [])[0] || {}).content) || {}).parts || [];
+      var j;
+      try { j = await r.json(); } catch (e) { lastErr = "broken answer from " + list[m]; continue; }
+      var cand = (j.candidates || [])[0] || {};
+      var parts = (cand.content || {}).parts || [];
       var out = "";
-      for (var p = 0; p < parts.length; p++) out += parts[p].text || "";
+      for (var p = 0; p < parts.length; p++) if (!parts[p].thought) out += parts[p].text || "";
       out = out.trim();
-      if (out) return { text: out, model: list[m] };
+      if (out) return { text: out, model: list[m], cut: CUT_REASONS.test(cand.finishReason || "") };
       lastErr = "empty answer";
     } else {
       lastErr = list[m] + ": " + r.status;
@@ -268,12 +334,13 @@ var EXPERTS = {
 var GROQ_MODELS = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
 async function groqCall(model, msgs, key, stream, effort) {
   var base = { model: model, messages: msgs, temperature: 0.6, max_tokens: 4096, stream: !!stream };
-  var extra = model.indexOf("gpt-oss") >= 0 ? { reasoning_effort: effort || "low", include_reasoning: false } : {};
+  // Without these, reasoning models put their "thinking" text inside the answer (Qwen does, as <think>…</think>)
+  var extra = model.indexOf("gpt-oss") >= 0 ? { reasoning_effort: effort || "low", include_reasoning: false } : model.indexOf("qwen") >= 0 ? { reasoning_format: "hidden" } : {};
   var go = function (b) {
-    return fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify(b), signal: AbortSignal.timeout(stream ? 10000 : 25000)
-    });
+    var url = "https://api.groq.com/openai/v1/chat/completions", o = { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key }, body: JSON.stringify(b) };
+    if (stream) return fetchStart(url, o, effort == "high" ? 30000 : 10000);
+    o.signal = AbortSignal.timeout(25000);
+    return fetch(url, o);
   };
   var r = await go(Object.assign({}, base, extra));
   if (r.status == 400 && Object.keys(extra).length) r = await go(base);   // model does not know the extra options
@@ -284,12 +351,14 @@ async function groqCall(model, msgs, key, stream, effort) {
 var NEMO = "nvidia/nemotron-3-ultra-550b-a55b:free";
 var KIMI = "moonshotai/kimi-k2.6:free"; // second free OpenRouter model for Deep mode (backup if Nemotron is busy)
 async function orCall(msgs, key, stream, model) {
-  return fetch("https://openrouter.ai/api/v1/chat/completions", {
+  var url = "https://openrouter.ai/api/v1/chat/completions", o = {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://naiqora.aiwords007.workers.dev/", "X-Title": "NAIQORA" },
-    body: JSON.stringify({ model: model || NEMO, messages: msgs, temperature: 0.6, max_tokens: 4096, stream: !!stream }),
-    signal: AbortSignal.timeout(stream ? 45000 : 60000)
-  });
+    body: JSON.stringify({ model: model || NEMO, messages: msgs, temperature: 0.6, max_tokens: 4096, stream: !!stream })
+  };
+  if (stream) return fetchStart(url, o, 20000);
+  o.signal = AbortSignal.timeout(30000);
+  return fetch(url, o);
 }
 
 // ----- Reports to the owner on Telegram -----
@@ -401,7 +470,18 @@ async function schema(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS receipts (no INTEGER PRIMARY KEY, ts INTEGER, uid TEXT, email TEXT, amount REAL, note TEXT, gstin TEXT, rate REAL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS team (id TEXT PRIMARY KEY, name TEXT, role TEXT, khash TEXT, created INTEGER, revoked INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS audit (ts INTEGER, who TEXT, role TEXT, action TEXT, detail TEXT)"),
-    db.prepare("CREATE TABLE IF NOT EXISTS blocked (email TEXT PRIMARY KEY, ts INTEGER)")
+    db.prepare("CREATE TABLE IF NOT EXISTS blocked (email TEXT PRIMARY KEY, ts INTEGER)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_users_created ON users (created)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_sessions_uid ON sessions (uid)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_sessions_exp ON sessions (exp)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_logins_ts ON logins (ts)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_logins_uid ON logins (uid, ts)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_feedback_ts ON feedback (ts)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_usage_day ON usage (day)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_events_day ON events (day)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_errlog_ts ON errlog (ts)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_quota_day ON quota (day)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS i_guests_start ON guests (start)")
   ]);
   SCHEMA = true;
 }
@@ -428,11 +508,15 @@ function isBlocked(env, email) {
 async function blockedDb(db, email) {
   return Boolean(email && await db.prepare("SELECT email FROM blocked WHERE email = ?").bind(String(email).toLowerCase()).first());
 }
-async function lockedOut(db, key) {
+async function lockedOut(db, key, max) {
   await db.prepare("CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER, until INTEGER)").run();
   var r = await db.prepare("SELECT n, until FROM fails WHERE k = ?").bind(key).first();
-  return Boolean(r && r.n >= 5 && r.until > Date.now());
+  return Boolean(r && r.n >= (max || 5) && r.until > Date.now());
 }
+// wrong passwords: 5 from one connection, or 20 from many connections, lock the email for 15 minutes
+async function emailKeys(request, email) { return [email + "|" + (await sha(request.headers.get("CF-Connecting-IP") || "?")).slice(0, 16), email]; }
+async function emailLocked(db, k) { return (await lockedOut(db, k[0], 5)) || (await lockedOut(db, k[1], 20)); }
+async function emailFail(db, k) { await addFail(db, k[0]); await addFail(db, k[1]); }
 async function addFail(db, key) {
   var r = await db.prepare("SELECT n, until FROM fails WHERE k = ?").bind(key).first();
   var n = r && r.until > Date.now() ? r.n + 1 : 1;
@@ -496,6 +580,11 @@ async function authMode(body, request, env) {
     if (isBlocked(env, email) || await blockedDb(db, email)) return reply({ error: "this account is blocked" }, 403);
     if (pw.length < 8 || pw.length > 100) return reply({ error: "password must be 8-100 characters" }, 400);
     if (await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first()) return reply({ error: "email already registered" }, 409);
+    // generous, because a school or a mobile network can put many people on one address
+    var sk = "signup:" + (await sha(request.headers.get("CF-Connecting-IP") || "?")).slice(0, 24), sday = indiaDay();
+    var made = await db.prepare("SELECT n FROM quota WHERE k = ? AND day = ?").bind(sk, sday).first();
+    if (made && made.n >= (Number(env.SIGNUPS_PER_DAY) || 20)) return reply({ error: "too many new accounts from this network today, try tomorrow or use Google sign-in" }, 429);
+    await db.prepare("INSERT INTO quota (k, day, n) VALUES (?,?,1) ON CONFLICT (k, day) DO UPDATE SET n = n + 1").bind(sk, sday).run();
     var uid = rnd(12), salt = rnd(16), rcode = rnd(5).toUpperCase();
     await db.prepare("INSERT INTO users (id, email, name, salt, hash, rcode, created) VALUES (?,?,?,?,?,?,?)")
       .bind(uid, email, nm || email.split("@")[0], salt, await pbk(pw, salt), await sha(rcode), Date.now()).run();
@@ -505,20 +594,22 @@ async function authMode(body, request, env) {
   if (m == "auth_login") {
     var e2 = cleanEmail(body.email);
     if (isBlocked(env, e2) || await blockedDb(db, e2)) return reply({ error: "this account is blocked" }, 403);
-    if (e2 && await lockedOut(db, e2)) return reply({ error: "too many wrong tries, wait 15 minutes" }, 429);
+    var k2 = e2 ? await emailKeys(request, e2) : null;
+    if (k2 && await emailLocked(db, k2)) return reply({ error: "too many wrong tries, wait 15 minutes" }, 429);
     var u = e2 && await db.prepare("SELECT * FROM users WHERE email = ?").bind(e2).first();
-    if (!u || (await pbk(String(body.password || "").slice(0, 100), u.salt)) != u.hash) { if (e2) await addFail(db, e2); return reply({ error: "wrong email or password" }, 401); }
-    await db.prepare("DELETE FROM fails WHERE k = ?").bind(e2).run();
+    if (!u || (await pbk(String(body.password || "").slice(0, 100), u.salt)) != u.hash) { if (k2) await emailFail(db, k2); return reply({ error: "wrong email or password" }, 401); }
+    await db.prepare("DELETE FROM fails WHERE k IN (?, ?)").bind(k2[0], k2[1]).run();
     await loginNote(env, request, "ઈમેલ લૉગિન", u.name, u.email, u.id);
     return reply({ ok: true, token: await newSession(db, u.id), name: u.name, email: u.email });
   }
   if (m == "auth_reset") {
     var e3 = cleanEmail(body.email);
-    if (e3 && await lockedOut(db, e3)) return reply({ error: "too many wrong tries, wait 15 minutes" }, 429);
+    var k3 = e3 ? await emailKeys(request, e3) : null;
+    if (k3 && await emailLocked(db, k3)) return reply({ error: "too many wrong tries, wait 15 minutes" }, 429);
     var u3 = e3 && await db.prepare("SELECT * FROM users WHERE email = ?").bind(e3).first();
     var np = String(body.password || "");
     if (np.length < 8 || np.length > 100) return reply({ error: "password must be 8-100 characters" }, 400);
-    if (!u3 || (await sha(String(body.recovery || "").trim().toUpperCase())) != u3.rcode) { if (e3) await addFail(db, e3); return reply({ error: "wrong email or recovery code" }, 401); }
+    if (!u3 || (await sha(String(body.recovery || "").trim().toUpperCase())) != u3.rcode) { if (k3) await emailFail(db, k3); return reply({ error: "wrong email or recovery code" }, 401); }
     var s3 = rnd(16), rc3 = rnd(5).toUpperCase();
     await db.batch([
       db.prepare("UPDATE users SET salt=?, hash=?, rcode=? WHERE id=?").bind(s3, await pbk(np, s3), await sha(rc3), u3.id),
@@ -601,7 +692,7 @@ async function record(db, uid, mode, cin, cout) {
 async function wipeUser(db, uid, email) {
   var del = ["sync", "sessions", "logins", "feedback", "usage", "events", "plans"].map(function (t) { return db.prepare("DELETE FROM " + t + " WHERE uid = ?").bind(uid); });
   del.push(db.prepare("DELETE FROM users WHERE id = ?").bind(uid));
-  del.push(db.prepare("DELETE FROM fails WHERE k = ?").bind(email || ""));
+  del.push(db.prepare("DELETE FROM fails WHERE k = ? OR substr(k, 1, ?) = ?").bind(email || "", String(email || "").length + 1, (email || "") + "|"));
   del.push(db.prepare("DELETE FROM quota WHERE k IN (?, ?)").bind("img:" + uid, "chat:" + uid));
   await db.batch(del);
 }
@@ -1075,43 +1166,24 @@ async function handle(request, env) {
       generationConfig: { temperature: expert ? 0.3 : 0.7, maxOutputTokens: expert ? 8192 : 4096,
         thinkingConfig: { thinkingLevel: expert || body.image || body.deep ? "high" : "low" } }
     };
+    var began = Date.now(), slow = expert || body.image || body.deep;
+    var late = function () { return Date.now() - began > 42000; }; // the app stops waiting after a minute
+    var patience = function (want) { return Math.max(4000, Math.min(want, 50000 - (Date.now() - began))); };
     var runGemini = async function () {
     // Streaming: send the answer word by word as it is written (like ChatGPT)
     if (body.stream) {
-      for (var sm = 0; sm < list.length; sm++) {
+      for (var sm = 0; sm < list.length && !late(); sm++) {
         var sr;
-        try { sr = await ask(list[sm], payload, env.GEMINI_KEY, true); } catch (e) { continue; }
-        if (!sr.ok || !sr.body) continue;
-        var ts = new TransformStream(), wr = ts.writable.getWriter(), enc = new TextEncoder();
-        (async function (resp, model) {
-          var rd = resp.body.getReader(), dec = new TextDecoder(), buf = "", any = false, outLen = 0;
-          try {
-            while (true) {
-              var ch = await rd.read(); if (ch.done) break;
-              buf += dec.decode(ch.value, { stream: true });
-              var lines = buf.split("\n"); buf = lines.pop();
-              for (var li = 0; li < lines.length; li++) {
-                var ln = lines[li].trim(); if (ln.indexOf("data:") != 0) continue;
-                try {
-                  var jj = JSON.parse(ln.slice(5));
-                  var pp = ((((jj.candidates || [])[0] || {}).content) || {}).parts || [], tx = "";
-                  for (var q = 0; q < pp.length; q++) if (!pp[q].thought) tx += pp[q].text || "";
-                  if (tx) { any = true; outLen += tx.length; await wr.write(enc.encode("data: " + JSON.stringify({ t: tx }) + "\n\n")); }
-                } catch (e) {}
-              }
-            }
-          } catch (e) {}
-          await meter(outLen);
-          await wr.write(enc.encode("data: " + JSON.stringify({ done: 1, model: model, sources: sources, empty: !any }) + "\n\n"));
-          await wr.close();
-        })(sr, list[sm]);
-        var hh = headers(); hh["Content-Type"] = "text/event-stream; charset=utf-8"; hh["Cache-Control"] = "no-cache";
-        return new Response(ts.readable, { headers: hh });
+        try { sr = await ask(list[sm], payload, env.GEMINI_KEY, true, patience(slow ? 45000 : 20000)); } catch (e) { lastGemErr = "timeout " + list[sm]; continue; }
+        if (!sr.ok || !sr.body) { lastGemErr = list[sm] + ": " + sr.status; if (sr.status == 403) break; continue; }
+        var out = await relay(sr, pickGemini, patience(slow ? 45000 : 20000), 30000, list[sm], sources, meter);
+        if (out) return out;
+        lastGemErr = "empty answer from " + list[sm];
       }
       return null;
     }
     var res = await generate(list, payload, env.GEMINI_KEY);
-    if (res.text) { await meter(res.text.length); return reply({ text: res.text, model: res.model, sources: sources, expert: expert }); }
+    if (res.text) { await meter(res.text.length); return reply({ text: res.text, model: res.model, sources: sources, expert: expert, cut: res.cut }); }
     lastGemErr = res.error;
     return null;
     };
@@ -1124,39 +1196,19 @@ async function handle(request, env) {
     if (cands.length && !body.image) {
       var gm = [{ role: "system", content: system }];
       for (var gi = 0; gi < contents.length; gi++) gm.push({ role: contents[gi].role == "model" ? "assistant" : "user", content: contents[gi].parts.map(function (x) { return x.text || ""; }).join("\n") });
-      for (var gk = 0; gk < cands.length; gk++) {
+      for (var gk = 0; gk < cands.length && !late(); gk++) {
         var gr;
         try { gr = cands[gk].or ? await orCall(gm, env.OPENROUTER_KEY, body.stream, cands[gk].m) : await groqCall(cands[gk].m, gm, env.GROQ_KEY, body.stream, body.deep ? "high" : expert ? "medium" : "low"); } catch (e) { continue; }
         if (!gr.ok) continue;
         if (!body.stream) {
           var gj = await gr.json().catch(function () { return {}; });
-          var gt = (((gj.choices || [])[0] || {}).message || {}).content || "";
-          if (gt.trim()) { await meter(gt.length); return reply({ text: gt.trim(), model: cands[gk].m, sources: sources, expert: expert }); }
+          var gc = (gj.choices || [])[0] || {}, gt = (gc.message || {}).content || "";
+          if (gt.trim()) { await meter(gt.length); return reply({ text: gt.trim(), model: cands[gk].m, sources: sources, expert: expert, cut: CUT_REASONS.test(gc.finish_reason || "") }); }
           continue;
         }
-        var gts = new TransformStream(), gw = gts.writable.getWriter(), genc = new TextEncoder();
-        (async function (resp, model) {
-          var rd = resp.body.getReader(), dec = new TextDecoder(), buf = "", any = false, outLen = 0;
-          try {
-            while (true) {
-              var ch = await rd.read(); if (ch.done) break;
-              buf += dec.decode(ch.value, { stream: true });
-              var lines = buf.split("\n"); buf = lines.pop();
-              for (var li = 0; li < lines.length; li++) {
-                var ln = lines[li].trim(); if (ln.indexOf("data:") != 0 || ln.indexOf("[DONE]") > 0) continue;
-                try {
-                  var d = (((JSON.parse(ln.slice(5)).choices || [])[0] || {}).delta || {}).content || "";
-                  if (d) { any = true; outLen += d.length; await gw.write(genc.encode("data: " + JSON.stringify({ t: d }) + "\n\n")); }
-                } catch (e) {}
-              }
-            }
-          } catch (e) {}
-          await meter(outLen);
-          await gw.write(genc.encode("data: " + JSON.stringify({ done: 1, model: model, sources: sources, empty: !any }) + "\n\n"));
-          await gw.close();
-        })(gr, cands[gk].m);
-        var gh = headers(); gh["Content-Type"] = "text/event-stream; charset=utf-8"; gh["Cache-Control"] = "no-cache";
-        return new Response(gts.readable, { headers: gh });
+        if (!gr.body) continue;
+        var live = await relay(gr, pickOpenAI, patience(cands[gk].or || body.deep ? 30000 : 12000), 30000, cands[gk].m, sources, meter);
+        if (live) return live;
       }
       // all Groq models busy -> continue with Gemini below
     }

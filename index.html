@@ -178,7 +178,7 @@ input[type=range]{width:100%}
 .sizes[hidden]{display:none}
 #experts{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
 #experts button{flex:none;white-space:nowrap}
-.sizes button{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.sizes button{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 12px;min-height:36px;font-size:13px;cursor:pointer}
 .sizes button.on{color:#fff;border-color:var(--cyan);background:var(--panel2)}
 .again{background:var(--panel2)!important;border:1px solid var(--cyan)!important;color:#fff!important;border-radius:8px!important;padding:6px 12px!important;text-decoration:none!important;margin-right:8px}
 
@@ -604,7 +604,7 @@ body.inc #incBn{display:block}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX" aria-label="Close Space Hub">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · stations</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 75 · 🔐 Google login</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 76 · 🔐 Google login</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -1104,6 +1104,7 @@ async function workerImage0(data){
 async function gemini(image, ex, onDelta){
   const nm = store.get('naiqora_name');
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
+  window.lastCut = false;
   const r = await fetch(WORKER, {method:'POST', headers:{'Content-Type':'application/json'}, signal: ctl.signal,
     body: JSON.stringify({system: SYSTEM + aboutMe() + (window.VOICE_MODE ? '\nVOICE MODE: your reply will be spoken aloud. Answer like a friendly person talking: short (2-5 sentences), simple words, no markdown, no lists, no emojis, no links. Reply in the language the user spoke.' : '') + (nm ? `\nThe user's name is ${nm}. Use the name naturally sometimes (not in every reply).` : '') + userMem(), messages: history.slice(-24), image: image || null, expert: ex || null, deep: deepOn ? 1 : 0, stream: !!onDelta})}).finally(() => clearTimeout(to));
   if (!r.ok) { const ej = await r.json().catch(() => ({})); window.lastErr = r.status + ' ' + String(ej.error || '').slice(0, 160); throw new Error('BUSY'); }
@@ -1111,7 +1112,8 @@ async function gemini(image, ex, onDelta){
     // live answer: show words as they arrive
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', t = '', fin = null;
     while (true) {
-      const {done, value} = await rd.read(); if (done) break;
+      // a live answer that goes silent for a minute is given up (the app then asks once more)
+      let idle; const {done, value} = await Promise.race([rd.read(), new Promise((_, no) => { idle = setTimeout(() => { rd.cancel().catch(() => {}); no(new Error('BUSY')); }, 60000); })]).finally(() => clearTimeout(idle)); if (done) break;
       buf += dec.decode(value, {stream: true});
       const ev = buf.split('\n\n'); buf = ev.pop();
       for (const e of ev) {
@@ -1120,12 +1122,14 @@ async function gemini(image, ex, onDelta){
       }
     }
     if (!t.trim()) throw new Error('BUSY');
+    window.lastCut = !fin || !!fin.cut;
     if (fin && fin.sources && fin.sources.length) t += '\n\n🔗 Web: ' + fin.sources.map(s => `[${s.title.replace(/[\[\]]/g, '')}](${s.url})`).join(' · ');
     return t;
   }
   const j = await r.json();
   if (!j.text) throw new Error('BUSY');
   window.lastModel = j.model || '';
+  window.lastCut = !!j.cut;
   let t = j.text;
   if (j.sources && j.sources.length) t += '\n\n🔗 Web: ' + j.sources.map(s => `[${s.title.replace(/[\[\]]/g, '')}](${s.url})`).join(' · ');
   return t;
@@ -1151,7 +1155,7 @@ function liveBox(b){
 async function askText(ex, onDelta){
   window.lastErr = '';
   if (await waitWorker()) {
-    if (onDelta) { try { return await gemini(null, ex, onDelta); } catch(e) { /* try once more without live mode */ } }
+    if (onDelta) { try { return await gemini(null, ex, onDelta); } catch(e) { if (/^(401|403|413|429)/.test(window.lastErr)) throw e; /* else try once more without live mode */ } }
     // no public fallback here: it gave broken answers and skipped the login rule
     return await gemini(null, ex);
   }
@@ -1996,7 +2000,7 @@ function finish(b, a){
   tl.innerHTML = '<button>🔊</button><button>📋</button><button title="PDF">📄</button><button title="JPG">🖼</button>'; window.lastAns = a;
   tl.children[2].onclick = () => docPdf(a); tl.children[3].onclick = () => docJpg(a);
   tl.children[0].onclick = () => speak(a);
-  tl.children[1].onclick = () => { navigator.clipboard && navigator.clipboard.writeText(a); tl.children[1].textContent = '✅'; setTimeout(() => tl.children[1].textContent = '📋', 1500); };
+  tl.children[1].onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(a); } catch (e) { ok = false; } tl.children[1].textContent = ok ? '✅' : '⚠️'; setTimeout(() => tl.children[1].textContent = '📋', 1500); };
   b.appendChild(tl);
   b.querySelectorAll('.actbar button:not(.nbSave)').forEach(x => x.remove()); // copy, PDF and speak are already in the row below
   logMsg('b', a);

@@ -22,6 +22,7 @@ Admin પેજ પર લૉગિન, ફીડબેક, વપરાશ **�
 | VT_KEY | Secret | લિંક તપાસ (ફક્ત બિન-વ્યાપારી) | સાદી તપાસ |
 | BLOCKED_EMAILS | Secret | બ્લૉક ઈમેલ (Admin માંથી પણ થાય) | નથી |
 | TRIAL_DAYS | Text | ફ્રી ટ્રાયલ દિવસ | 7 |
+| SIGNUPS_PER_DAY | Text | એક નેટવર્ક પરથી રોજ નવાં ઈમેલ-એકાઉન્ટ | 20 |
 | CHAT_PER_DAY, IMG_PER_DAY | Text | ફ્રી રોજની લિમિટ | 200, 25 |
 | PRO_CHAT_PER_DAY, PRO_IMG_PER_DAY | Text | Pro / ટ્રાયલ લિમિટ | 3 ગણી, 2 ગણી |
 | COMMERCIAL | Text `1` | પૈસા લેતા પહેલાં ચાલુ કરો | બંધ |

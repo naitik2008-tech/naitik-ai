@@ -34,8 +34,16 @@ const A2 = (await call({ mode: 'auth_login', email: 'a@test.com', password: 'pas
 ok('expired sessions cleared', sql.prepare('select count(*) n from sessions').get().n == 1);
 await call({ mode: 'auth_delete', token: A2.token });
 ok('account deletion removes user and backup', !sql.prepare("select 1 from users where email='a@test.com'").get() && !JSON.stringify(sql.prepare('select * from sync').all()).includes('A secret'));
-for (let i = 0; i < 5; i++) await call({ mode: 'auth_login', email: 'b@test.com', password: 'bad-guess' });
-ok('locked after 5 wrong tries', (await call({ mode: 'auth_login', email: 'b@test.com', password: 'password-B' })).s == 429);
+const from = async (addr, body, e = env) => { const r = await w.fetch(new Request('https://x/', { method: 'POST', headers: { Origin: 'https://x', 'CF-Connecting-IP': addr }, body: JSON.stringify(body) }), e); return { s: r.status, j: await r.json() }; };
+const bad1 = { mode: 'auth_login', email: 'b@test.com', password: 'bad-guess' }, good1 = { mode: 'auth_login', email: 'b@test.com', password: 'password-B' };
+for (let i = 0; i < 5; i++) await from('10.5.0.1', bad1);
+ok('locked after 5 wrong tries from one connection', (await from('10.5.0.1', good1)).s == 429);
+ok('a stranger\'s wrong guesses do not lock the owner out', (await from('10.5.0.2', good1)).s == 200);
+for (let a = 0; a < 4; a++) for (let i = 0; i < 5; i++) await from('10.6.0.' + a, bad1);
+ok('20 wrong tries from many connections lock the email', (await from('10.6.9.9', good1)).s == 429);
+const su = n => from('10.8.0.1', { mode: 'auth_signup', email: 'bulk' + n + '@test.com', password: 'password-bulk' }, { ...env, SIGNUPS_PER_DAY: '3' });
+const made = []; for (let n = 0; n < 5; n++) made.push((await su(n)).s);
+ok('one connection cannot make endless accounts in a day', made.join() == '200,200,200,429,429', made.join());
 const air = await call({ mode: 'air', lat: 22, lon: 71, nm: 50, guest: 'guest-device-2' });
 ok('empty flight source falls back to next', air.j.ac.length == 1 && airCalls.length == 2);
 ok('security headers', air.h.get('X-Content-Type-Options') == 'nosniff' && air.h.get('Cache-Control') == 'no-store');
@@ -153,4 +161,44 @@ for (let i = 0; i < 5; i++) await lockReq('bad-key-00000000');
 ok('admin locks after 5 wrong keys', (await lockReq(AK)) == 401);
 const hp = await w.fetch(new Request('https://x/admin.html'), { ...aenv, ASSETS });
 ok('admin page has strict headers', hp.headers.get('Content-Security-Policy').includes("frame-ancestors 'none'") && hp.headers.get('X-Frame-Options') == 'DENY' && hp.headers.get('Cache-Control') == 'no-store');
+// ---------- web 76: long and broken AI answers, database indexes ----------
+const realST = globalThis.setTimeout, fast = () => { globalThis.setTimeout = (f, ms, ...a) => realST(f, (ms || 0) / 100, ...a); }; // 20 s becomes 0.2 s
+const te = new TextEncoder(), gem = (t, end) => te.encode('data: ' + JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] }, finishReason: end }] }) + '\n\n');
+// a fake live answer that obeys the caller's abort signal, like a real connection
+const live = (pieces, gap, signal, hang) => new Response(new ReadableStream({ start(c) {
+  let i = 0, done = false; signal && signal.addEventListener('abort', () => { if (!done) { done = true; c.error(new Error('aborted')); } });
+  const step = () => { if (done) return; if (i < pieces.length) { c.enqueue(pieces[i++]); realST(step, gap); } else if (!hang) { done = true; c.close(); } };
+  realST(step, gap);
+} }), { headers: { 'Content-Type': 'text/event-stream' } });
+const plain = { GEMINI_KEY: 'test' };
+const stream = async () => { fast(); try { const r = await w.fetch(new Request('https://x/', { method: 'POST', headers: { Origin: 'https://x', 'CF-Connecting-IP': '10.3.0.' + (++ip % 200) }, body: JSON.stringify({ stream: true, messages: [{ role: 'user', content: 'hello there friend' }] }) }), plain); const t = await r.text(); const ev = t.split('\n\n').filter(x => x.startsWith('data:')).map(x => JSON.parse(x.slice(5))); return { s: r.status, text: ev.map(e => e.t || '').join(''), done: ev.find(e => e.done) }; } finally { globalThis.setTimeout = realST; } };
+globalThis.fetch = async (u, o) => live(Array.from({ length: 12 }, (_, i) => gem(i + ' ', i == 11 ? 'STOP' : undefined)), 50, o.signal);
+const long = await stream();
+ok('a long live answer is not cut off by the start time limit', long.text == '0 1 2 3 4 5 6 7 8 9 10 11 ' && long.done && long.done.cut === false, long.text);
+let tried = 0;
+globalThis.fetch = async (u, o) => ++tried == 1 ? live([], 5, o.signal) : live([gem('second model', 'STOP')], 5, o.signal);
+const skip = await stream();
+ok('an empty answer moves on to the next model', skip.text == 'second model' && tried == 2, skip.text + ' ' + tried);
+globalThis.fetch = async (u, o) => live([gem('half an ')], 5, o.signal, true);
+const stall = await stream();
+ok('a stalled answer ends and is marked incomplete', stall.text == 'half an ' && stall.done && stall.done.cut === true, JSON.stringify(stall));
+globalThis.fetch = async (u, o) => live([gem('very long', 'MAX_TOKENS')], 5, o.signal);
+ok('an answer stopped by the length limit is marked incomplete', (await stream()).done.cut === true);
+let n2 = 0;
+globalThis.fetch = async () => ++n2 == 1 ? new Response('<html>oops') : Response.json({ candidates: [{ content: { parts: [{ text: 'fine' }] } }] });
+ok('a broken reply from one model does not break the request', (await from('10.3.1.1', { messages: [{ role: 'user', content: 'hello there friend' }] }, plain)).j.text == 'fine');
+let pulled = 0;
+globalThis.fetch = async () => new Response(new ReadableStream({ pull(c) { pulled++; c.enqueue(te.encode('a'.repeat(65536))); } }), { headers: { 'content-type': 'text/html' } });
+const endless = await from('10.3.1.2', { mode: 'urlcheck', url: 'https://example.com' }, plain);
+ok('an endless web page cannot hang the link checker', endless.j.ok && pulled < 10, pulled);
+globalThis.fetch = realFetch;
+const sent = [];
+globalThis.fetch = async (u, o) => { const b = JSON.parse(o.body); sent.push(b); return b.model.includes('qwen') ? Response.json({ choices: [{ message: { content: 'final answer' } }] }) : new Response('busy', { status: 429 }); };
+await from('10.3.1.3', { messages: [{ role: 'user', content: 'hello there friend' }] }, { GROQ_KEY: 'k' });
+ok('the Qwen backup is told to keep its thinking out of the answer', sent.some(b => b.model.includes('qwen') && b.reasoning_format == 'hidden'), sent.map(b => b.model));
+globalThis.fetch = realFetch;
+const plan = q => sql.prepare('EXPLAIN QUERY PLAN ' + q).all().map(r => r.detail).join(' | ');
+const p1 = plan("SELECT MAX(ts) FROM logins WHERE uid = 'x'"), p2 = plan('SELECT ts FROM logins ORDER BY ts DESC LIMIT 300'), p3 = plan("SELECT SUM(n) FROM usage WHERE day = 'x'");
+ok('admin lists and counts use indexes, not whole tables', p1.includes('i_logins_uid') && p2.includes('i_logins_ts') && p3.includes('i_usage_day'), [p1, p2, p3]);
+
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

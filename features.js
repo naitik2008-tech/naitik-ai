@@ -204,7 +204,7 @@
 // planner, backup and tracker helpers. Everything here is stored only on this phone.
 (function () {
   'use strict';
-  const BUILD = 'web 75';
+  const BUILD = 'web 76';
   const YT = 'https://www.youtube.com/@NAIQORA_AI', IG = 'https://www.instagram.com/naiqoraai';
   const T = (gu, en) => (window.UILANG && UILANG() === 'gu' ? gu : en);
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null || typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d) ? d : v; } catch (e) { return d; } };
@@ -534,7 +534,8 @@
     if (navigator.share) tl.appendChild(btn('📤', () => navigator.share({ text: a.slice(0, 4000) }).catch(() => {}), { 'aria-label': 'Share answer' }));
     b.appendChild(note);
     // an unfinished code block means the answer was cut off
-    if ((a.match(/```/g) || []).length % 2) b.appendChild(el('div', { class: 'note' }, T('⚠ આ જવાબ અધૂરો લાગે છે. ', '⚠ This answer looks cut off. '), btn(T('▶ આગળ લખો', '▶ Continue'), () => follow('Continue your last answer from where it stopped.'))));
+    const cut = window.lastCut; window.lastCut = false;
+    if (cut || (a.match(/```/g) || []).length % 2) b.appendChild(el('div', { class: 'note' }, T('⚠ આ જવાબ અધૂરો લાગે છે. ', '⚠ This answer looks cut off. '), btn(T('▶ આગળ લખો', '▶ Continue'), () => follow('Continue your last answer from where it stopped.'))));
   };
 })();
 
