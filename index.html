@@ -119,7 +119,10 @@ input[type=range]{width:100%}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan))}
 #vmCanvas{width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin-top:10px;background:#000;display:none}
 .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-.tools{display:flex;gap:6px;margin-top:8px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.tools button{min-width:38px;min-height:36px}
+.tools small{white-space:nowrap}
+#q::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tools button{background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:3px 8px;font-size:13px;cursor:pointer}
 #mic.rec{border-color:#e33;background:#3a0b0b;animation:b 1s infinite}
 .hitem{display:flex;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
@@ -601,7 +604,7 @@ body.inc #incBn{display:block}
   <div style="position:relative;height:100%;overflow:auto;padding:16px 14px 28px;box-sizing:border-box">
     <div style="display:flex;justify-content:space-between;align-items:center"><button class="ib" id="hubX" aria-label="Close Space Hub">✕</button><button class="ib" id="hubLang">🌐 Language</button></div>
     <div style="text-align:center;margin:14px 0 4px"><div style="font-size:12px;letter-spacing:.4em;color:#8fb4ff">NAIQORA</div><div style="font-size:clamp(26px,6vw,44px);font-weight:800;background:linear-gradient(90deg,#ffb347,#ff6ec7,#6ea8ff);-webkit-background-clip:text;background-clip:text;color:transparent">Space Hub</div><div style="font-size:13px;opacity:.8;margin-top:4px">Live satellites · planets · launches · air traffic · stations</div></div>
-    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 74 · 🔐 Google login</div>
+    <div style="text-align:center;font-size:11px;color:#8fb4ff;margin-top:6px">App build: web 75 · 🔐 Google login</div>
     <div id="hubG" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:760px;margin:14px auto 0"></div>
     <p class="note" style="text-align:center;margin-top:16px;opacity:.7">Independent student project. Data: CelesTrak, The Space Devs, NASA/JPL, OpenSky.</p>
   </div>
@@ -1117,14 +1120,14 @@ async function gemini(image, ex, onDelta){
       }
     }
     if (!t.trim()) throw new Error('BUSY');
-    if (fin && fin.sources && fin.sources.length) t += '\n\n🔗 ' + fin.sources.map(s => `[${s.title.replace(/[\[\]]/g, '')}](${s.url})`).join(' · ');
+    if (fin && fin.sources && fin.sources.length) t += '\n\n🔗 Web: ' + fin.sources.map(s => `[${s.title.replace(/[\[\]]/g, '')}](${s.url})`).join(' · ');
     return t;
   }
   const j = await r.json();
   if (!j.text) throw new Error('BUSY');
   window.lastModel = j.model || '';
   let t = j.text;
-  if (j.sources && j.sources.length) t += '\n\n🔗 ' + j.sources.map(s => `[${s.title.replace(/[\[\]]/g, '')}](${s.url})`).join(' · ');
+  if (j.sources && j.sources.length) t += '\n\n🔗 Web: ' + j.sources.map(s => `[${s.title.replace(/[\[\]]/g, '')}](${s.url})`).join(' · ');
   return t;
 }
 
@@ -1359,7 +1362,7 @@ async function onPick(e){
       if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
         const bx = add('bot', '📄 PDF વાંચી રહ્યો છું... ' + typing);
         try { const tx = await readPdf(f); const P = window.lastPdf || {}; bx.innerHTML = `📄 <b>${esc(f.name)}</b> વંચાઈ ગયું (${P.done}/${P.total} પાનાં). હવે પ્રશ્ન પૂછો: સારાંશ, મુદ્દા, પ્રશ્નોત્તરી...` + (P.done < P.total || P.cut ? `<div class="note">⚠ ફાઇલ લાંબી છે: બધું વંચાયું નથી. બાકીનાં પાનાંની PDF અલગથી મૂકો.</div>` : ''); addDoc(f.name, tx); }
-        catch (err) { bx.innerHTML = '⚠️ PDF ખુલ્યું નહીં (સ્કેન કરેલું હોય તો ફોટા તરીકે મૂકો).'; }
+        catch (err) { if (window.pdfAsPhotos && await window.pdfAsPhotos(f, bx)) continue; bx.innerHTML = '⚠️ PDF ખુલ્યું નહીં (સ્કેન કરેલું હોય તો ફોટા તરીકે મૂકો).'; }
       } else { const full = await f.text(); addDoc(f.name, full); PYFILES[f.name] = full; }
     }
   }
@@ -1995,6 +1998,7 @@ function finish(b, a){
   tl.children[0].onclick = () => speak(a);
   tl.children[1].onclick = () => { navigator.clipboard && navigator.clipboard.writeText(a); tl.children[1].textContent = '✅'; setTimeout(() => tl.children[1].textContent = '📋', 1500); };
   b.appendChild(tl);
+  b.querySelectorAll('.actbar button:not(.nbSave)').forEach(x => x.remove()); // copy, PDF and speak are already in the row below
   logMsg('b', a);
 }
 function openChat(c){
@@ -3522,7 +3526,7 @@ function syLoop(){
 (function(){
   const bh = document.getElementById('bh'), cv = document.getElementById('bhC'); let run = false, raf = 0, t0 = 0, parts = [];
   function end(){ if (!run) return; run = false; cancelAnimationFrame(raf); bh.style.opacity = 0; setTimeout(() => { bh.hidden = true; bh.style.opacity = 1; }, 1000); }
-  const bhImg = new Image(); bhImg.src = 'blackhole.jpg';
+  const bhImg = new Image();
   // Photo-real black hole (the picture) made live: slow camera push-in, swirling accretion streaks, pulsing glow, twinkling stars.
   function bhImgFrame(x, W, H, t){
     const iw = bhImg.naturalWidth, ih = bhImg.naturalHeight, hx = 424, hy = 985, hr = 143, ease = Math.min(1, t / 5.2), sc = Math.max(W / iw, H / ih) * (1 + .18 * ease), cx = W / 2, cy = H * .47;
@@ -3537,8 +3541,9 @@ function syLoop(){
     for (let i = 0; i < 40; i++) { const sx = (Math.sin(i * 91.7) * .5 + .5) * W, sy = (Math.sin(i * 37.1 + 3) * .5 + .5) * H, tw = Math.max(0, Math.sin(t * (1 + i % 5 * .6) + i)); x.fillStyle = 'rgba(255,255,255,' + (tw * .7).toFixed(3) + ')'; x.fillRect(sx, sy, 1.6, 1.6); }
     x.globalCompositeOperation = 'source-over'; }
   window.playBlackHole = function(force){
-    try { if (!force && sessionStorage.getItem('nq_bh')) return; sessionStorage.setItem('nq_bh', '1'); } catch (e) {}
+    try { const day = new Date().toDateString(); if (!force && localStorage.getItem('nq_bh') === day) return; localStorage.setItem('nq_bh', day); } catch (e) {}
     if (!force && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!bhImg.src) bhImg.src = 'blackhole.jpg';
     bh.hidden = false; bh.style.opacity = 1; run = true; t0 = performance.now(); const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight; cv.width = W * dpr; cv.height = H * dpr;
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const cx = W / 2, cy = H * .46, base = Math.min(W, H) * .13;
     parts = []; for (let i = 0; i < 1100; i++) { const u = Math.random(); parts.push({a: Math.random() * 6.283, r: 1.55 + Math.pow(u, 1.6) * 3.6, w: .6 + Math.random() * .8, s: Math.random()}); }
@@ -4821,7 +4826,7 @@ html[data-theme=light] input,html[data-theme=light] textarea,html[data-theme=lig
      '<label class="sh"><input type="checkbox" id="acShow"> Show password</label>'+
      '<div class="err">'+esc(msg)+'</div><button class="ib pri" id="acGo">'+(mode==='login'?'Continue with email':mode==='signup'?'Create account':'Reset password')+'</button>'+
      (mode==='login'?'<button class="lk" data-m="signup">New here? <b>Create account</b></button><button class="lk" data-m="reset">Forgot password?</button>':'<button class="lk" data-m="login">← Back to log in</button>')+
-     '<p class="note">When you sign in, the app owner gets your name, email and approximate city. <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p></div>';
+     '<p class="note">When you sign in, the app owner gets your name, email and approximate city. <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p></div>';
     body.querySelectorAll('[data-m]').forEach(x=>{x.onclick=()=>{remember();mode=x.dataset.m;msg='';render();};});
     $('acShow').onchange=()=>{$('acP').type=$('acShow').checked?'text':'password';};
     $('acGo').onclick=submit; $('acP').onkeydown=e=>{if(e.key==='Enter')submit();};

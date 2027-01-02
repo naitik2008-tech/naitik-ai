@@ -1,3 +1,17 @@
+## web 75 (1 Jan 2027)
+Added
+- Owner dashboard `admin.html`: sign-ins, users, stars and feedback (refreshes by itself), usage and estimated cost, errors, 50-question AI test, team roles, action log, encrypted backup and restore, demo with made-up data.
+- Plans: free trial, Pro switched on by the owner, cancel, receipts; download all own data; delete now removes all records.
+- "Do it / Teach me" buttons, scam check, business helper (replies, orders, appointments, follow-ups), support and star feedback, start card for new users.
+- Backup AI model on Cloudflare when Gemini and Groq fail. Scanned PDFs are attached as page photos.
+- `terms.html` (draft), `sell.html`, SETUP.md, CODE.md, LICENSES.md.
+Fixed / changed
+- Security headers; server errors no longer show internal details; web text is marked untrusted for the AI.
+- Duplicate buttons under answers removed; action buttons no longer squeeze.
+- Smaller logo and icon; black-hole opening plays once a day.
+- `COMMERCIAL=1` turns off sources and models not allowed in paid use.
+- Privacy page rewritten for what is now stored, including free-tier AI data use and the 18+ rule.
+
 ## web 74 (31 Dec 2026)
 Added (all free, stored on the phone; code is in features.js)
 - YouTube and Instagram buttons on the home screen, in the chat drawer and in Settings.
