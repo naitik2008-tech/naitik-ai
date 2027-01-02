@@ -373,7 +373,7 @@ async function tg(env, text) {
 
 // The app's own files. Only these names are ever served; the server code, tests and repository files are not.
 var APP_FILES = ["/index.html", "/features.js", "/patch.js", "/sw.js", "/manifest.json", "/config.json", "/version.json",
-  "/privacy.html", "/logo.png", "/icon-192.png", "/icon-512.png", "/blackhole.jpg", "/assetlinks.json", "/NAIQORA.apk", "/admin.html", "/terms.html", "/sell.html"];
+  "/privacy.html", "/vfx.js", "/logo.png", "/icon-192.png", "/icon-512.png", "/blackhole.jpg", "/assetlinks.json", "/NAIQORA.apk", "/admin.html", "/terms.html", "/sell.html"];
 
 async function appFile(request, env) {
   if (!env.ASSETS || (request.method != "GET" && request.method != "HEAD")) return null;

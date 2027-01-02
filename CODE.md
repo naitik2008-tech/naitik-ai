@@ -6,6 +6,7 @@
 | `index.html` | the app: chat, photo and video tools, study and space screens, login |
 | `features.js` | later features: search, planner, science, chat management, scam check, business helper, support, plan box |
 | `patch.js` | very small live fixes |
+| `vfx.js` | colour themes, living background (WebGL), touch sparks, the Appearance choices |
 | `worker.js` | the server (Cloudflare Worker): AI, search, accounts, limits, plans, admin |
 | `admin.html` | owner and team dashboard |
 | `sw.js`, `manifest.json`, `version.json` | offline, install, update notice |

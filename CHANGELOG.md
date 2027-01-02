@@ -1,3 +1,12 @@
+## web 77 (2 Jan 2027)
+Added (Settings → Appearance; code is in vfx.js)
+- Living background drawn on the phone: black hole around the logo, aurora, galaxy, warp drive, or plain. It speeds up while the AI is working and sends out a ring of light when the answer arrives.
+- Six colour themes. High / battery saver quality. Sparks where a button is pressed. Moving light ring around the logo, softer message and chip animation.
+- The settings sheet turns see-through on that page so the choice is visible at once.
+Battery: about 30 pictures a second, 12 after 45 seconds without a touch, stopped when hidden or covered; a slow phone gets a smaller, then a still picture. Reduced-motion setting is respected.
+Fixed
+- In the Light theme the top bar stayed dark and the name in it could not be read.
+
 ## web 76 (2 Jan 2027)
 Fixed
 - Long AI answers could be cut off silently: the 15 / 10 / 45 second limits now apply only to the wait for the answer to start. A stalled or length-limited answer is marked incomplete with a Continue button.

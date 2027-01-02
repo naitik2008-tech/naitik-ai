@@ -1,12 +1,12 @@
-# NAIQORA — ચેકલિસ્ટ (web 76, 2 જાન્યુઆરી 2027)
+# NAIQORA — ચેકલિસ્ટ (web 77, 2 જાન્યુઆરી 2027)
 
 ✅ બન્યું અને કમ્પ્યુટર પર ટેસ્ટ થયું · 🟡 અમુક ભાગ · ⛔ સાચી સેવા કે ફોન જોઈએ
 
 ## અપલોડ
 GitHub repo `naitik-ai` → Add file → Upload files → આ ફાઇલો પસંદ કરો → Commit changes:
-worker.js, features.js, index.html, sw.js, version.json, privacy.html, tests.mjs, SETUP.md, CHANGELOG.md, CHECKLIST.md
+vfx.js (નવી), worker.js, index.html, features.js, sw.js, version.json, tests.mjs, CODE.md, CHANGELOG.md, CHECKLIST.md
 
-3–5 મિનિટ પછી એપ ખોલો. ⚙ → App માં **web 76** દેખાવું જોઈએ.
+3–5 મિનિટ પછી એપ ખોલો. ⚙ → App માં **web 77** દેખાવું જોઈએ.
 Admin પેજ માટે SETUP.md નું પગલું 1 (ADMIN_KEY) જરૂરી છે.
 
 ## સરનામાં
@@ -30,7 +30,7 @@ Admin પેજ માટે SETUP.md નું પગલું 1 (ADMIN_KEY) �
 | 10 વેચાણ | ✅ | દસ્તાવેજ, લાયસન્સ, ડેમો, Privacy, Terms, વેચાણ પેજ, પ્રેઝન્ટેશન |
 
 ## ફોન પર આટલું તપાસો
-1. ⚙ → App માં web 76.
+1. ⚙ → App માં web 77. ⚙ → Appearance માં દ્રશ્ય અને રંગ બદલી જુઓ; ફોન ગરમ થાય કે બેટરી ઝડપથી ઊતરે તો "બેટરી બચત" પસંદ કરો.
 2. Admin પેજ ખોલો.
 3. બીજા ઈમેલથી એક નવું એકાઉન્ટ બનાવો. Admin ના હોમમાં 30 સેકન્ડમાં દેખાવું જોઈએ.
 4. ＋ → 🆘 સપોર્ટ → સ્ટાર મોકલો. Admin માં દેખાય?
@@ -41,4 +41,4 @@ Admin પેજ માટે SETUP.md નું પગલું 1 (ADMIN_KEY) �
 સર્વર 70 · નવાં ફીચર 34 · Admin 32 · પહેલાંનાં ફીચર 74 + 21 · પૂરો રસ્તો 11 · અધૂરો જવાબ 4 — બધા પાસ.
 
 ## પાછું જોઈએ તો
-GitHub → Commits માંથી web 75 ની ફાઇલો ફરી અપલોડ કરો. ડેટાબેઝમાં નવાં ટેબલ રહી જશે, કંઈ નુકસાન નથી.
+GitHub → Commits માંથી web 76 ની ફાઇલો ફરી અપલોડ કરો. ડેટાબેઝમાં નવાં ટેબલ રહી જશે, કંઈ નુકસાન નથી.

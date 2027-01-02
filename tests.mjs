@@ -197,6 +197,8 @@ globalThis.fetch = async (u, o) => { const b = JSON.parse(o.body); sent.push(b);
 await from('10.3.1.3', { messages: [{ role: 'user', content: 'hello there friend' }] }, { GROQ_KEY: 'k' });
 ok('the Qwen backup is told to keep its thinking out of the answer', sent.some(b => b.model.includes('qwen') && b.reasoning_format == 'hidden'), sent.map(b => b.model));
 globalThis.fetch = realFetch;
+await w.fetch(new Request('https://x/vfx.js'), { ...env, ASSETS });
+ok('the server serves the effects file', served.includes('/vfx.js'), served.slice(-3));
 const plan = q => sql.prepare('EXPLAIN QUERY PLAN ' + q).all().map(r => r.detail).join(' | ');
 const p1 = plan("SELECT MAX(ts) FROM logins WHERE uid = 'x'"), p2 = plan('SELECT ts FROM logins ORDER BY ts DESC LIMIT 300'), p3 = plan("SELECT SUM(n) FROM usage WHERE day = 'x'");
 ok('admin lists and counts use indexes, not whole tables', p1.includes('i_logins_uid') && p2.includes('i_logins_ts') && p3.includes('i_usage_day'), [p1, p2, p3]);

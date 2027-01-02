@@ -204,7 +204,7 @@
 // planner, backup and tracker helpers. Everything here is stored only on this phone.
 (function () {
   'use strict';
-  const BUILD = 'web 76';
+  const BUILD = 'web 77';
   const YT = 'https://www.youtube.com/@NAIQORA_AI', IG = 'https://www.instagram.com/naiqoraai';
   const T = (gu, en) => (window.UILANG && UILANG() === 'gu' ? gu : en);
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null || typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d) ? d : v; } catch (e) { return d; } };

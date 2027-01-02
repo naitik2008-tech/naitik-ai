@@ -1,6 +1,6 @@
 // Network-first so updates reach installed apps right away; on a slow or missing network the saved copy opens instead
-const C='naiqora-v8';
-const CORE=['./','index.html','features.js','patch.js','manifest.json','logo.png','icon-192.png','privacy.html'];
+const C='naiqora-v9';
+const CORE=['./','index.html','features.js','patch.js','vfx.js','manifest.json','logo.png','icon-192.png','privacy.html'];
 const WAIT=4000; // after 4 seconds of waiting, show the saved copy (the new one is still saved for next time)
 let slowUntil=0; // once the network has proved slow, the next files do not each wait 4 seconds again
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.allSettled(CORE.map(u=>c.add(u)))));});
